@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Announcement;
+use App\Models\Assignment;
+use App\Models\Attendance;
+use App\Models\Course;
+use App\Models\Invoice;
+use App\Models\Notification;
+use App\Models\Student;
+use App\Models\Teacher;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class DashboardController extends Controller
+{
+    public function index()
+    {
+        $user = Auth::user();
+
+        return match ($user->role?->slug) {
+            'admin'   => $this->adminDashboard($user),
+            'teacher' => $this->teacherDashboard($user),
+            'student' => $this->studentDashboard($user),
+            'parent'  => $this->parentDashboard($user),
+            default   => redirect()->route('login'),
+        };
+    }
+
+    // ── Admin Dashboard ────────────────────────────────────────────────────────
+
+    private function adminDashboard($user)
+    {
+        $institution = $user->institution;
+
+        $stats = [
+            'total_students'  => Student::where('institution_id', $institution->id)->count(),
+            'total_teachers'  => Teacher::where('institution_id', $institution->id)->count(),
+            'total_courses'   => Course::whereHas('classSection', fn($q) => $q->where('institution_id', $institution->id))->count(),
+            'pending_invoices'=> Invoice::where('institution_id', $institution->id)->where('status', 'pending')->count(),
+            'overdue_invoices'=> Invoice::where('institution_id', $institution->id)->where('status', 'overdue')->count(),
+            'revenue_this_month' => Invoice::where('institution_id', $institution->id)
+                ->whereMonth('created_at', now()->month)
+                ->whereHas('payments', fn($q) => $q->where('status','success'))
+                ->sum('net_amount'),
+        ];
+
+        $recentAnnouncements = Announcement::where('institution_id', $institution->id)
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view('dashboard.admin', compact('stats', 'recentAnnouncements', 'institution'));
+    }
+
+    // ── Teacher Dashboard ──────────────────────────────────────────────────────
+
+    private function teacherDashboard($user)
+    {
+        $teacher = $user->teacher;
+
+        if (!$teacher) {
+            return view('dashboard.teacher', ['teacher' => null, 'courses' => collect(), 'pendingSubmissions' => 0, 'todayAttendance' => 0]);
+        }
+
+        $courses = $teacher->courses()
+            ->with(['subject','classSection','semester'])
+            ->whereHas('semester', fn($q) => $q->where('is_current', true))
+            ->get();
+
+        $pendingSubmissions = \App\Models\Submission::whereHas('assignment', fn($q) => $q->where('teacher_id', $teacher->id))
+            ->where('status', 'submitted')
+            ->count();
+
+        $todayAttendanceTaken = Attendance::whereHas('course', fn($q) => $q->where('teacher_id', $teacher->id))
+            ->whereDate('date', today())
+            ->exists();
+
+        $upcomingAssignments = Assignment::where('teacher_id', $teacher->id)
+            ->where('due_date', '>=', now())
+            ->orderBy('due_date')
+            ->take(5)
+            ->get();
+
+        $recentAnnouncements = Announcement::where('institution_id', $user->institution_id)
+            ->published()
+            ->forAudience('teacher')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        return view('dashboard.teacher', compact(
+            'teacher', 'courses', 'pendingSubmissions',
+            'todayAttendanceTaken', 'upcomingAssignments', 'recentAnnouncements'
+        ));
+    }
+
+    // ── Student Dashboard ──────────────────────────────────────────────────────
+
+    private function studentDashboard($user)
+    {
+        $student = $user->student;
+
+        if (!$student) {
+            return view('dashboard.student', ['student' => null, 'courses' => collect()]);
+        }
+
+        $courses = $student->courses()
+            ->with(['subject','teacher.user','semester'])
+            ->whereHas('semester', fn($q) => $q->where('is_current', true))
+            ->get();
+
+        $upcomingDeadlines = Assignment::whereIn('course_id', $courses->pluck('id'))
+            ->where('due_date', '>=', now())
+            ->orderBy('due_date')
+            ->take(5)
+            ->get();
+
+        $pendingInvoices = $student->invoices()
+            ->whereIn('status', ['pending', 'overdue'])
+            ->with('feeType')
+            ->get();
+
+        $semesterProgress = $this->computeSemesterProgress($student, $courses);
+
+        $recentAnnouncements = Announcement::where('institution_id', $user->institution_id)
+            ->published()
+            ->forAudience('students')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        return view('dashboard.student', compact(
+            'student', 'courses', 'upcomingDeadlines',
+            'pendingInvoices', 'semesterProgress', 'recentAnnouncements'
+        ));
+    }
+
+    // ── Parent Dashboard ───────────────────────────────────────────────────────
+
+    private function parentDashboard($user)
+    {
+        $guardian = $user->guardian;
+
+        if (!$guardian) {
+            return view('dashboard.parent', ['guardian' => null, 'children' => collect()]);
+        }
+
+        $children = $guardian->students()->with(['gradeLevel', 'user'])->get();
+
+        $childrenData = $children->map(function (Student $child) {
+            return [
+                'student'          => $child,
+                'pending_invoices' => $child->invoices()->whereIn('status',['pending','overdue'])->sum('net_amount'),
+                'current_courses'  => $child->courses()->count(),
+            ];
+        });
+
+        $announcements = Announcement::where('institution_id', $user->institution_id)
+            ->published()
+            ->forAudience('parents')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        return view('dashboard.parent', compact('guardian', 'childrenData', 'announcements'));
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────────
+
+    private function computeSemesterProgress(Student $student, $courses): float
+    {
+        if ($courses->isEmpty()) return 0;
+
+        $totalCourses   = $courses->count();
+        $completedUnits = 0;
+
+        foreach ($courses as $course) {
+            $totalAssignments = $course->assignments()->count();
+            if ($totalAssignments === 0) continue;
+
+            $submitted = \App\Models\Submission::where('student_id', $student->id)
+                ->whereIn('assignment_id', $course->assignments()->pluck('id'))
+                ->whereIn('status', ['submitted','graded'])
+                ->count();
+
+            $completedUnits += ($submitted / $totalAssignments);
+        }
+
+        return round(($completedUnits / $totalCourses) * 100, 1);
+    }
+}

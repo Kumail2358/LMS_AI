@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A2B4C", // Sophisticated Navy Blue
+                        "charcoal": "#2D2D2D", // Charcoal Text
+                        "background": "#FFFFFF",
+                        "accent-gray": "#F4F7FA",
+                        "border-light": "#E2E8F0"
+                    },
+                    fontFamily: {
+                        "display": ["Lexend"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.875rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>OmniEdu Welcome &amp; Login</title>
+<style type="text/tailwindcss">
+        body {
+            min-height: max(884px, 100dvh);
+            background-color: #FFFFFF;
+        }
+        .ios-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        .btn-shadow {
+            box-shadow: 0 10px 15px -3px rgba(26, 43, 76, 0.15);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-display text-charcoal min-h-screen flex flex-col bg-white">
+<div class="relative flex h-auto min-h-screen w-full flex-col bg-white overflow-x-hidden">
+<div class="flex items-center p-4 pb-2 justify-between">
+<div class="text-charcoal flex size-12 shrink-0 items-center justify-center cursor-pointer hover:bg-accent-gray rounded-full transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">arrow_back</span>
+</div>
+<h2 class="text-charcoal text-lg font-bold leading-tight tracking-[0.05em] flex-1 text-center pr-12 uppercase">OmniEdu</h2>
+</div>
+<div class="@container px-4">
+<div class="@[480px]:px-4 @[480px]:py-3">
+<div class="w-full bg-center bg-no-repeat bg-cover flex flex-col justify-end overflow-hidden bg-accent-gray @[480px]:rounded-lg min-h-[240px] rounded-2xl relative border border-border-light" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuC1b3dQGzW8urP5VXhAkGyn94pv1wy1j7Ii3NKsHgcXCbexAqzby0k12UURHv2pCbkoC_l_sX0x4-QCUDbPloxXDGfqloAbMnshuZA7IXZmkr8OFpSiY_uNzxh3zYkFbidt6jbBpPB5XaGARttUoGYHw8G8UrF-qS-L9kroZl69aVtt0Zxut-w5UWqTNqEYbvTQn5S6WsE_18sEKN6FhWIRf6M1HSb9JxyHJAruQriCvAmMX1Ls2Dk98OI-1XM1U3uxtygAWG8rrhcA");'>
+<div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
+<div class="relative p-6">
+<div class="bg-primary p-3 rounded-xl inline-flex items-center justify-center shadow-lg border border-white/20">
+<span class="material-symbols-outlined text-white" style="font-size: 32px;">school</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="px-6">
+<h1 class="text-charcoal tracking-tight text-[32px] font-bold leading-tight text-center pb-2 pt-8">Welcome to OmniEdu</h1>
+<p class="text-slate-600 text-base font-normal leading-relaxed pb-8 pt-1 text-center">Your unified platform for education management and learning experiences.</p>
+</div>
+<div class="flex flex-col gap-4 px-6 py-3">
+<div class="flex flex-col w-full gap-2">
+<p class="text-charcoal text-sm font-semibold leading-normal pl-1">Institutional Access</p>
+<div class="flex w-full items-stretch rounded-xl border border-border-light bg-accent-gray overflow-hidden">
+<div class="flex items-center justify-center pl-4 text-slate-500">
+<span class="material-symbols-outlined" style="font-size: 20px;">domain</span>
+</div>
+<input class="form-input flex w-full border-none bg-transparent h-14 text-charcoal placeholder:text-slate-400 focus:ring-0 text-base font-normal px-4" placeholder="Institution ID or Name"/>
+<div class="text-slate-500 flex items-center justify-center pr-4">
+<span class="material-symbols-outlined">expand_more</span>
+</div>
+</div>
+</div>
+<button class="w-full bg-primary hover:bg-[#132038] text-white font-bold py-4 rounded-xl transition-all btn-shadow mt-4 flex items-center justify-center gap-2">
+            Sign In
+            <span class="material-symbols-outlined" style="font-size: 20px;">login</span>
+</button>
+<div class="relative my-6">
+<div aria-hidden="true" class="absolute inset-0 flex items-center">
+<div class="w-full border-t border-border-light"></div>
+</div>
+<div class="relative flex justify-center text-sm font-medium leading-6">
+<span class="bg-white px-4 text-slate-500">Or continue with SSO</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<button class="flex items-center justify-center gap-3 px-4 py-3 bg-white border border-border-light rounded-xl hover:bg-accent-gray transition-colors ios-shadow">
+<img alt="Google" class="w-5 h-5" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0P3MFIo-me1yrx-cHb2oTsuJbiaO3xaRxw39hayXPF3drIHVtoRXQpk_tnD-FLolv7nElKhK8pBH25rNGU2mrYo8tAYhRzlBMb65vPr0XYjFFM6Il1t5sA3EwRsZotDYro8bZQR2PogNcl7MmAfmp9WRZnjHGzAU8Bd5Dq3ywealG69OwcHE4K7ktObVmBJ8jMMwVCPwUDbJyhZcCqEbfDkAS8nJgLNLOhjfUJQS16FR7sVL301KPdhsIQC_UglKjWVMxG84CCZpG"/>
+<span class="text-sm font-semibold text-charcoal">Google</span>
+</button>
+<button class="flex items-center justify-center gap-3 px-4 py-3 bg-white border border-border-light rounded-xl hover:bg-accent-gray transition-colors ios-shadow">
+<img alt="Microsoft" class="w-5 h-5" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMRKFW6fnlskLZKG1PICX8lij1aMiNeqh9DQtkkQO_j0_6ZBxyU2Sm732cRiYQRTnmUy_26yUVkgDo_b3-1ol-0SeV98ydWZSYufFsL68A2ujcj9bErd9EnuQd2we7hHaHvNMj0nKzo_aTrssZPZ64XrLMT1uSYJDQj3OJnYK2C4SMilix1RG_MN1BkS2FSfm7Mq2pT8YWZeJR9NI3ltWeX-qxD5xifcWd9k-I9uJldGWxOs_-oTwfGxBrSZh8UUWjvDWAFzIpib0V"/>
+<span class="text-sm font-semibold text-charcoal">Microsoft</span>
+</button>
+</div>
+</div>
+<div class="mt-auto pb-10 px-6 text-center">
+<p class="text-slate-500 text-sm">
+            New to OmniEdu? <a class="text-primary font-bold hover:underline" href="#">Register your school</a>
+</p>
+</div>
+<div class="h-5 bg-transparent"></div>
+</div>
+
+</body></html>

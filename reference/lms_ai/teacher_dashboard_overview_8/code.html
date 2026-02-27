@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Web Student Master Record - OmniEdu</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "primary-light": "#2C5282",
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        :root {
+            --primary-navy: #1A365D;
+            --bg-grey: #F3F4F6;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased">
+<div class="relative min-h-screen w-full flex flex-col overflow-x-hidden max-w-md mx-auto shadow-2xl bg-background-page">
+<header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-background-page/90 backdrop-blur-md">
+<div class="flex items-center gap-2">
+<button class="p-1 -ml-1">
+<span class="material-symbols-outlined text-primary">arrow_back_ios_new</span>
+</button>
+<h2 class="text-sm font-bold leading-tight text-primary uppercase tracking-tight">Student Master Record</h2>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-white text-primary border border-slate-200 shadow-sm">
+<span class="material-symbols-outlined text-xl">edit</span>
+</button>
+<button class="p-2 rounded-full bg-white text-primary border border-slate-200 shadow-sm">
+<span class="material-symbols-outlined text-xl">share</span>
+</button>
+</div>
+</header>
+<section class="px-4 py-2">
+<div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+<div class="relative">
+<div class="size-20 rounded-2xl border-2 border-primary/10 overflow-hidden bg-slate-100">
+<img alt="Student Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBJez4C_z0Fys1EfJo_20fX9W1voqXOEvSPS6sYh3mxlL-J4fN4ZbM65AasRMPrcO_r_IR_ramtFXrTWELq8sCjfUwx6eud7fga7rConvNN_sgzj7IBHA1l7wZrDACNQ7yzhAL1f0V2_HZvKC0-7OkKre8sEu3lOWlJvgrPoFt4tJdLxu04PrnQoutFRVu-kd6FRsOLcxHqCce0ct5Lov98EdxJOauANs49LpRoUFH-yE6W01usL2TZeEYGS8hVe6rkdh7Wr_BuIJWs"/>
+</div>
+<div class="absolute -bottom-1 -right-1 size-6 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[14px]">check</span>
+</div>
+</div>
+<div class="flex-1">
+<h1 class="text-xl font-bold text-slate-900 leading-tight">Marcus Thompson</h1>
+<p class="text-primary font-semibold text-sm">ID: OE-2024-8842</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-2 py-0.5 bg-slate-100 text-[10px] font-bold text-slate-600 rounded">GRADE 11-A</span>
+<span class="px-2 py-0.5 bg-blue-50 text-[10px] font-bold text-primary rounded uppercase">Active</span>
+</div>
+</div>
+</div>
+</section>
+<section class="mt-4">
+<div class="flex overflow-x-auto px-4 gap-6 border-b border-slate-200 hide-scrollbar bg-background-page">
+<button class="pb-3 text-sm font-bold text-primary border-b-2 border-primary whitespace-nowrap">Demographics</button>
+<button class="pb-3 text-sm font-medium text-slate-400 whitespace-nowrap">Medical Info</button>
+<button class="pb-3 text-sm font-medium text-slate-400 whitespace-nowrap">Documents</button>
+<button class="pb-3 text-sm font-medium text-slate-400 whitespace-nowrap">Attendance</button>
+</div>
+<div class="p-4 space-y-6">
+<div>
+<div class="flex items-center justify-between mb-3 px-1">
+<h3 class="font-bold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-lg text-primary">contact_phone</span>
+                            Emergency Contacts
+                        </h3>
+<button class="text-primary text-xs font-bold">Add New</button>
+</div>
+<div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+<div class="p-4 border-b border-slate-100">
+<div class="flex justify-between items-start mb-1">
+<span class="text-xs font-bold text-primary uppercase">Sarah Thompson</span>
+<span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full font-bold text-slate-500">MOTHER</span>
+</div>
+<p class="text-sm text-slate-600 flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">call</span>
+                                +1 (555) 012-3456
+                            </p>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start mb-1">
+<span class="text-xs font-bold text-primary uppercase">David Thompson</span>
+<span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full font-bold text-slate-500">FATHER</span>
+</div>
+<p class="text-sm text-slate-600 flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">call</span>
+                                +1 (555) 012-7890
+                            </p>
+</div>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between mb-3 px-1">
+<h3 class="font-bold text-slate-900 flex items-center gap-2">
+<span class="material-symbols-outlined text-lg text-primary">history_edu</span>
+                            Academic History
+                        </h3>
+</div>
+<div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+<div class="overflow-x-auto">
+<table class="w-full text-left text-sm">
+<thead class="bg-slate-50 border-b border-slate-200">
+<tr>
+<th class="px-4 py-3 font-bold text-xs text-slate-500 uppercase">Year</th>
+<th class="px-4 py-3 font-bold text-xs text-slate-500 uppercase">Grade</th>
+<th class="px-4 py-3 font-bold text-xs text-slate-500 uppercase text-right">GPA</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">
+<tr>
+<td class="px-4 py-3 text-slate-600">2023-24</td>
+<td class="px-4 py-3 font-medium">Grade 10</td>
+<td class="px-4 py-3 text-right font-bold text-primary">3.85</td>
+</tr>
+<tr>
+<td class="px-4 py-3 text-slate-600">2022-23</td>
+<td class="px-4 py-3 font-medium">Grade 09</td>
+<td class="px-4 py-3 text-right font-bold text-primary">3.72</td>
+</tr>
+<tr>
+<td class="px-4 py-3 text-slate-600">2021-22</td>
+<td class="px-4 py-3 font-medium">Grade 08</td>
+<td class="px-4 py-3 text-right font-bold text-primary">3.90</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+<div>
+<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Residential Address</p>
+<p class="text-sm text-slate-700 leading-relaxed font-medium">
+                            1240 Oakwood Avenue, Suite 402<br/>
+                            Los Angeles, CA 90024
+                        </p>
+</div>
+<div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+<div>
+<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Date of Birth</p>
+<p class="text-sm text-slate-700 font-medium">May 14, 2007</p>
+</div>
+<div>
+<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Gender</p>
+<p class="text-sm text-slate-700 font-medium">Male</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<footer class="mt-auto p-4 pb-10 flex gap-3">
+<button class="flex-1 bg-white border border-primary text-primary font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-lg">description</span>
+                Generate Report
+            </button>
+<button class="flex-1 bg-primary text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-lg shadow-primary/20">
+<span class="material-symbols-outlined text-lg">save</span>
+                Save Records
+            </button>
+</footer>
+<div class="fixed bottom-1 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-300 rounded-full z-50"></div>
+</div>
+
+</body></html>

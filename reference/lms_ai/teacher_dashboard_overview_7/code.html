@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Web Admissions Portal - OmniEdu</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "primary-hover": "#142948",
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        :root {
+            --primary-navy: #1A365D;
+            --bg-grey: #F3F4F6;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-navy);
+            ring: 1px;
+            ring-color: var(--primary-navy);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto shadow-2xl bg-background-page">
+<header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-background-page/90 backdrop-blur-md">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-lg bg-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-white">school</span>
+</div>
+<div>
+<h2 class="text-sm font-bold leading-tight text-primary">OmniEdu</h2>
+<p class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Admissions Portal</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-white text-slate-600 border border-slate-200 shadow-sm">
+<span class="material-symbols-outlined text-xl">help_outline</span>
+</button>
+</div>
+</header>
+<section class="px-4 py-4">
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+<div class="flex items-center justify-between relative">
+<div class="absolute top-4 left-0 w-full h-0.5 bg-slate-100 -z-0"></div>
+<div class="absolute top-4 left-0 w-1/4 h-0.5 bg-primary -z-0 transition-all duration-500"></div>
+<div class="relative z-10 flex flex-col items-center gap-1">
+<div class="size-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">1</div>
+<span class="text-[10px] font-bold text-primary">Personal</span>
+</div>
+<div class="relative z-10 flex flex-col items-center gap-1">
+<div class="size-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs font-bold border-2 border-white">2</div>
+<span class="text-[10px] font-medium text-slate-400">Academic</span>
+</div>
+<div class="relative z-10 flex flex-col items-center gap-1">
+<div class="size-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs font-bold border-2 border-white">3</div>
+<span class="text-[10px] font-medium text-slate-400">Documents</span>
+</div>
+<div class="relative z-10 flex flex-col items-center gap-1">
+<div class="size-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs font-bold border-2 border-white">4</div>
+<span class="text-[10px] font-medium text-slate-400">Review</span>
+</div>
+</div>
+</div>
+</section>
+<main class="flex-1 px-4 pb-32">
+<div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-6">
+<h1 class="text-xl font-bold text-slate-900 mb-1">Personal Information</h1>
+<p class="text-slate-500 text-xs mb-6">Step 1 of 4: Basic details for your application.</p>
+<form class="space-y-4">
+<div class="space-y-1.5">
+<label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Full Name</label>
+<input class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white transition-colors" placeholder="e.g. Johnathan Doe" type="text" value="John Doe"/>
+</div>
+<div class="space-y-1.5">
+<label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Email Address</label>
+<input class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white transition-colors" placeholder="john@example.com" type="email"/>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="space-y-1.5">
+<label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Date of Birth</label>
+<input class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white transition-colors" type="date"/>
+</div>
+<div class="space-y-1.5">
+<label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Gender</label>
+<select class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white transition-colors">
+<option>Select</option>
+<option>Male</option>
+<option>Female</option>
+<option>Other</option>
+</select>
+</div>
+</div>
+<div class="space-y-1.5">
+<label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Phone Number</label>
+<div class="flex gap-2">
+<div class="w-20">
+<select class="w-full px-2 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+<option>+1</option>
+<option>+44</option>
+<option>+91</option>
+</select>
+</div>
+<input class="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white transition-colors" placeholder="000-000-0000" type="tel"/>
+</div>
+</div>
+<div class="pt-4">
+<button class="w-full bg-primary text-white py-4 rounded-xl font-bold text-sm shadow-lg shadow-primary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2" type="button">
+                            Save and Continue
+                            <span class="material-symbols-outlined text-lg">arrow_forward</span>
+</button>
+</div>
+</form>
+</div>
+<div class="space-y-4">
+<div class="bg-blue-50 border border-blue-100 rounded-2xl p-5">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-blue-600">lightbulb</span>
+<h3 class="font-bold text-sm text-blue-900">Application Tips</h3>
+</div>
+<ul class="space-y-3">
+<li class="flex gap-3">
+<span class="text-blue-600 font-bold text-xs mt-0.5">•</span>
+<p class="text-xs text-blue-800 leading-relaxed">Ensure your name matches your government-issued ID exactly.</p>
+</li>
+<li class="flex gap-3">
+<span class="text-blue-600 font-bold text-xs mt-0.5">•</span>
+<p class="text-xs text-blue-800 leading-relaxed">You can save your progress and return at any time before the deadline.</p>
+</li>
+</ul>
+</div>
+<div class="bg-white border border-slate-200 rounded-2xl p-5">
+<h3 class="font-bold text-sm text-slate-900 mb-3">Need Help?</h3>
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<div class="size-8 rounded-full bg-slate-100 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm text-slate-600">mail</span>
+</div>
+<div>
+<p class="text-[10px] text-slate-400 font-bold uppercase">Email Admissions</p>
+<p class="text-xs font-medium text-primary">admissions@omniedu.edu</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="size-8 rounded-full bg-slate-100 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm text-slate-600">call</span>
+</div>
+<div>
+<p class="text-[10px] text-slate-400 font-bold uppercase">Phone Support</p>
+<p class="text-xs font-medium text-primary">+1 (555) 012-3456</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40">
+<div class="flex items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 pb-8 pt-3">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined fill-1">edit_document</span>
+<p class="text-[10px] font-bold">Apply</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">track_changes</span>
+<p class="text-[10px] font-medium">Status</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<p class="text-[10px] font-medium">Updates</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">account_circle</span>
+<p class="text-[10px] font-medium">Account</p>
+</a>
+</div>
+</nav>
+</div>
+
+</body></html>

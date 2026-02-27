@@ -1,0 +1,81 @@
+@extends('layouts.app')
+@section('title', 'Fee Types')
+
+@section('content')
+<div class="space-y-6">
+    <h2 class="text-xl font-black text-slate-900">Fee Types</h2>
+
+    <div class="grid md:grid-cols-2 gap-6">
+        {{-- Add form --}}
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-4">Add Fee Type</h3>
+            <form method="POST" action="{{ route('admin.fee-types.store') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Fee Name *</label>
+                    <input type="text" name="name" value="{{ old('name') }}"
+                           class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('name') border-red-400 @enderror"
+                           placeholder="e.g. Tuition Fee, Library Fee" required>
+                    @error('name')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Amount *</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">PKR</span>
+                        <input type="number" name="amount" value="{{ old('amount') }}" min="0" step="0.01"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('amount') border-red-400 @enderror"
+                               placeholder="0.00" required>
+                    </div>
+                    @error('amount')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Frequency</label>
+                    <select name="frequency" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                        @foreach(['one_time','per_semester','per_year','per_month'] as $f)
+                        <option value="{{ $f }}" {{ old('frequency') == $f ? 'selected' : '' }}>{{ ucwords(str_replace('_', ' ', $f)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Description</label>
+                    <textarea name="description" rows="2"
+                              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none resize-none"
+                              placeholder="Fee details...">{{ old('description') }}</textarea>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="is_mandatory" value="1" checked class="rounded border-slate-300 text-primary focus:ring-primary">
+                    <span class="text-sm font-medium text-slate-700">Mandatory fee</span>
+                </label>
+                <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
+                    Add Fee Type
+                </button>
+            </form>
+        </div>
+
+        {{-- Fee types list --}}
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 text-xs font-bold text-slate-500 uppercase">
+                All Fee Types ({{ $feeTypes->count() }})
+            </div>
+            @forelse($feeTypes as $ft)
+            <div class="flex items-center px-5 py-4 border-b border-slate-50 last:border-b-0">
+                <div class="size-9 rounded-lg bg-primary/10 flex items-center justify-center mr-3 flex-shrink-0">
+                    <span class="material-symbols-outlined text-primary" style="font-size:16px">payments</span>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                        <p class="font-bold text-slate-900">{{ $ft->name }}</p>
+                        @if($ft->is_mandatory)
+                        <span class="text-[10px] font-black px-1.5 py-0.5 bg-primary/10 text-primary rounded uppercase">Mandatory</span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-slate-500">${{ number_format($ft->amount, 2) }} • {{ ucwords(str_replace('_', ' ', $ft->frequency ?? 'one_time')) }}</p>
+                </div>
+            </div>
+            @empty
+            <p class="text-sm text-slate-400 text-center py-8">No fee types added yet.</p>
+            @endforelse
+        </div>
+    </div>
+</div>
+@endsection

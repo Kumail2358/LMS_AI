@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Web Student Academic Overview - OmniEdu</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "primary-light": "#2C5282",
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .circular-progress {
+            background: conic-gradient(var(--primary-color) calc(var(--progress) * 1%), #E2E8F0 0);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto shadow-2xl bg-background-page">
+<header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-background-page/90 backdrop-blur-md">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-full border-2 border-primary overflow-hidden shadow-sm">
+<img alt="Student Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBJez4C_z0Fys1EfJo_20fX9W1voqXOEvSPS6sYh3mxlL-J4fN4ZbM65AasRMPrcO_r_IR_ramtFXrTWELq8sCjfUwx6eud7fga7rConvNN_sgzj7IBHA1l7wZrDACNQ7yzhAL1f0V2_HZvKC0-7OkKre8sEu3lOWlJvgrPoFt4tJdLxu04PrnQoutFRVu-kd6FRsOLcxHqCce0ct5Lov98EdxJOauANs49LpRoUFH-yE6W01usL2TZeEYGS8hVe6rkdh7Wr_BuIJWs"/>
+</div>
+<div>
+<h2 class="text-sm font-bold leading-tight text-primary uppercase tracking-tight">Academic Overview</h2>
+<p class="text-[10px] text-slate-500 font-semibold">Fall Semester 2024</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-surface text-slate-600 border border-slate-200 shadow-sm">
+<span class="material-symbols-outlined text-xl">notifications</span>
+</button>
+</div>
+</header>
+<section class="px-4 py-4">
+<div class="bg-surface rounded-2xl p-5 shadow-sm border border-slate-100">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h3 class="text-lg font-bold text-slate-900">Current Semester</h3>
+<p class="text-xs text-slate-500">Overall Progress: 72%</p>
+</div>
+<div class="relative size-16 flex items-center justify-center">
+<svg class="size-full transform -rotate-90">
+<circle class="text-slate-100" cx="32" cy="32" fill="transparent" r="28" stroke="currentColor" stroke-width="6"></circle>
+<circle class="text-primary" cx="32" cy="32" fill="transparent" r="28" stroke="currentColor" stroke-dasharray="175.9" stroke-dashoffset="49.2" stroke-width="6"></circle>
+</svg>
+<span class="absolute text-xs font-bold text-primary">72%</span>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-4 text-center">
+<div>
+<p class="text-[10px] text-slate-400 font-medium uppercase mb-1">GPA</p>
+<p class="text-lg font-bold text-primary">3.82</p>
+</div>
+<div class="border-x border-slate-100">
+<p class="text-[10px] text-slate-400 font-medium uppercase mb-1">Credits</p>
+<p class="text-lg font-bold text-primary">18/24</p>
+</div>
+<div>
+<p class="text-[10px] text-slate-400 font-medium uppercase mb-1">Rank</p>
+<p class="text-lg font-bold text-primary">#12</p>
+</div>
+</div>
+</div>
+</section>
+<section class="px-4 py-4">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-bold text-lg text-slate-900">Active Courses</h3>
+<button class="text-primary text-xs font-bold flex items-center gap-1">
+                    Grid <span class="material-symbols-outlined text-sm">grid_view</span>
+</button>
+</div>
+<div class="grid grid-cols-1 gap-4">
+<div class="bg-surface rounded-2xl p-4 border border-slate-100 shadow-sm">
+<div class="flex justify-between items-start mb-3">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined">data_object</span>
+</div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 leading-tight">Data Structures</h4>
+<p class="text-[10px] text-slate-500 uppercase tracking-tighter">CS-402 • Prof. Miller</p>
+</div>
+</div>
+<span class="text-xs font-bold text-primary">84%</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-4">
+<div class="bg-primary h-full w-[84%] rounded-full"></div>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 py-2 rounded-lg bg-slate-50 text-slate-600 text-[10px] font-bold flex items-center justify-center gap-1 border border-slate-100">
+<span class="material-symbols-outlined text-sm">description</span> Materials
+                        </button>
+<button class="flex-1 py-2 rounded-lg bg-slate-50 text-slate-600 text-[10px] font-bold flex items-center justify-center gap-1 border border-slate-100">
+<span class="material-symbols-outlined text-sm">forum</span> Discussion
+                        </button>
+</div>
+</div>
+<div class="bg-surface rounded-2xl p-4 border border-slate-100 shadow-sm">
+<div class="flex justify-between items-start mb-3">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+<span class="material-symbols-outlined">terminal</span>
+</div>
+<div>
+<h4 class="font-bold text-sm text-slate-900 leading-tight">Intro to C++</h4>
+<p class="text-[10px] text-slate-500 uppercase tracking-tighter">CS-201 • Prof. Smith</p>
+</div>
+</div>
+<span class="text-xs font-bold text-primary">62%</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-4">
+<div class="bg-primary h-full w-[62%] rounded-full"></div>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 py-2 rounded-lg bg-slate-50 text-slate-600 text-[10px] font-bold flex items-center justify-center gap-1 border border-slate-100">
+<span class="material-symbols-outlined text-sm">description</span> Materials
+                        </button>
+<button class="flex-1 py-2 rounded-lg bg-slate-50 text-slate-600 text-[10px] font-bold flex items-center justify-center gap-1 border border-slate-100">
+<span class="material-symbols-outlined text-sm">forum</span> Discussion
+                        </button>
+</div>
+</div>
+</div>
+</section>
+<section class="px-4 py-4 mb-24 space-y-6">
+<div>
+<h3 class="font-bold text-lg text-slate-900 mb-3">Upcoming Deadlines</h3>
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface border border-slate-100">
+<div class="size-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">event_upcoming</span>
+</div>
+<div class="flex-1 min-w-0">
+<h4 class="text-[13px] font-bold text-slate-800 truncate">Algorithm Quiz 04</h4>
+<p class="text-[11px] text-slate-500">Oct 25, 11:59 PM</p>
+</div>
+<span class="px-2 py-1 rounded bg-red-50 text-[9px] font-bold text-red-600 uppercase">2 Days Left</span>
+</div>
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface border border-slate-100">
+<div class="size-10 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">assignment</span>
+</div>
+<div class="flex-1 min-w-0">
+<h4 class="text-[13px] font-bold text-slate-800 truncate">DBMS Final Project</h4>
+<p class="text-[11px] text-slate-500">Oct 28, 05:00 PM</p>
+</div>
+<span class="px-2 py-1 rounded bg-orange-50 text-[9px] font-bold text-orange-600 uppercase">Next Week</span>
+</div>
+</div>
+</div>
+<div>
+<h3 class="font-bold text-lg text-slate-900 mb-3">Recent Grades</h3>
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between p-4 rounded-xl bg-white border-l-4 border-emerald-500 shadow-sm">
+<div>
+<h4 class="text-[13px] font-bold text-slate-800">C++ Lab 03</h4>
+<p class="text-[11px] text-slate-400">Graded yesterday</p>
+</div>
+<div class="text-right">
+<p class="text-lg font-bold text-emerald-600">A+</p>
+<p class="text-[10px] text-slate-400 font-medium">98/100</p>
+</div>
+</div>
+<div class="flex items-center justify-between p-4 rounded-xl bg-white border-l-4 border-primary shadow-sm">
+<div>
+<h4 class="text-[13px] font-bold text-slate-800">Discrete Math Quiz</h4>
+<p class="text-[11px] text-slate-400">Graded 2 days ago</p>
+</div>
+<div class="text-right">
+<p class="text-lg font-bold text-primary">B</p>
+<p class="text-[10px] text-slate-400 font-medium">82/100</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40">
+<div class="flex items-center justify-around border-t border-slate-200 bg-surface/95 backdrop-blur-md px-4 pb-8 pt-3 shadow-[0_-4px_10px_rgba(0,0,0,0.03)]">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined fill-1">school</span>
+<p class="text-[10px] font-bold">Progress</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<p class="text-[10px] font-medium">Courses</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">calendar_month</span>
+<p class="text-[10px] font-medium">Schedule</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<p class="text-[10px] font-medium">Account</p>
+</a>
+</div>
+</nav>
+</div>
+
+</body></html>

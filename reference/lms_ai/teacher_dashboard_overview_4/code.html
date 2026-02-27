@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OmniEdu Web Dashboard Overview</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "primary-hover": "#152C4A",
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                        "sidebar": "#FFFFFF",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        :root {
+            --primary-navy: #1A365D;
+            --bg-grey: #F3F4F6;
+        }
+    </style>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto shadow-2xl bg-background-page">
+<header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200">
+<div class="flex items-center gap-3">
+<div class="size-8 flex items-center justify-center bg-primary rounded-lg shadow-sm">
+<span class="material-symbols-outlined text-white text-xl">school</span>
+</div>
+<div>
+<h2 class="text-sm font-bold leading-tight text-primary">OmniEdu</h2>
+<p class="text-[9px] text-slate-500 uppercase tracking-widest font-bold">Unified Platform</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+<span class="material-symbols-outlined text-xl">search</span>
+</button>
+<div class="size-9 rounded-full border border-slate-200 overflow-hidden ml-1">
+<img alt="User Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBJez4C_z0Fys1EfJo_20fX9W1voqXOEvSPS6sYh3mxlL-J4fN4ZbM65AasRMPrcO_r_IR_ramtFXrTWELq8sCjfUwx6eud7fga7rConvNN_sgzj7IBHA1l7wZrDACNQ7yzhAL1f0V2_HZvKC0-7OkKre8sEu3lOWlJvgrPoFt4tJdLxu04PrnQoutFRVu-kd6FRsOLcxHqCce0ct5Lov98EdxJOauANs49LpRoUFH-yE6W01usL2TZeEYGS8hVe6rkdh7Wr_BuIJWs"/>
+</div>
+</div>
+</header>
+<section class="px-4 pt-6 pb-4">
+<div class="flex flex-col gap-1">
+<h1 class="text-2xl font-bold tracking-tight text-slate-900 leading-tight">Dashboard <span class="text-primary">Overview</span></h1>
+<p class="text-slate-500 text-xs font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">calendar_today</span>
+                    Monday, Oct 23 • Academic Year 2023-24
+                </p>
+</div>
+</section>
+<section class="px-4 py-2">
+<button class="w-full flex items-center justify-between p-4 rounded-2xl bg-primary text-white shadow-lg shadow-primary/20 active:scale-[0.98] transition-all">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="text-sm font-bold">New Academic Entry</span>
+</div>
+<span class="material-symbols-outlined text-white/60">chevron_right</span>
+</button>
+</section>
+<section class="py-4">
+<div class="flex items-center justify-between px-4 mb-4">
+<h3 class="font-bold text-base text-slate-900">Today's Schedule</h3>
+<a class="text-primary text-[11px] font-bold" href="#">VIEW ALL</a>
+</div>
+<div class="flex gap-4 overflow-x-auto px-4 pb-4 hide-scrollbar">
+<div class="flex-shrink-0 w-60 p-4 rounded-2xl bg-white border border-slate-100 shadow-sm relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full bg-primary"></div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-primary text-[9px] font-bold tracking-wide">09:00 AM</span>
+<span class="text-slate-400 text-[9px] font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">location_on</span> RM 302
+                        </span>
+</div>
+<h4 class="font-bold text-sm text-slate-800 mb-0.5">Advanced Algorithms</h4>
+<p class="text-[10px] text-slate-500 mb-4">Computer Science • Year 3</p>
+<div class="flex items-center justify-between">
+<div class="flex -space-x-1.5">
+<div class="size-6 rounded-full border border-white bg-slate-200"></div>
+<div class="size-6 rounded-full border border-white bg-slate-300"></div>
+<div class="size-6 rounded-full border border-white bg-primary flex items-center justify-center text-[8px] text-white font-bold">+42</div>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-lg">more_horiz</span>
+</div>
+</div>
+<div class="flex-shrink-0 w-60 p-4 rounded-2xl bg-white border border-slate-100 shadow-sm relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+<div class="flex justify-between items-start mb-3">
+<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[9px] font-bold tracking-wide">11:00 AM</span>
+<span class="text-slate-400 text-[9px] font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">location_on</span> LAB 4
+                        </span>
+</div>
+<h4 class="font-bold text-sm text-slate-800 mb-0.5">Database Systems</h4>
+<p class="text-[10px] text-slate-500 mb-4">IT Engineering • Year 2</p>
+<div class="flex items-center justify-between">
+<div class="flex -space-x-1.5">
+<div class="size-6 rounded-full border border-white bg-slate-200"></div>
+<div class="size-6 rounded-full border border-white bg-primary flex items-center justify-center text-[8px] text-white font-bold">+28</div>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-lg">more_horiz</span>
+</div>
+</div>
+</div>
+</section>
+<section class="px-4 py-4">
+<h3 class="font-bold text-base text-slate-900 mb-4">Pending Tasks</h3>
+<div class="flex flex-col gap-3">
+<div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-100 shadow-sm">
+<div class="size-10 rounded-xl bg-slate-50 text-primary flex items-center justify-center border border-slate-100">
+<span class="material-symbols-outlined text-xl">grading</span>
+</div>
+<div class="flex-1">
+<h4 class="text-[13px] font-bold text-slate-800">Grade Assignments</h4>
+<p class="text-[10px] text-slate-500 font-medium">12 Submissions • CS-402</p>
+</div>
+<div class="flex flex-col items-end">
+<span class="text-[9px] font-bold text-red-500 mb-1 uppercase tracking-tighter">Due Today</span>
+<div class="size-1.5 rounded-full bg-red-500"></div>
+</div>
+</div>
+<div class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-100 shadow-sm">
+<div class="size-10 rounded-xl bg-slate-50 text-primary flex items-center justify-center border border-slate-100">
+<span class="material-symbols-outlined text-xl">payments</span>
+</div>
+<div class="flex-1">
+<h4 class="text-[13px] font-bold text-slate-800">Fee Reconciliation</h4>
+<p class="text-[10px] text-slate-500 font-medium">Finance Dept • Oct Batch</p>
+</div>
+<div class="flex flex-col items-end">
+<span class="text-[9px] font-bold text-slate-400 mb-1 uppercase tracking-tighter">Due in 2d</span>
+<div class="size-1.5 rounded-full bg-slate-300"></div>
+</div>
+</div>
+</div>
+</section>
+<section class="px-4 py-4 mb-28">
+<div class="p-5 rounded-2xl bg-white border border-slate-100 shadow-sm">
+<div class="flex justify-between items-center mb-6">
+<div>
+<h4 class="font-bold text-sm text-slate-900">Course Analytics</h4>
+<p class="text-[10px] text-slate-500">Average syllabus completion</p>
+</div>
+<span class="material-symbols-outlined text-primary text-xl">analytics</span>
+</div>
+<div class="space-y-5">
+<div>
+<div class="flex justify-between text-[11px] mb-2">
+<span class="font-semibold text-slate-700">Data Structures (CS-402)</span>
+<span class="font-bold text-primary">84%</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[84%] rounded-full"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-[11px] mb-2">
+<span class="font-semibold text-slate-700">Web Technologies (IT-301)</span>
+<span class="font-bold text-primary">62%</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[62%] rounded-full"></div>
+</div>
+</div>
+</div>
+<div class="mt-6 pt-4 border-t border-slate-50 flex justify-center">
+<button class="text-xs font-bold text-primary flex items-center gap-1">
+                        Detailed Report <span class="material-symbols-outlined text-sm">open_in_new</span>
+</button>
+</div>
+</div>
+</section>
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-white border-t border-slate-200">
+<div class="flex items-center justify-around px-4 pb-8 pt-3">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined fill-1">grid_view</span>
+<p class="text-[9px] font-bold">Dashboard</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">school</span>
+<p class="text-[9px] font-medium">Academics</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<p class="text-[9px] font-medium">Finance</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">forum</span>
+<p class="text-[9px] font-medium">Comm.</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">settings</span>
+<p class="text-[9px] font-medium">Settings</p>
+</a>
+</div>
+</nav>
+</div>
+
+</body></html>

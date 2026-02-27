@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OmniEdu - Student Academic Progress</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#001F3F", // Navy Blue
+                        "accent": "#003366", // Slightly lighter navy
+                        "background-light": "#FFFFFF",
+                        "surface-light": "#F8FAFC",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        :root {
+            --primary-navy: #001F3F;
+            --border-color: #E2E8F0;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #FFFFFF;
+        }
+        .circular-progress {
+            background: conic-gradient(var(--primary-navy) 68%, #E2E8F0 0deg);
+        }
+        .deadline-card {
+            border-left: 4px solid var(--primary-navy);
+        }
+        .deadline-urgent {
+            border-left: 4px solid #B91C1C;
+        }
+    </style>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-white text-slate-900 font-display">
+<div class="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto shadow-sm border-x border-slate-100">
+<div class="flex items-center justify-between px-6 pt-4 pb-2 bg-white">
+<span class="text-sm font-bold">9:41</span>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">signal_cellular_4_bar</span>
+<span class="material-symbols-outlined text-[18px]">wifi</span>
+<span class="material-symbols-outlined text-[18px]">battery_full</span>
+</div>
+</div>
+<div class="flex items-center px-4 py-3 justify-between border-b border-slate-100">
+<div class="text-slate-900 flex size-10 shrink-0 items-center justify-center rounded-full active:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined font-bold">chevron_left</span>
+</div>
+<h2 class="text-slate-900 text-[17px] font-bold leading-tight tracking-tight flex-1 text-center">Academic Progress</h2>
+<div class="flex w-10 items-center justify-end">
+<button class="flex size-10 items-center justify-center rounded-full active:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined font-light">notifications</span>
+</button>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto px-4 pb-24 bg-white">
+<div class="mt-6 p-6 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+<div class="space-y-1">
+<p class="text-slate-600 text-[12px] font-bold uppercase tracking-wider">Current Semester</p>
+<h3 class="text-2xl font-black text-primary">Fall 2024</h3>
+<div class="flex items-center gap-1.5 mt-2">
+<span class="material-symbols-outlined text-[16px] text-emerald-700 font-bold">trending_up</span>
+<span class="text-emerald-700 text-xs font-bold">+5% Progress</span>
+</div>
+</div>
+<div class="relative flex items-center justify-center size-24">
+<div class="circular-progress size-20 rounded-full flex items-center justify-center p-1.5 relative">
+<div class="bg-white size-16 rounded-full flex items-center justify-center shadow-inner">
+<span class="text-lg font-black text-primary">68%</span>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-8 flex items-center justify-between mb-4 px-1">
+<h3 class="text-sm font-black uppercase tracking-widest text-slate-800">My Courses</h3>
+<button class="text-primary text-xs font-bold underline underline-offset-4">DETAILED VIEW</button>
+</div>
+<div class="space-y-3">
+<div class="p-4 rounded-lg bg-white border border-slate-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[20px]">functions</span>
+</div>
+<div>
+<h4 class="font-bold text-sm text-slate-900">Mathematics 101</h4>
+<p class="text-[11px] font-medium text-slate-500 uppercase tracking-tight">Dr. Sarah Jenkins</p>
+</div>
+</div>
+<span class="text-sm font-black text-primary">75%</span>
+</div>
+<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[75%]"></div>
+</div>
+</div>
+<div class="p-4 rounded-lg bg-white border border-slate-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[20px]">biotech</span>
+</div>
+<div>
+<h4 class="font-bold text-sm text-slate-900">Applied Physics II</h4>
+<p class="text-[11px] font-medium text-slate-500 uppercase tracking-tight">Prof. Michael Chen</p>
+</div>
+</div>
+<span class="text-sm font-black text-primary">42%</span>
+</div>
+<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[42%]"></div>
+</div>
+</div>
+<div class="p-4 rounded-lg bg-white border border-slate-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[20px]">code</span>
+</div>
+<div>
+<h4 class="font-bold text-sm text-slate-900">Computer Science Fundamentals</h4>
+<p class="text-[11px] font-medium text-slate-500 uppercase tracking-tight">Dr. Alan Turing</p>
+</div>
+</div>
+<span class="text-sm font-black text-primary">90%</span>
+</div>
+<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[90%]"></div>
+</div>
+</div>
+</div>
+<div class="mt-10 mb-4 px-1">
+<h3 class="text-sm font-black uppercase tracking-widest text-slate-800">Deadlines</h3>
+</div>
+<div class="space-y-3">
+<div class="flex items-center gap-4 p-4 rounded-lg bg-white border border-slate-200 shadow-sm deadline-urgent">
+<div class="flex flex-col items-center justify-center min-w-[50px] py-1 border-r border-slate-100">
+<span class="text-[10px] uppercase font-black text-red-600">Oct</span>
+<span class="text-xl font-black leading-none text-slate-900">24</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between mb-1">
+<span class="text-[9px] font-black uppercase px-1.5 py-0.5 border border-red-600 text-red-600 tracking-tighter">URGENT • 4H LEFT</span>
+</div>
+<h4 class="font-black text-[13px] text-slate-900 leading-tight">Physics Lab Report: Optics</h4>
+<p class="text-[11px] text-slate-500 font-bold uppercase tracking-tighter">Applied Physics II</p>
+</div>
+</div>
+<div class="flex items-center gap-4 p-4 rounded-lg bg-white border border-slate-200 shadow-sm deadline-card">
+<div class="flex flex-col items-center justify-center min-w-[50px] py-1 border-r border-slate-100">
+<span class="text-[10px] uppercase font-black text-slate-500">Oct</span>
+<span class="text-xl font-black leading-none text-slate-900">26</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between mb-1">
+<span class="text-[9px] font-black uppercase px-1.5 py-0.5 border border-primary text-primary tracking-tighter">DUE IN 2 DAYS</span>
+</div>
+<h4 class="font-black text-[13px] text-slate-900 leading-tight">Linear Algebra Quiz 4</h4>
+<p class="text-[11px] text-slate-500 font-bold uppercase tracking-tighter">Mathematics 101</p>
+</div>
+</div>
+<div class="flex items-center gap-4 p-4 rounded-lg bg-white border border-slate-200 shadow-sm border-l-4 border-l-slate-400">
+<div class="flex flex-col items-center justify-center min-w-[50px] py-1 border-r border-slate-100">
+<span class="text-[10px] uppercase font-black text-slate-500">Oct</span>
+<span class="text-xl font-black leading-none text-slate-900">29</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between mb-1">
+<span class="text-[9px] font-black uppercase px-1.5 py-0.5 border border-slate-400 text-slate-500 tracking-tighter">DRAFT STATUS</span>
+</div>
+<h4 class="font-black text-[13px] text-slate-900 leading-tight">Algorithm Analysis Essay</h4>
+<p class="text-[11px] text-slate-500 font-bold uppercase tracking-tighter">Computer Science</p>
+</div>
+</div>
+</div>
+</div>
+<div class="absolute bottom-0 left-0 right-0 border-t border-slate-200 bg-white px-6 pb-8 pt-3 flex justify-between items-center z-50">
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined text-[24px]">home</span>
+<p class="text-[10px] font-black uppercase tracking-tighter">Home</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined text-[24px] fill-[1]">school</span>
+<p class="text-[10px] font-black uppercase tracking-tighter">Academic</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined text-[24px]">menu_book</span>
+<p class="text-[10px] font-black uppercase tracking-tighter">Courses</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<p class="text-[10px] font-black uppercase tracking-tighter">Profile</p>
+</a>
+</div>
+</div>
+
+</body></html>

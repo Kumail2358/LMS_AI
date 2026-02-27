@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OmniEdu Web Login Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "primary-light": "#2C5282",
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        :root {
+            --primary-navy: #1A365D;
+            --bg-grey: #F3F4F6;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased min-h-screen">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto shadow-2xl bg-white">
+<div class="relative h-[30vh] w-full overflow-hidden">
+<img alt="Academic Theme" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLdF99jxQ2Mgj6TsAgTGqsX7CAPcVqwmfwxTjt9ygTC8N-WBpD_0NgY86Dxk1jSaD8K6-cT1bJhJbWaUENQO5f-knsmaSVNOLHe94ms1NFezXvx3oBvK27OgDlWZtBEjLollQajWFbWxxR72Ax86Ic4B24goVvb6rR0Ka7vucXTWLakZekVRTAVngT38jJs8n9i_yXq4FhsfKMSENmzC0rGkL4kFb76iUq2qHlXndpsKZKaq0LZkF6BGHqoqb1Z6kJm0NANA_kwM63"/>
+<div class="absolute inset-0 bg-primary/20 backdrop-brightness-75"></div>
+<div class="absolute bottom-6 left-6">
+<div class="flex items-center gap-2 mb-1">
+<div class="bg-white p-1.5 rounded-lg shadow-lg">
+<span class="material-symbols-outlined text-primary text-2xl font-bold">school</span>
+</div>
+<h1 class="text-2xl font-bold text-white tracking-tight">OmniEdu</h1>
+</div>
+<p class="text-white/90 text-xs font-medium uppercase tracking-widest">Unified Education Platform</p>
+</div>
+</div>
+<div class="flex-1 px-6 pt-8 pb-12 bg-white rounded-t-3xl -mt-6 relative z-10">
+<div class="mb-8">
+<h2 class="text-2xl font-bold text-slate-900">Welcome Back</h2>
+<p class="text-slate-500 text-sm mt-1">Please sign in to your institutional account</p>
+</div>
+<form class="space-y-5">
+<div>
+<label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2" for="institution-id">Institution ID</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">account_balance</span>
+<input class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none text-sm" id="institution-id" placeholder="Enter ID" type="text"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2" for="email">Username or Email</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">alternate_email</span>
+<input class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none text-sm" id="email" placeholder="name@institution.edu" type="email"/>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-2">
+<label class="block text-xs font-bold text-slate-500 uppercase tracking-wider" for="password">Password</label>
+<a class="text-primary text-[11px] font-bold" href="#">Forgot?</a>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">lock</span>
+<input class="w-full pl-11 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none text-sm" id="password" placeholder="••••••••" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" type="button">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+</div>
+</div>
+<button class="w-full py-4 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/20 active:scale-[0.98] transition-all mt-2">
+                    Sign In
+                </button>
+</form>
+<div class="relative my-8">
+<div class="absolute inset-0 flex items-center">
+<div class="w-full border-t border-slate-100"></div>
+</div>
+<div class="relative flex justify-center text-xs uppercase">
+<span class="bg-white px-4 text-slate-400 font-medium">Or continue with SSO</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<button class="flex items-center justify-center gap-2 py-3 px-4 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 transition-colors">
+<img alt="Google" class="w-4 h-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1gyiBs11J3zIUugMCWNcYQlyw-V7B6P2ElJ-Gjk45SVTcjRaZU1aJVkU_nDO5RgPyYZ6TInPl-4vKjPsGormMOkYpPsayUddYK5hf_YWV_FHeywxJXbemCP_pXxX2Z2v3-REHwpCwWKpEnsEynei3FzKzPTZh5y1hDdz90VKPaLeMTav51I6FvFbRignUoZH5gHYnGhRzsDV6UuTwoKBxqkEpYILavjiTQfqrtLPDoO6N2Kz5jJwhugySzkhqGYCIdsdHjA11_fqT"/>
+<span class="text-xs font-bold text-slate-700">Google</span>
+</button>
+<button class="flex items-center justify-center gap-2 py-3 px-4 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 transition-colors">
+<img alt="Microsoft" class="w-4 h-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQQEn1gQAaMmZRA5RvuCH5yyNvUW-u83dwTbu5zYwSZlNPF3TSsRK2FvvTM7Deavdi-it27aveDrurMAApFcKs0mOxvHZzjgKDcRvtiyJDJTRR9R5z9yiBUOgwajg6LWb9SCWQqUGVvYeN2CQLZMefND2iZvU6EG39YxwXMEj0cOoUHZ4Bv_7xnVQXap0bVQU7Loqein4IAI---fazaa37njOvB9AW7HkI_PcmP_F_57cgjXkRF2_KMYVQ8P0-v6U_QaZHYGL9bW6z"/>
+<span class="text-xs font-bold text-slate-700">Microsoft</span>
+</button>
+</div>
+<p class="text-center text-slate-400 text-[11px] mt-10">
+                Secure 256-bit encrypted connection. <br/>
+                © 2024 OmniEdu Platforms.
+            </p>
+</div>
+<div class="h-1.5 w-32 bg-slate-200 rounded-full mx-auto mb-2 mt-auto"></div>
+</div>
+
+</body></html>

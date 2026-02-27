@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Web Fee Management Dashboard - OmniEdu</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "primary-light": "#2C5282",
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        :root {
+            --primary-navy: #1A365D;
+            --bg-grey: #F3F4F6;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto shadow-2xl bg-background-page pb-24">
+<header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-background-page/90 backdrop-blur-md border-b border-slate-200">
+<div class="flex items-center gap-3">
+<div class="size-10 flex items-center justify-center rounded-xl bg-primary text-white shadow-sm">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+</div>
+<div>
+<h2 class="text-sm font-bold leading-tight text-primary uppercase tracking-tight">Fee Management</h2>
+<p class="text-[10px] text-slate-500 font-semibold">Student ID: #2024-8812</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-white text-slate-600 border border-slate-200 shadow-sm">
+<span class="material-symbols-outlined text-xl">download</span>
+</button>
+</div>
+</header>
+<section class="px-4 py-6">
+<div class="bg-primary rounded-2xl p-6 text-white shadow-xl shadow-primary/20 relative overflow-hidden">
+<div class="relative z-10">
+<p class="text-white/70 text-xs font-medium uppercase tracking-wider mb-1">Current Outstanding</p>
+<h3 class="text-3xl font-bold mb-6">$1,240.00</h3>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
+<p class="text-white/60 text-[10px] uppercase">Paid This Year</p>
+<p class="text-lg font-bold">$4,800</p>
+</div>
+<div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
+<p class="text-white/60 text-[10px] uppercase">Next Due Date</p>
+<p class="text-lg font-bold">Nov 15</p>
+</div>
+</div>
+</div>
+<div class="absolute -right-8 -top-8 size-32 bg-white/5 rounded-full"></div>
+</div>
+</section>
+<section class="px-4 mb-6">
+<button class="w-full bg-primary text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-all">
+<span class="material-symbols-outlined text-xl">payments</span>
+                Pay Outstanding Fees
+            </button>
+</section>
+<section class="px-4 mb-6">
+<div class="flex items-center justify-between mb-3">
+<h3 class="font-bold text-slate-900">Upcoming Invoices</h3>
+<span class="text-xs text-primary font-semibold">2 pending</span>
+</div>
+<div class="flex flex-col gap-3">
+<div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-lg bg-blue-50 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-xl">description</span>
+</div>
+<div>
+<p class="text-sm font-bold text-slate-800">Q3 Tuition Fee</p>
+<p class="text-[11px] text-slate-500">Due Nov 15, 2024</p>
+</div>
+</div>
+<div class="text-right">
+<p class="text-sm font-bold text-slate-800">$620.00</p>
+<p class="text-[10px] text-orange-600 font-bold uppercase">Pending</p>
+</div>
+</div>
+<div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between shadow-sm opacity-80">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center">
+<span class="material-symbols-outlined text-xl">lab_profile</span>
+</div>
+<div>
+<p class="text-sm font-bold text-slate-800">Lab Equipment Fee</p>
+<p class="text-[11px] text-slate-500">Due Dec 05, 2024</p>
+</div>
+</div>
+<div class="text-right">
+<p class="text-sm font-bold text-slate-800">$150.00</p>
+<p class="text-[10px] text-slate-400 font-bold uppercase">Scheduled</p>
+</div>
+</div>
+</div>
+</section>
+<section class="px-4 mb-6">
+<h3 class="font-bold text-slate-900 mb-3">Saved Payment Methods</h3>
+<div class="flex gap-3 overflow-x-auto pb-2 hide-scrollbar">
+<div class="flex-shrink-0 w-40 p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
+<div class="flex justify-between items-start mb-4">
+<span class="material-symbols-outlined text-slate-400">credit_card</span>
+<span class="text-[10px] font-bold text-primary">VISA</span>
+</div>
+<p class="text-xs font-bold text-slate-800">**** 4242</p>
+<p class="text-[9px] text-slate-400">Exp 12/26</p>
+</div>
+<div class="flex-shrink-0 w-40 p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
+<div class="flex justify-between items-start mb-4">
+<span class="material-symbols-outlined text-slate-400">account_balance</span>
+<span class="text-[10px] font-bold text-primary">ACH</span>
+</div>
+<p class="text-xs font-bold text-slate-800">Chase Bank</p>
+<p class="text-[9px] text-slate-400">**** 8901</p>
+</div>
+<button class="flex-shrink-0 w-32 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="text-[10px] font-bold">Add New</span>
+</button>
+</div>
+</section>
+<section class="px-4 mb-6">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-bold text-slate-900">Transaction History</h3>
+<button class="flex items-center gap-1 text-primary text-xs font-bold bg-blue-50 px-3 py-1 rounded-full">
+<span class="material-symbols-outlined text-sm">filter_list</span>
+                    Filters
+                </button>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-100">
+<th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Transaction</th>
+<th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Amount</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-50">
+<tr>
+<td class="px-4 py-4">
+<p class="text-xs font-bold text-slate-800 leading-tight">Tuition Fee - Q2</p>
+<p class="text-[10px] text-slate-400">Sep 12, 2024 • Card</p>
+</td>
+<td class="px-4 py-4 text-right">
+<p class="text-xs font-bold text-emerald-600">-$620.00</p>
+<span class="text-[9px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">PAID</span>
+</td>
+</tr>
+<tr>
+<td class="px-4 py-4">
+<p class="text-xs font-bold text-slate-800 leading-tight">Library Late Fine</p>
+<p class="text-[10px] text-slate-400">Aug 28, 2024 • Wallet</p>
+</td>
+<td class="px-4 py-4 text-right">
+<p class="text-xs font-bold text-emerald-600">-$15.50</p>
+<span class="text-[9px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">PAID</span>
+</td>
+</tr>
+<tr>
+<td class="px-4 py-4">
+<p class="text-xs font-bold text-slate-800 leading-tight">Registration Fee</p>
+<p class="text-[10px] text-slate-400">Aug 15, 2024 • Bank</p>
+</td>
+<td class="px-4 py-4 text-right">
+<p class="text-xs font-bold text-emerald-600">-$250.00</p>
+<span class="text-[9px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">PAID</span>
+</td>
+</tr>
+<tr>
+<td class="px-4 py-4">
+<p class="text-xs font-bold text-slate-800 leading-tight">Hostel Fee - Sem 1</p>
+<p class="text-[10px] text-slate-400">Aug 01, 2024 • Card</p>
+</td>
+<td class="px-4 py-4 text-right">
+<p class="text-xs font-bold text-emerald-600">-$1,200.00</p>
+<span class="text-[9px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">PAID</span>
+</td>
+</tr>
+</tbody>
+</table>
+<button class="w-full py-3 text-xs font-bold text-primary border-t border-slate-50 hover:bg-slate-50 transition-colors">
+                    View Full Statement
+                </button>
+</div>
+</section>
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40">
+<div class="flex items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 pb-8 pt-3">
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<p class="text-[10px] font-medium">Home</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined fill-1">account_balance_wallet</span>
+<p class="text-[10px] font-bold">Finance</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">school</span>
+<p class="text-[10px] font-medium">Academics</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<p class="text-[10px] font-medium">Alerts</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">settings</span>
+<p class="text-[10px] font-medium">Settings</p>
+</a>
+</div>
+</nav>
+</div>
+
+</body></html>

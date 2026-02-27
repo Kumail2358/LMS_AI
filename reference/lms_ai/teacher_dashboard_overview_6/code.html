@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Web Communications Center - OmniEdu</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1A365D", // Navy Blue
+                        "background-page": "#F3F4F6", // Light Grey
+                        "surface": "#FFFFFF", // White Cards
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body { font-family: 'Lexend', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-page text-slate-800 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-hidden max-w-md mx-auto shadow-2xl bg-background-page">
+<header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-background-page/90 backdrop-blur-md">
+<div class="flex items-center gap-3">
+<button class="text-primary">
+<span class="material-symbols-outlined text-2xl">menu</span>
+</button>
+<div>
+<h1 class="text-lg font-bold text-primary leading-tight">Communications</h1>
+<p class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Unified Hub</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-surface text-slate-600 border border-slate-200 shadow-sm">
+<span class="material-symbols-outlined text-xl">search</span>
+</button>
+<div class="size-8 rounded-full border border-primary/20 overflow-hidden">
+<img alt="User" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBJez4C_z0Fys1EfJo_20fX9W1voqXOEvSPS6sYh3mxlL-J4fN4ZbM65AasRMPrcO_r_IR_ramtFXrTWELq8sCjfUwx6eud7fga7rConvNN_sgzj7IBHA1l7wZrDACNQ7yzhAL1f0V2_HZvKC0-7OkKre8sEu3lOWlJvgrPoFt4tJdLxu04PrnQoutFRVu-kd6FRsOLcxHqCce0ct5Lov98EdxJOauANs49LpRoUFH-yE6W01usL2TZeEYGS8hVe6rkdh7Wr_BuIJWs"/>
+</div>
+</div>
+</header>
+<section class="px-4 py-2 flex gap-2 overflow-x-auto hide-scrollbar">
+<button class="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold whitespace-nowrap shadow-md">All Messages</button>
+<button class="px-4 py-2 rounded-full bg-surface text-slate-600 border border-slate-200 text-xs font-bold whitespace-nowrap">Announcements</button>
+<button class="px-4 py-2 rounded-full bg-surface text-slate-600 border border-slate-200 text-xs font-bold whitespace-nowrap">Faculty</button>
+<button class="px-4 py-2 rounded-full bg-surface text-slate-600 border border-slate-200 text-xs font-bold whitespace-nowrap">Groups</button>
+</section>
+<main class="flex-1 overflow-y-auto px-4 py-4 pb-24">
+<div class="mb-6 bg-surface rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+<div class="bg-primary px-4 py-2 flex justify-between items-center">
+<span class="text-[10px] font-bold text-white uppercase tracking-wider">Institutional Notice</span>
+<span class="text-[10px] text-white/80">2h ago</span>
+</div>
+<div class="p-4">
+<h2 class="text-base font-bold text-slate-900 mb-2">Upcoming Campus Maintenance Schedule</h2>
+<div class="text-sm text-slate-600 leading-relaxed mb-4">
+<p class="mb-2">Dear Faculty and Students,</p>
+<p>Please be advised that the main <b>Academic Block</b> will undergo network maintenance this Sunday. Services affected include:</p>
+<ul class="list-disc list-inside mt-2 space-y-1 text-xs">
+<li>Campus Wi-Fi connectivity</li>
+<li>Digital Library Access</li>
+<li>Internal Portal Services</li>
+</ul>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-slate-50">
+<div class="flex items-center gap-2">
+<div class="size-6 rounded-full bg-slate-100 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm text-primary">admin_panel_settings</span>
+</div>
+<span class="text-[10px] font-bold text-slate-500">Registrar Office</span>
+</div>
+<button class="text-primary text-[10px] font-bold flex items-center gap-1">
+                        Read Full <span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<h3 class="font-bold text-sm text-slate-400 uppercase tracking-widest mb-4">Recent Conversations</h3>
+<div class="space-y-3">
+<div class="flex items-center gap-3 p-3 rounded-2xl bg-white border-l-4 border-l-primary shadow-sm">
+<div class="relative">
+<div class="size-12 rounded-full bg-slate-200 overflow-hidden">
+<img alt="Sender" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDzgnxbHlgUS_lSY-BEuMV89a8TD3gKyNF7Q4Xe_I5EzEhWR8BrwSFkdqcYVNnbLz4qpQ0n5vQv3TPexF2vKpdh2sIX9o6GmPYbv4USsshBVI4fcmQFN0nPFINX-HDlYjaB6YNqxhNJ9sSXsdu0AhhHW5mJDdFJhn0voAYpFeQeoikV28I2bIbnZvjKj8ehGhPYyZ0HH4894EYCxubA14NREAh-O8bHES7I7oB_DkzCvT0NHerkam2oeQok_dh9Jop-CXQk7YcRE_1q"/>
+</div>
+<div class="absolute bottom-0 right-0 size-3 bg-emerald-500 border-2 border-white rounded-full"></div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-0.5">
+<h4 class="text-sm font-bold text-slate-900 truncate">Dr. Sarah Jenkins</h4>
+<span class="text-[10px] text-primary font-bold">10:45 AM</span>
+</div>
+<p class="text-xs text-slate-600 font-medium truncate">The syllabus for CS-402 has been updated...</p>
+</div>
+<div class="size-5 rounded-full bg-primary text-[10px] text-white flex items-center justify-center font-bold">2</div>
+</div>
+<div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-100 shadow-sm opacity-80">
+<div class="size-12 rounded-full bg-slate-200 overflow-hidden">
+<img alt="Sender" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXOCngLAZDN88aps9XT5Uc7rslPRn55ZQcwWiA5gyxpuotTuJdhE6CaFm4EDK7XAJMOoaZwSFrGJs1ZDr98Md_UXJ_4M__LwGI3pqelZ7d84PtVIZ3-hHyyH4GyVv6QGh8gs6ioS2c7PGqd83xMStg8bnrUg1EFoZT95tnq1usMbXj_R6efsXWRqPPx918mzvYt9SB5s7Yabcv9DakeEV0mIsV7SURNowkCpEkooDZPRY4SeFzMdgaSafGfbWocNswE8KvPljkzPDY"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-0.5">
+<h4 class="text-sm font-semibold text-slate-800 truncate">Computer Science Dept.</h4>
+<span class="text-[10px] text-slate-400">Yesterday</span>
+</div>
+<p class="text-xs text-slate-500 truncate">Final project submission guidelines attached.</p>
+</div>
+</div>
+<div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-100 shadow-sm opacity-80">
+<div class="size-12 rounded-full bg-slate-100 flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-400">groups</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex justify-between items-start mb-0.5">
+<h4 class="text-sm font-semibold text-slate-800 truncate">Research Committee</h4>
+<span class="text-[10px] text-slate-400">Oct 21</span>
+</div>
+<p class="text-xs text-slate-500 truncate">Meeting moved to Room 204 next Tuesday.</p>
+</div>
+</div>
+</div>
+<button class="fixed bottom-24 right-6 size-14 rounded-full bg-primary text-white shadow-xl flex items-center justify-center active:scale-90 transition-transform z-30">
+<span class="material-symbols-outlined text-2xl">edit_square</span>
+</button>
+</main>
+<nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40">
+<div class="flex items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 pb-8 pt-3">
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">grid_view</span>
+<p class="text-[10px] font-medium">Dashboard</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">calendar_month</span>
+<p class="text-[10px] font-medium">Schedule</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined fill-1">chat_bubble</span>
+<p class="text-[10px] font-bold">Messages</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">campaign</span>
+<p class="text-[10px] font-medium">Alerts</p>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">settings</span>
+<p class="text-[10px] font-medium">Settings</p>
+</a>
+</div>
+</nav>
+</div>
+
+</body></html>

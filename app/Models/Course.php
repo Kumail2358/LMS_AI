@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Course extends Model
+{
+    use HasFactory;
+
+    protected $fillable = ['subject_id','class_section_id','teacher_id','semester_id','room','schedule'];
+    protected $casts    = ['schedule' => 'array'];
+
+    public function subject()      { return $this->belongsTo(Subject::class); }
+    public function classSection() { return $this->belongsTo(ClassSection::class); }
+    public function teacher()      { return $this->belongsTo(Teacher::class); }
+    public function semester()     { return $this->belongsTo(Semester::class); }
+    public function enrollments()  { return $this->hasMany(Enrollment::class); }
+    public function assignments()  { return $this->hasMany(Assignment::class); }
+    public function grades()       { return $this->hasMany(Grade::class); }
+    public function attendance()   { return $this->hasMany(Attendance::class); }
+
+    public function students()
+    {
+        return $this->belongsToMany(Student::class, 'enrollments')->withPivot('status','enrolled_at');
+    }
+
+    public function getNameAttribute(): string
+    {
+        return $this->subject->name ?? '';
+    }
+}

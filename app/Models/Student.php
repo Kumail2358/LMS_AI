@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Student extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id','institution_id','grade_level_id','student_id',
+        'admission_date','status','blood_group','medical_notes',
+    ];
+    protected $casts = ['admission_date' => 'date'];
+
+    public function user()         { return $this->belongsTo(User::class); }
+    public function institution()  { return $this->belongsTo(Institution::class); }
+    public function gradeLevel()   { return $this->belongsTo(GradeLevel::class); }
+    public function enrollments()  { return $this->hasMany(Enrollment::class); }
+    public function grades()       { return $this->hasMany(Grade::class); }
+    public function submissions()  { return $this->hasMany(Submission::class); }
+    public function attendance()   { return $this->hasMany(Attendance::class); }
+    public function invoices()     { return $this->hasMany(Invoice::class); }
+    public function guardians()    { return $this->belongsToMany(ParentGuardian::class, 'guardian_student', 'student_id', 'guardian_id')->withPivot('is_primary'); }
+    public function records()      { return $this->hasMany(StudentRecord::class); }
+    public function disciplinaryRecords(){ return $this->hasMany(DisciplinaryRecord::class); }
+    public function extracurriculars(){ return $this->hasMany(ExtracurricularActivity::class); }
+    public function scholarships() { return $this->belongsToMany(Scholarship::class, 'student_scholarships')->withPivot('awarded_date','expiry_date'); }
+
+    public function courses()
+    {
+        return $this->belongsToMany(Course::class, 'enrollments')->withPivot('status','enrolled_at');
+    }
+
+    public function getNameAttribute(): string { return $this->user->name ?? ''; }
+    public function getEmailAttribute(): string{ return $this->user->email ?? ''; }
+}
