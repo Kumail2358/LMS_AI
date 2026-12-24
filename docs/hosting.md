@@ -7,7 +7,7 @@ How to put OmniEdu on a live server, keep it running and update it. Replace `por
 - PHP 8.2 or newer with the extensions `curl`, `dom`, `fileinfo`, `gd`, `mbstring`, `openssl`, `pdo_mysql`, `xml`, `xmlreader`, `xmlwriter` and `zip`
 - MySQL or MariaDB
 - A web address with an HTTPS certificate. Without HTTPS the site cannot be installed as an app.
-- Cron, able to run a command every minute
+- Cron, able to run a command every minute, or every 5 minutes at the least
 - SSH or a terminal in the control panel
 - An email account that can send mail (SMTP)
 
@@ -39,6 +39,7 @@ Now fill in `.env`. These lines must differ from the example:
 | `MAIL_MAILER` | `smtp` |
 | `MAIL_...` | Your email account. Invitations and password resets need it. |
 | `WHATSAPP_...` | Only if you use WhatsApp |
+| `ANTHROPIC_API_KEY` | Only if you use AI. See part 5. |
 
 Set `APP_ENV=production` **before** the next step. Otherwise the demo school is created, and its password is public.
 
@@ -150,11 +151,43 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 If the control panel has its own "Force HTTPS" switch, leave it off when you use ZKTeco devices, because it would redirect them too.
 
+### Namecheap shared hosting
+
+These steps come from Namecheap's help pages and have not been tried there yet. A Namecheap VPS follows the parts above instead.
+
+1. **Plan.** Emails are [limited per hour](https://www.namecheap.com/support/knowledgebase/article.aspx/133/22/do-you-have-any-restrictions-on-sending-out-emails/): 50 on Stellar, 200 on Stellar Plus and 10,000 on Stellar Business. Going over the limit can stop the site's emails, so Stellar is too small for alerts to a whole school.
+2. **PHP.** In cPanel, open "Select PHP Version", choose 8.2 or newer and tick the extensions listed in part 1.
+3. **Terminal.** Turn on SSH access in cPanel. It uses port 21098.
+4. **Folder.** Put the project outside `public_html`, for example in `omniedu`. Create a subdomain such as `portal` and set its document root to `omniedu/public`.
+5. **Styling.** Run `npm ci` and `npm run build` on your own computer and upload `public/build`.
+6. **Cron.** Shared plans allow a job [every 5 minutes at most](https://www.namecheap.com/support/knowledgebase/article.aspx/9453/29/how-to-run-scripts-via-cron-jobs/). Use this line. Fines and homework reminders still run on time, and messages go out up to 5 minutes later.
+
+   ```
+   */5 * * * * cd /home/USER/omniedu && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+   ```
+7. **HTTPS.** Use the three Apache lines above and leave "Force HTTPS" off if you have ZKTeco devices.
+
 ### Cloudflare or a load balancer
 
 Set `TRUSTED_PROXIES` in `.env` to its addresses, separated by commas. Without it, the site builds `http://` links and treats all visitors as one. Use `*` only if nobody can reach the server except through the proxy. Behind Cloudflare, leave out the Apache lines above and use Cloudflare's own HTTPS redirect, with an exception for `/iclock/`.
 
-## 5. Backups
+## 5. AI
+
+AI is off until it has a key, and everything else works without it.
+
+1. Make an account at [platform.claude.com](https://platform.claude.com), add credit and create an API key.
+2. Set a monthly spending limit there too. It protects you if a key is ever stolen.
+3. Put the key in `.env` as `ANTHROPIC_API_KEY`, then run `php artisan optimize`.
+
+Each school can use up to `AI_MONTHLY_USD_PER_STUDENT` US dollars a month for each active student, and at least 1 dollar. The usual 0.07 is about Rs. 20.
+
+- `php artisan school:list` shows what each school has used this month.
+- `php artisan school:ai-limit CGS 0.10` gives one school another limit, `0` stops its AI and `usual` goes back.
+- The school sees its own use under "AI Usage".
+
+If you change `AI_MODEL`, check that its price is in `config/ai.php`. Costs are counted from there.
+
+## 6. Backups
 
 Copy these somewhere outside the server every day, and try restoring them once before real data goes in:
 
@@ -164,7 +197,7 @@ Copy these somewhere outside the server every day, and try restoring them once b
 
 These copies hold children's data and passwords. Keep them private.
 
-## 6. Check before inviting people
+## 7. Check before inviting people
 
 - [ ] `https://portal.example.com/up` opens, and the `http://` address redirects to `https://`
 - [ ] A wrong address, such as `/nothing`, shows a plain "Not Found" page without code
@@ -175,7 +208,7 @@ These copies hold children's data and passwords. Keep them private.
 - [ ] The site installs as an app on one Android phone and one iPhone
 - [ ] A backup has been restored somewhere else
 
-## 7. Update
+## 8. Update
 
 Take a backup first.
 

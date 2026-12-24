@@ -106,10 +106,11 @@ Artisan::command('school:create', function () {
 
 // Plans are set by whoever runs the platform, never by a school.
 Artisan::command('school:list', function () {
-    $this->table(['Code', 'School', 'Plan', 'Billable students'], Institution::orderBy('name')->get()->map(fn (Institution $school) => [
+    $this->table(['Code', 'School', 'Plan', 'Billable students', 'AI this month'], Institution::orderBy('name')->get()->map(fn (Institution $school) => [
         $school->code, $school->name, Institution::PLANS[$school->plan], $school->billableStudentCount(),
+        sprintf('$%.2f of $%.2f', $school->aiUsed(), $school->aiLimit()),
     ]));
-})->purpose('List schools with their plan and the number of students to bill for');
+})->purpose('List schools with their plan, the number of students to bill for and what their AI cost');
 
 Artisan::command('school:plan {code : The school code} {plan : basic, standard or premium}', function (string $code, string $plan) {
     $school = Institution::where('code', $code)->first();
@@ -123,3 +124,16 @@ Artisan::command('school:plan {code : The school code} {plan : basic, standard o
     $school->forceFill(['plan' => $plan])->save();
     $this->info("{$school->name} is now on " . Institution::PLANS[$plan] . '.');
 })->purpose('Change the plan of a school');
+
+Artisan::command('school:ai-limit {code : The school code} {usd : US dollars a month for each student, 0 to stop AI, or "usual"}', function (string $code, string $usd) {
+    $school = Institution::where('code', $code)->first();
+
+    if (!$school || ($usd !== 'usual' && (!is_numeric($usd) || $usd < 0 || $usd > 1000))) {
+        $this->error($school ? 'The limit must be a number from 0 to 1000, or "usual".' : "No school has the code {$code}.");
+
+        return 1;
+    }
+
+    $school->forceFill(['ai_usd_per_student' => $usd === 'usual' ? null : $usd])->save();
+    $this->info(sprintf('%s can now use up to $%.2f of AI a month.', $school->name, $school->aiLimit()));
+})->purpose('Change how much AI a school can use in a month');

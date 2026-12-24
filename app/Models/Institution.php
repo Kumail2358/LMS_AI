@@ -19,6 +19,7 @@ class Institution extends Model
         'diary'    => 'standard',
         'teaching-plan' => 'standard',
         'quizzes'  => 'standard',
+        'ai-reports' => 'standard',
     ];
 
     private const GRADING_SCALE = [
@@ -51,6 +52,25 @@ class Institution extends Model
     public function takesOneBill(): bool
     {
         return $this->onebill_prefix && $this->onebill_secret;
+    }
+
+    /** What the school may spend on AI in a month, in US dollars. */
+    public function aiLimit(): float
+    {
+        if ($this->ai_usd_per_student !== null) {
+            return $this->billableStudentCount() * $this->ai_usd_per_student;
+        }
+
+        $usual = config('ai.monthly_usd_per_student');
+
+        // A very small school still gets enough for a few reports.
+        return $usual > 0 ? max(1, $this->billableStudentCount() * $usual) : 0;
+    }
+
+    /** What it has spent this month, with what is set aside for answers still being written. */
+    public function aiUsed(): float
+    {
+        return (float) AiRequest::where('institution_id', $this->id)->where('created_at', '>=', today()->startOfMonth())->sum('cost');
     }
 
     /** The number a school is billed for. Alumni, withdrawn and suspended students do not count. */
