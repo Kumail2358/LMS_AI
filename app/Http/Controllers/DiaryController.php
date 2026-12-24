@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\DiaryEntry;
 use App\Models\Semester;
 use App\Models\User;
+use App\Models\WeeklyPlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -28,7 +29,14 @@ class DiaryController extends Controller
         if ($user->isTeacher()) {
             $courses = $this->coursesOf($user);
 
-            return view('diary.write', ['date' => $date, 'courses' => $courses, 'entries' => $this->entries($courses, $date)]);
+            return view('diary.write', [
+                'date'    => $date,
+                'courses' => $courses,
+                'entries' => $this->entries($courses, $date),
+                'plans'   => $user->can('feature', 'teaching-plan')
+                    ? WeeklyPlan::whereIn('course_id', $courses->pluck('id'))->whereDate('week', $date->copy()->startOfWeek(Carbon::MONDAY))->with('topics')->get()->keyBy('course_id')
+                    : collect(),
+            ]);
         }
         abort_unless($user->isStudent() || $user->isParent(), 403);
 

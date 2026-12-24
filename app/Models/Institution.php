@@ -17,6 +17,7 @@ class Institution extends Model
     public const FEATURES = [
         'homework' => 'standard',
         'diary'    => 'standard',
+        'teaching-plan' => 'standard',
     ];
 
     private const GRADING_SCALE = [

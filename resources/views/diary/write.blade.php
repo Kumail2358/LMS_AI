@@ -35,6 +35,7 @@
                     @if($course->lessons->contains('day', $date->dayOfWeekIso))<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">On the timetable this day</span>@endif
                     <span class="ml-auto text-xs font-bold {{ $entry ? 'text-emerald-700' : 'text-slate-400' }}">{{ $entry ? 'Written' : 'Not written' }}</span>
                 </div>
+                @if($plans->get($course->id)?->topics->isNotEmpty())<p class="text-xs text-slate-500 mb-3">Planned this week: {{ $plans[$course->id]->topics->pluck('title')->implode(', ') }}</p>@endif
                 <div class="grid md:grid-cols-2 gap-4">
                     @foreach(['classwork' => 'Done in class', 'homework' => 'To do at home'] as $field => $label)
                     <div>
