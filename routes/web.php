@@ -27,8 +27,10 @@ use App\Http\Controllers\CertificateCheckController;
 use App\Http\Controllers\ClassRegisterController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DiaryController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FeeController;
+use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
 use App\Http\Controllers\StudentController;
@@ -122,6 +124,15 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::get('/timetable', TimetableController::class)->name('timetable');
+
+    // ── Class diary: each role gets its own page, chosen in the controller ─────
+
+    Route::middleware("can:feature,'diary'")->group(function () {
+        Route::get('/diary',  [DiaryController::class, 'index'])->name('diary');
+        Route::post('/diary', [DiaryController::class, 'save'])->name('diary.save');
+    });
+
+    Route::get('/homework', HomeworkController::class)->middleware(['role:parent', "can:feature,'homework'"])->name('homework');
 
     // ── A member of staff's own attendance and leave, checked in the controller ──
 

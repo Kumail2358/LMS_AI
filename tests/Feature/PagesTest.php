@@ -7,6 +7,7 @@ use App\Models\Assignment;
 use App\Models\Attendance;
 use App\Models\ClassSection;
 use App\Models\Course;
+use App\Models\DiaryEntry;
 use App\Models\DisciplinaryRecord;
 use App\Models\ExtracurricularActivity;
 use App\Models\FeeType;
@@ -34,14 +35,14 @@ class PagesTest extends SchoolTestCase
                 '/admin/users/create', '/admin/users/{user}/edit', '/admin/roles', '/admin/roles/{role}/edit', '/admin/campuses', '/admin/students', '/admin/students?search=Hamza', '/admin/students/{student}/edit', '/admin/students/import', '/admin/promotion', '/admin/promotion?from={section}', '/admin/academic-years', '/admin/grade-levels', '/admin/departments', '/admin/subjects',
                 '/admin/class-sections', '/admin/class-sections/{section}/students', '/admin/courses', '/admin/fee-types',
                 '/admin/fee-management', '/admin/fee-management?search=Hamza&status=overdue', '/admin/fee-management/invoice',
-                '/class-attendance', '/class-attendance/{section}', '/class-attendance/{section}/month', '/admin/staff-attendance', '/admin/staff-attendance/month', '/admin/staff-leave', '/my-leave', '/my-payslips', '/admin/certificates', '/admin/certificates/templates', '/admin/fee-management/online', '/admin/staff-devices', '/admin/expenses', '/admin/expenses/download', '/admin/finance', '/admin/payroll', '/admin/payroll/download', '/admin/payroll/salaries', '/admin/payroll/salaries/{teacher}', '/admin/exams', '/admin/messages', '/admin/timetable', '/admin/timetable/periods', '/admin/fee-management/challans', '/admin/fee-management/challans/print?campus_id={campus}&month=2026-01', '/admin/fee-management/classes', '/admin/fee-management/settings', '/admin/fee-management/defaulters', '/admin/fee-management/defaulters/download',
+                '/diary', '/class-attendance', '/class-attendance/{section}', '/class-attendance/{section}/month', '/admin/staff-attendance', '/admin/staff-attendance/month', '/admin/staff-leave', '/my-leave', '/my-payslips', '/admin/certificates', '/admin/certificates/templates', '/admin/fee-management/online', '/admin/staff-devices', '/admin/expenses', '/admin/expenses/download', '/admin/finance', '/admin/payroll', '/admin/payroll/download', '/admin/payroll/salaries', '/admin/payroll/salaries/{teacher}', '/admin/exams', '/admin/messages', '/admin/timetable', '/admin/timetable/periods', '/admin/fee-management/challans', '/admin/fee-management/challans/print?campus_id={campus}&month=2026-01', '/admin/fee-management/classes', '/admin/fee-management/settings', '/admin/fee-management/defaulters', '/admin/fee-management/defaulters/download',
                 '/records/{student}', '/records/{student}/print', '/fees/{student}'],
-            'teacher' => [...$common, '/my-leave', '/my-payslips', '/timetable', '/exams', '/class-attendance', '/class-attendance/{section}', '/class-attendance/{section}/month', '/announcements/create', '/teacher/courses', '/teacher/courses/{course}/students',
+            'teacher' => [...$common, '/my-leave', '/my-payslips', '/timetable', '/exams', '/diary', '/class-attendance', '/class-attendance/{section}', '/class-attendance/{section}/month', '/announcements/create', '/teacher/courses', '/teacher/courses/{course}/students',
                 '/teacher/courses/{course}/attendance', '/teacher/courses/{course}/grades', '/teacher/courses/{course}/assignments',
                 '/teacher/courses/{course}/assignments/create', '/records/{student}', '/records/{student}/print'],
-            'student' => [...$common, '/timetable', '/exams', '/student/progress', '/student/assignments', '/student/assignments?filter=pending',
+            'student' => [...$common, '/diary', '/timetable', '/exams', '/student/progress', '/student/assignments', '/student/assignments?filter=pending',
                 '/student/attendance', '/student/grades', '/fees', '/records/{student}'],
-            'parent' => [...$common, '/timetable', '/exams', '/fees', '/fees/{student}', '/records/{student}', '/records/{student}/print'],
+            'parent' => [...$common, '/homework', '/diary', '/timetable', '/exams', '/fees', '/fees/{student}', '/records/{student}', '/records/{student}/print'],
         ];
 
         $cases = [];
@@ -124,6 +125,7 @@ class PagesTest extends SchoolTestCase
         Invoice::create(['institution_id' => $admin->institution_id, 'student_id' => $student->id, 'fee_type_id' => FeeType::first()->id, 'amount' => 5000, 'net_amount' => 5000, 'due_date' => today()->subDay()]);
         Announcement::create(['institution_id' => $admin->institution_id, 'created_by' => $admin->id, 'title' => 'Notice', 'body' => 'Text', 'published_at' => now()->subHour()]);
         Message::create(['sender_id' => $admin->id, 'receiver_id' => $this->user('teacher')->id, 'subject' => 'Hello', 'body' => 'Text']);
+        DiaryEntry::create(['course_id' => $course->id, 'date' => today(), 'classwork' => 'Fractions', 'homework' => 'Page 12']);
         DisciplinaryRecord::create(['student_id' => $student->id, 'reported_by' => $admin->id, 'type' => 'warning', 'description' => 'Late', 'incident_date' => today()]);
         ExtracurricularActivity::create(['student_id' => $student->id, 'activity_name' => 'Cricket', 'category' => 'sports', 'start_date' => today()]);
         foreach (User::all() as $user) {

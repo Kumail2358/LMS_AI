@@ -56,6 +56,12 @@
             </div>
 
             <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="online_submission" value="1" {{ ($errors->any() ? old('online_submission') : $assignment->online_submission) ? 'checked' : '' }}
+                       class="rounded border-slate-300 text-primary focus:ring-primary">
+                <span class="text-sm font-medium text-slate-700">Students hand this in online <span class="font-normal text-slate-500">(untick for notebook work)</span></span>
+            </label>
+
+            <label class="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" name="allow_late_submission" value="1" {{ old('allow_late_submission', $assignment->allow_late_submission) ? 'checked' : '' }}
                        class="rounded border-slate-300 text-primary focus:ring-primary">
                 <span class="text-sm font-medium text-slate-700">Accept late submissions</span>

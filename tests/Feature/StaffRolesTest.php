@@ -54,7 +54,7 @@ class StaffRolesTest extends SchoolTestCase
     {
         return [
             ['admissions.manage', ['/admin/admissions']],
-            ['academics.manage', ['/admin/academic-years', '/admin/grade-levels', '/admin/departments', '/admin/subjects', '/admin/class-sections', '/admin/courses', '/admin/timetable', '/admin/timetable/periods']],
+            ['academics.manage', ['/admin/academic-years', '/admin/grade-levels', '/admin/departments', '/admin/subjects', '/admin/class-sections', '/admin/courses', '/admin/timetable', '/admin/timetable/periods', '/diary']],
             ['students.manage', ['/admin/students/{student}/edit', '/admin/students/import', '/admin/promotion']],
             ['students.view', ['/admin/students', '/records/{student}', '/records/{student}/print']],
             ['attendance.manage', ['/class-attendance', '/class-attendance/1', '/class-attendance/1/month']],

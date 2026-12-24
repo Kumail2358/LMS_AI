@@ -38,11 +38,13 @@ class StudentController extends Controller
         $courseProgress = $courses->map(function ($course) use ($grades, $submitted, $attendance) {
             $records = $attendance[$course->id] ?? collect();
 
+            $online  = $course->assignments->where('online_submission', true);
+
             return [
                 'course'          => $course,
                 'grade'           => $grades[$course->id] ?? null,
-                'assignments'     => $course->assignments->count(),
-                'submitted'       => $course->assignments->whereIn('id', $submitted)->count(),
+                'assignments'     => $online->count(),
+                'submitted'       => $online->whereIn('id', $submitted)->count(),
                 'attendance_rate' => $records->isEmpty()
                     ? null
                     : round($records->whereIn('status', ['present', 'late'])->count() / $records->count() * 100),
@@ -60,17 +62,10 @@ class StudentController extends Controller
     {
         $student = $this->getStudent();
 
-        $assignments = Assignment::whereIn('course_id', $student->courses()->pluck('courses.id'))
-            ->with(['course.subject', 'submissions' => fn ($q) => $q->where('student_id', $student->id)])
-            ->orderBy('due_date')
-            ->get()
-            ->each(fn (Assignment $a) => $a->setRelation('mySubmission', $a->submissions->first()));
-
-        $filter = $request->query('filter', 'all');
-        if (in_array($filter, ['pending', 'submitted', 'graded'], true)) {
-            $assignments = $assignments->filter(
-                fn (Assignment $a) => ($a->mySubmission?->status ?? 'pending') === $filter
-            );
+        $assignments = $student->homework();
+        $states      = ['pending' => ['pending', 'overdue'], 'submitted' => ['submitted'], 'graded' => ['graded']][$request->query('filter')] ?? null;
+        if ($states) {
+            $assignments = $assignments->filter(fn (Assignment $a) => in_array($a->state(), $states, true));
         }
 
         return view('student.assignments', compact('student', 'assignments'));
@@ -80,6 +75,10 @@ class StudentController extends Controller
     {
         $student = $this->getStudent();
         abort_unless($student->courses()->whereKey($assignment->course_id)->exists(), 403);
+
+        if (!$assignment->online_submission) {
+            return back()->withErrors(['assignment' => 'This homework is done in the notebook, not handed in here.']);
+        }
 
         $request->validate([
             'content'    => 'nullable|required_without:attachment|string',

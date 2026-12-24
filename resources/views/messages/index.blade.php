@@ -45,6 +45,7 @@
             @else
             <p class="text-xs text-slate-500">These always show in the app. Tick where else to send them.</p>
             @foreach(\App\Services\Messenger::ALERTS as $type => $name)
+            @continue($type === 'homework' && auth()->user()->cannot('feature', 'homework'))
             <div class="flex items-center justify-between gap-3 text-sm border-t border-slate-50 pt-3">
                 <span class="font-bold text-slate-900">{{ $name }}</span>
                 <span class="flex gap-3">

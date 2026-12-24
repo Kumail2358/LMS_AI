@@ -22,8 +22,7 @@ class TimetableController extends Controller
         }
         abort_unless($user->isStudent() || $user->isParent(), 403);
 
-        $children = $user->isParent() ? ($user->guardian?->students()->with('user')->get() ?? collect()) : collect([$user->student])->filter();
-        $student  = $children->firstWhere('id', (int) $request->query('student')) ?? $children->first();
+        [$children, $student] = $this->chosenStudent($request);
 
         return view('timetable.show', [
             'title'    => $user->isParent() && $student ? $student->user->name : 'My Timetable',

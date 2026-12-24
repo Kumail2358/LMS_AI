@@ -50,6 +50,20 @@
                     Records
                 </a>
             </div>
+            <div class="flex gap-2 mt-2">
+                @can('feature', 'homework')
+                <a href="{{ route('homework', ['student' => $child->id]) }}"
+                   class="flex-1 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg text-center hover:bg-slate-50 transition-colors">
+                    Homework
+                </a>
+                @endcan
+                @can('feature', 'diary')
+                <a href="{{ route('diary', ['student' => $child->id]) }}"
+                   class="flex-1 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg text-center hover:bg-slate-50 transition-colors">
+                    Class Diary
+                </a>
+                @endcan
+            </div>
         </div>
         @empty
         <div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center">

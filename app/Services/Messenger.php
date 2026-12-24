@@ -19,7 +19,7 @@ use Throwable;
 class Messenger
 {
     /** Alerts the system sends by itself. The school picks the channels for each. */
-    public const ALERTS = ['attendance' => 'Absence alerts', 'exam' => 'Date sheets and results', 'leave' => 'Staff leave', 'payroll' => 'Payslips'];
+    public const ALERTS = ['attendance' => 'Absence alerts', 'exam' => 'Date sheets and results', 'homework' => 'Homework reminders', 'leave' => 'Staff leave', 'payroll' => 'Payslips'];
 
     private const MAX_ATTEMPTS = 3;
 

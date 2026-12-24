@@ -3,6 +3,7 @@
 use App\Messaging\WhatsAppChannel;
 use App\Models\Institution;
 use App\Models\Invoice;
+use App\Services\HomeworkReminders;
 use App\Services\Messenger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -14,6 +15,11 @@ Artisan::command('inspire', function () {
 Artisan::command('fees:late-fines', function () {
     $this->info(Invoice::applyLateFines() . ' invoice(s) changed.');
 })->purpose('Bring late fines up to date in every school')->dailyAt('00:30');
+
+// After school, so families hear about it with the evening still ahead.
+Artisan::command('homework:remind', function (HomeworkReminders $reminders) {
+    $this->info($reminders->send() . ' student(s) reminded.');
+})->purpose('Remind families of homework due by the end of tomorrow')->dailyAt('16:00')->withoutOverlapping(10);
 
 Artisan::command('messages:send', function (Messenger $messenger) {
     $this->info($messenger->deliver() . ' message(s) sent.');

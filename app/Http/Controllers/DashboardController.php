@@ -192,11 +192,12 @@ class DashboardController extends Controller
         $completedUnits = 0;
 
         foreach ($courses as $course) {
-            $totalAssignments = $course->assignments()->count();
+            $assignmentIds    = $course->assignments()->where('online_submission', true)->pluck('id');
+            $totalAssignments = $assignmentIds->count();
             if ($totalAssignments === 0) continue;
 
             $submitted = \App\Models\Submission::where('student_id', $student->id)
-                ->whereIn('assignment_id', $course->assignments()->pluck('id'))
+                ->whereIn('assignment_id', $assignmentIds)
                 ->whereIn('status', ['submitted','graded'])
                 ->count();
 
