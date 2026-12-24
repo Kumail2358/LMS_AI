@@ -7,9 +7,11 @@ use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\MessageController;
+use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SalaryController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
 use App\Http\Controllers\Admin\StaffLeaveController;
 use App\Http\Controllers\Admin\StudentImportController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\MyLeaveController;
+use App\Http\Controllers\MyPayslipController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
 use App\Http\Controllers\TeacherController;
@@ -115,6 +118,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/my-leave',                       [MyLeaveController::class, 'index'])->name('my-leave');
     Route::post('/my-leave',                      [MyLeaveController::class, 'store'])->name('my-leave.store');
     Route::post('/my-leave/{leaveRequest}/cancel', [MyLeaveController::class, 'cancel'])->name('my-leave.cancel');
+
+    Route::get('/my-payslips',           [MyPayslipController::class, 'index'])->name('payslips');
+    Route::get('/my-payslips/{payslip}', [MyPayslipController::class, 'show'])->name('payslips.show');
 
     // ── Student Module ────────────────────────────────────────────────────────
 
@@ -259,6 +265,22 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/staff-leave/types/{type}',    [StaffLeaveController::class, 'updateType'])->name('staff-leave.types.update');
             Route::delete('/staff-leave/types/{type}', [StaffLeaveController::class, 'destroyType'])->name('staff-leave.types.destroy');
             Route::post('/staff-leave/{leaveRequest}', [StaffLeaveController::class, 'decide'])->name('staff-leave.decide');
+        });
+
+        Route::middleware('can:payroll.manage')->group(function () {
+            Route::get('/payroll',                   [PayrollController::class, 'index'])->name('payroll');
+            Route::post('/payroll/prepare',          [PayrollController::class, 'prepare'])->name('payroll.prepare');
+            Route::post('/payroll/finalise',         [PayrollController::class, 'finalise'])->name('payroll.finalise');
+            Route::post('/payroll/pay',              [PayrollController::class, 'pay'])->name('payroll.pay');
+            Route::get('/payroll/download',          [PayrollController::class, 'download'])->name('payroll.download');
+            Route::get('/payroll/salaries',          [SalaryController::class, 'index'])->name('salaries');
+            Route::put('/payroll/salaries/rules',    [SalaryController::class, 'updateRules'])->name('salaries.rules');
+            Route::get('/payroll/salaries/{user}',   [SalaryController::class, 'edit'])->name('salaries.edit');
+            Route::put('/payroll/salaries/{user}',   [SalaryController::class, 'update'])->name('salaries.update');
+            Route::delete('/payroll/salaries/{user}', [SalaryController::class, 'destroy'])->name('salaries.destroy');
+            Route::get('/payroll/{payslip}',         [PayrollController::class, 'show'])->name('payroll.show');
+            Route::put('/payroll/{payslip}',         [PayrollController::class, 'update'])->name('payroll.update');
+            Route::post('/payroll/{payslip}/reopen', [PayrollController::class, 'reopen'])->name('payroll.reopen');
         });
 
         Route::middleware('can:messages.manage')->group(function () {

@@ -22,6 +22,7 @@ class Role extends Model
         'students.manage'      => 'Edit student profiles, promote classes and import students',
         'attendance.manage'    => 'Mark and correct the daily register of every class',
         'staff.manage'         => 'Mark staff attendance, decide on leave and set leave types',
+        'payroll.manage'       => 'See and set salaries, run the monthly payroll and mark it as paid',
         'exams.manage'         => 'Set up exams, grading and date sheets, correct marks and publish results',
         'records.manage'       => 'Add notes and activities to student records',
         'fees.view'            => 'View invoices and payments',
