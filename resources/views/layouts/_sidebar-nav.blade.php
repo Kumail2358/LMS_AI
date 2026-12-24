@@ -9,6 +9,7 @@
             ['can'=>'users.manage', 'route'=>'admin.users',      'icon'=>'group',             'label'=>'Users'],
             ['can'=>'students.view', 'route'=>'admin.students', 'icon'=>'school', 'label'=>'Students'],
             ['can'=>'admissions.manage', 'route'=>'admin.admissions', 'icon'=>'how_to_reg',        'label'=>'Admissions'],
+            ['can'=>'certificates.manage', 'route'=>'admin.certificates', 'icon'=>'workspace_premium', 'label'=>'Certificates'],
             ['can'=>'academics.manage', 'route'=>'admin.academic-years','icon'=>'calendar_today', 'label'=>'Academic Years'],
             ['can'=>'academics.manage', 'route'=>'admin.grade-levels','icon'=>'stairs',           'label'=>'Grade Levels'],
             ['can'=>'academics.manage', 'route'=>'admin.departments','icon'=>'domain',            'label'=>'Departments'],
