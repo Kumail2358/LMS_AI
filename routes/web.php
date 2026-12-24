@@ -79,8 +79,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
         Route::get('/progress',                    [StudentController::class, 'academicProgress'])->name('progress');
-        Route::get('/assignments',                 [StudentController::class, 'assignments'])->name('assignments');
-        Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])->name('assignments.submit');
+        Route::middleware("can:feature,'homework'")->group(function () {
+            Route::get('/assignments',                 [StudentController::class, 'assignments'])->name('assignments');
+            Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])->name('assignments.submit');
+        });
         Route::get('/attendance',                  [StudentController::class, 'attendance'])->name('attendance');
         Route::get('/grades',                      [StudentController::class, 'grades'])->name('grades');
     });
@@ -94,14 +96,16 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/courses/{course}/attendance',         [TeacherController::class, 'saveAttendance'])->name('attendance.save');
         Route::get('/courses/{course}/grades',              [TeacherController::class, 'gradesForm'])->name('grades');
         Route::post('/courses/{course}/grades',             [TeacherController::class, 'saveGrades'])->name('grades.save');
-        Route::get('/courses/{course}/assignments',         [TeacherController::class, 'assignments'])->name('assignments');
-        Route::get('/courses/{course}/assignments/create',  [TeacherController::class, 'createAssignment'])->name('assignments.create');
-        Route::post('/courses/{course}/assignments',        [TeacherController::class, 'storeAssignment'])->name('assignments.store');
-        Route::get('/courses/{course}/assignments/{assignment}/edit',   [TeacherController::class, 'editAssignment'])->name('assignments.edit');
-        Route::put('/courses/{course}/assignments/{assignment}',        [TeacherController::class, 'updateAssignment'])->name('assignments.update');
-        Route::delete('/courses/{course}/assignments/{assignment}',     [TeacherController::class, 'deleteAssignment'])->name('assignments.delete');
-        Route::get('/courses/{course}/assignments/{assignment}/submissions', [TeacherController::class, 'submissions'])->name('submissions');
-        Route::post('/courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [TeacherController::class, 'gradeSubmission'])->name('submissions.grade');
+        Route::middleware("can:feature,'homework'")->group(function () {
+            Route::get('/courses/{course}/assignments',         [TeacherController::class, 'assignments'])->name('assignments');
+            Route::get('/courses/{course}/assignments/create',  [TeacherController::class, 'createAssignment'])->name('assignments.create');
+            Route::post('/courses/{course}/assignments',        [TeacherController::class, 'storeAssignment'])->name('assignments.store');
+            Route::get('/courses/{course}/assignments/{assignment}/edit',   [TeacherController::class, 'editAssignment'])->name('assignments.edit');
+            Route::put('/courses/{course}/assignments/{assignment}',        [TeacherController::class, 'updateAssignment'])->name('assignments.update');
+            Route::delete('/courses/{course}/assignments/{assignment}',     [TeacherController::class, 'deleteAssignment'])->name('assignments.delete');
+            Route::get('/courses/{course}/assignments/{assignment}/submissions', [TeacherController::class, 'submissions'])->name('submissions');
+            Route::post('/courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [TeacherController::class, 'gradeSubmission'])->name('submissions.grade');
+        });
     });
 
     // ── Fee Management ────────────────────────────────────────────────────────

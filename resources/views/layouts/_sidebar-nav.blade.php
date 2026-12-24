@@ -34,7 +34,7 @@
         'student' => [
             ['route'=>'dashboard',           'icon'=>'dashboard',      'label'=>'Dashboard'],
             ['route'=>'student.progress',    'icon'=>'trending_up',    'label'=>'Academic Progress'],
-            ['route'=>'student.assignments', 'icon'=>'assignment',     'label'=>'Assignments'],
+            ['feature'=>'homework', 'route'=>'student.assignments', 'icon'=>'assignment',     'label'=>'Assignments'],
             ['route'=>'student.attendance',  'icon'=>'fact_check',     'label'=>'Attendance'],
             ['route'=>'student.grades',      'icon'=>'grade',          'label'=>'Grades'],
             ['route'=>'fees.index',          'icon'=>'account_balance_wallet','label'=>'Fees'],
@@ -59,6 +59,7 @@
 
 @foreach($navItems as $item)
 @continue(isset($item['can']) && auth()->user()->cannot($item['can']))
+@continue(isset($item['feature']) && auth()->user()->cannot('feature', $item['feature']))
 @continue(isset($item['role']) && !auth()->user()->hasRole($item['role']))
 @php $isActive = request()->routeIs($item['route'].'*'); @endphp
 <a href="{{ route($item['route']) }}"

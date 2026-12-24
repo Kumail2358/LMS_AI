@@ -50,6 +50,8 @@ class DatabaseSeeder extends Seeder
             'timezone' => 'Asia/Karachi',
             'currency' => 'PKR',
         ]);
+        // Every feature, so the demo shows everything.
+        $institution->forceFill(['plan' => 'premium'])->save();
         $inSchool = ['institution_id' => $institution->id];
 
         // ── Academic year: April to March, containing today ───────────────────

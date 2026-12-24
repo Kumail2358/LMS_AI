@@ -6,6 +6,11 @@
     <h2 class="text-xl font-black text-slate-900">Institution Settings</h2>
 
     <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <p class="font-bold text-slate-900">{{ \App\Models\Institution::PLANS[$institution->plan] }} plan</p>
+        <p class="text-sm text-slate-500">{{ $institution->billableStudentCount() }} active student(s) count towards your bill. Contact OmniEdu to change plan.</p>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
         <form method="POST" action="{{ route('admin.institution.update') }}" enctype="multipart/form-data" class="space-y-5">
             @csrf @method('PUT')
 

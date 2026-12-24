@@ -78,6 +78,7 @@
         </div>
 
         {{-- Upcoming deadlines --}}
+        @can('feature', 'homework')
         <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-slate-900">Deadlines</h3>
@@ -104,6 +105,7 @@
                 @endforelse
             </div>
         </div>
+        @endcan
     </div>
 
     {{-- Announcements --}}
