@@ -11,9 +11,20 @@ class Assignment extends Model
 
     protected $fillable = [
         'course_id','teacher_id','title','description','type',
-        'max_marks','passing_marks','due_date','allow_late_submission','attachment',
+        'max_marks','passing_marks','due_date','allow_late_submission','online_submission','attachment',
     ];
-    protected $casts = ['due_date' => 'datetime', 'allow_late_submission' => 'boolean'];
+    protected $attributes = ['online_submission' => true];
+    protected $casts = ['due_date' => 'datetime', 'allow_late_submission' => 'boolean', 'online_submission' => 'boolean', 'reminded_at' => 'datetime'];
+
+    protected static function booted(): void
+    {
+        // A new date deserves a new reminder.
+        static::updating(function (Assignment $assignment) {
+            if ($assignment->isDirty('due_date')) {
+                $assignment->reminded_at = null;
+            }
+        });
+    }
 
     public function course()      { return $this->belongsTo(Course::class); }
     public function teacher()     { return $this->belongsTo(Teacher::class); }
@@ -27,5 +38,20 @@ class Assignment extends Model
     public function isOverdue(): bool
     {
         return $this->due_date && now()->greaterThan($this->due_date);
+    }
+
+    /**
+     * Where one student stands. Needs the "mySubmission" relation that Student::homework() sets.
+     * Work done in a notebook is only "past" after its date, because nobody records it here.
+     */
+    public function state(): string
+    {
+        return match (true) {
+            $this->mySubmission?->status === 'graded' => 'graded',
+            $this->mySubmission !== null              => 'submitted',
+            !$this->isOverdue()                       => 'pending',
+            $this->online_submission                  => 'overdue',
+            default                                   => 'past',
+        };
     }
 }

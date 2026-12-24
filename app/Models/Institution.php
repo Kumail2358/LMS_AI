@@ -16,6 +16,7 @@ class Institution extends Model
     /** Features above Basic, with the first plan that includes them. Anything not listed is in every plan. */
     public const FEATURES = [
         'homework' => 'standard',
+        'diary'    => 'standard',
     ];
 
     private const GRADING_SCALE = [

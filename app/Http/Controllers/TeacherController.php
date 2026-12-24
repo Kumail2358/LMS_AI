@@ -164,11 +164,13 @@ class TeacherController extends Controller
             'passing_marks'        => 'required|numeric|min:0|lte:max_marks',
             'due_date'             => 'required|date|after:now',
             'allow_late_submission'=> 'boolean',
+            'online_submission'    => 'boolean',
             'attachment'           => ['nullable', 'file', 'max:10240', self::UPLOAD_MIMES],
         ]);
 
         $data['teacher_id'] = $this->getTeacher()->id;
         $data['course_id']  = $course->id;
+        $data['online_submission'] = $request->boolean('online_submission');
 
         if ($request->hasFile('attachment')) {
             $data['attachment'] = $request->file('attachment')->store("assignments/{$course->id}", 'public');
@@ -197,10 +199,12 @@ class TeacherController extends Controller
             'passing_marks'        => 'required|numeric|min:0|lte:max_marks',
             'due_date'             => 'required|date',
             'allow_late_submission'=> 'boolean',
+            'online_submission'    => 'boolean',
             'attachment'           => ['nullable', 'file', 'max:10240', self::UPLOAD_MIMES],
         ]);
 
         $data['allow_late_submission'] = $request->boolean('allow_late_submission');
+        $data['online_submission']     = $request->boolean('online_submission');
 
         if ($request->hasFile('attachment')) {
             $data['attachment'] = $request->file('attachment')->store("assignments/{$course->id}", 'public');

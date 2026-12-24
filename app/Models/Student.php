@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Collection;
 
 class Student extends Model
 {
@@ -38,6 +39,16 @@ class Student extends Model
     {
         return $this->belongsToMany(Course::class, 'enrollments')->withPivot('status','enrolled_at')
             ->wherePivot('status', '!=', 'dropped');
+    }
+
+    /** Homework in all of the student's courses, each with "mySubmission". */
+    public function homework(): Collection
+    {
+        return Assignment::whereIn('course_id', $this->courses()->pluck('courses.id'))
+            ->with(['course.subject', 'course.semester', 'submissions' => fn ($q) => $q->where('student_id', $this->id)])
+            ->orderBy('due_date')
+            ->get()
+            ->each(fn (Assignment $assignment) => $assignment->setRelation('mySubmission', $assignment->submissions->first()));
     }
 
     /** Other children of the same parents, at the same school. */

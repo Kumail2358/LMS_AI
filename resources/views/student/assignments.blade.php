@@ -18,25 +18,16 @@
     <div class="space-y-3">
         @forelse($assignments as $assignment)
         @php
-        $status = $assignment->mySubmission?->status ?? 'not_submitted';
+        $state = $assignment->state();
         $due = $assignment->due_date;
-        $overdue = $assignment->isOverdue() && $status === 'not_submitted';
-        $urgent = $due && !$overdue && now()->diffInHours($due) <= 24 && $status === 'not_submitted';
-        $canSubmit = $status !== 'graded' && (!$assignment->isOverdue() || $assignment->allow_late_submission);
-        $statusConfig = [
-            'graded'        => ['bg'=>'bg-emerald-50 text-emerald-700 border-emerald-200','label'=>'Graded'],
-            'submitted'     => ['bg'=>'bg-blue-50 text-blue-700 border-blue-200',          'label'=>'Submitted'],
-            'not_submitted' => $overdue
-                               ? ['bg'=>'bg-red-50 text-red-700 border-red-200',           'label'=>'Overdue']
-                               : ['bg'=>'bg-amber-50 text-amber-700 border-amber-200',     'label'=>'Pending'],
-        ];
-        $sc = $statusConfig[$status] ?? $statusConfig['submitted'];
+        $urgent = $due && $state === 'pending' && now()->diffInHours($due) <= 24;
+        $canSubmit = $assignment->online_submission && $state !== 'graded' && (!$assignment->isOverdue() || $assignment->allow_late_submission);
         @endphp
         <div class="bg-white rounded-xl border {{ $urgent ? 'border-amber-300' : 'border-slate-200' }} p-5 shadow-sm">
             <div class="flex items-start gap-4 flex-wrap">
                 <div class="flex-1">
                     <div class="flex items-center gap-2 mb-1">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black border uppercase {{ $sc['bg'] }}">{{ $sc['label'] }}</span>
+                        <x-homework-state :state="$state" />
                         @if($urgent)
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-black border uppercase bg-amber-50 text-amber-700 border-amber-200">URGENT</span>
                         @endif
@@ -44,6 +35,9 @@
                     </div>
                     <h3 class="font-bold text-slate-900">{{ $assignment->title }}</h3>
                     <p class="text-xs text-slate-500 mt-0.5">{{ $assignment->course->subject->name }} • {{ $due ? 'Due '.$due->format('M d, Y g:i A') : 'No due date' }}</p>
+                    @if(!$assignment->online_submission)
+                    <p class="text-xs text-slate-500 mt-0.5">Do this in your notebook. There is nothing to hand in here.</p>
+                    @endif
                     @if($assignment->description)
                     <p class="text-sm text-slate-600 mt-2 line-clamp-2">{{ $assignment->description }}</p>
                     @endif
@@ -63,7 +57,7 @@
                 <button type="button"
                         onclick="document.getElementById('submit-form-{{ $assignment->id }}').classList.toggle('hidden')"
                         class="px-4 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:opacity-90 transition-opacity flex items-center gap-1 self-start">
-                    <span class="material-symbols-outlined" style="font-size:14px">upload</span> {{ $status === 'submitted' ? 'Resubmit' : 'Submit' }}
+                    <span class="material-symbols-outlined" style="font-size:14px">upload</span> {{ $state === 'submitted' ? 'Resubmit' : 'Submit' }}
                 </button>
                 @endif
             </div>

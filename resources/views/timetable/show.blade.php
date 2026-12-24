@@ -13,13 +13,7 @@ $days    = auth()->user()->institution->schoolDays();
         <button type="button" onclick="window.print()" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold hover:border-primary hover:text-primary print:hidden">Print</button>
     </div>
 
-    @if(($children ?? collect())->count() > 1)
-    <div class="flex gap-2 flex-wrap print:hidden">
-        @foreach($children as $child)
-        <a href="{{ route('timetable', ['student' => $child->id]) }}" class="px-4 py-2 rounded-xl text-sm font-bold {{ $child->is($student) ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-primary' }}">{{ $child->user->name }}</a>
-        @endforeach
-    </div>
-    @endif
+    <x-child-tabs :children="$children ?? collect()" :student="$student ?? null" route="timetable" />
 
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         @if($lessons->isEmpty())

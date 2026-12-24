@@ -8,6 +8,7 @@ use App\Models\ClassSection;
 use App\Models\Invoice;
 use App\Models\Student;
 use App\Models\Teacher;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,19 @@ abstract class Controller
         $rule = $this->existsInInstitution($table);
 
         return Auth::user()->campus_id ? $rule->where('campus_id', Auth::user()->campus_id) : $rule;
+    }
+
+    /**
+     * The signed-in student, or the parent's child picked with ?student=.
+     *
+     * @return array{Collection<int, Student>, ?Student} everyone to pick from, and the one picked
+     */
+    protected function chosenStudent(Request $request): array
+    {
+        $user     = Auth::user();
+        $children = $user->isParent() ? ($user->guardian?->students()->with('user')->get() ?? collect()) : collect([$user->student])->filter();
+
+        return [$children, $children->firstWhere('id', (int) $request->query('student')) ?? $children->first()];
     }
 
     /** Campuses the signed-in staff member may pick from. */
