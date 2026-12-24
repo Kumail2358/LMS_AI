@@ -11,6 +11,9 @@
             <h2 class="text-xl font-black text-slate-900">Fee Defaulters</h2>
             <p class="text-sm text-slate-500">{{ $defaulters->count() }} student(s) owe @money($defaulters->sum('due')) past the due date</p>
         </div>
+        @can('messages.manage')
+        <a href="{{ route('admin.messages', ['audience' => 'overdue'] + request()->only('campus_id', 'grade_level_id')) }}" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold hover:border-primary hover:text-primary">Message Parents</a>
+        @endcan
         <a href="{{ route('admin.fees.defaulters.download', request()->only('campus_id', 'grade_level_id')) }}" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold hover:border-primary hover:text-primary">Download Excel</a>
     </div>
 

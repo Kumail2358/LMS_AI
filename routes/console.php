@@ -2,6 +2,7 @@
 
 use App\Models\Institution;
 use App\Models\Invoice;
+use App\Services\Messenger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
@@ -12,6 +13,10 @@ Artisan::command('inspire', function () {
 Artisan::command('fees:late-fines', function () {
     $this->info(Invoice::applyLateFines() . ' invoice(s) changed.');
 })->purpose('Bring late fines up to date in every school')->dailyAt('00:30');
+
+Artisan::command('messages:send', function (Messenger $messenger) {
+    $this->info($messenger->deliver() . ' message(s) sent.');
+})->purpose('Send the emails and other messages that are waiting')->everyMinute()->withoutOverlapping(10);
 
 // Plans are set by whoever runs the platform, never by a school.
 Artisan::command('school:list', function () {

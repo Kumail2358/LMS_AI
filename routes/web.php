@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
+use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
 use App\Http\Controllers\Admin\RoleController;
@@ -236,6 +237,13 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/timetable/days',               [AdminTimetableController::class, 'updateDays'])->name('timetable.days');
             Route::get('/timetable/teachers/{teacher}', [AdminTimetableController::class, 'teacher'])->name('timetable.teacher');
             Route::put('/timetable/{section}',          [AdminTimetableController::class, 'update'])->name('timetable.update');
+        });
+
+        Route::middleware('can:messages.manage')->group(function () {
+            Route::get('/messages',                    [MessageController::class, 'index'])->name('messages');
+            Route::post('/messages',                   [MessageController::class, 'store'])->name('messages.store');
+            Route::put('/messages/alerts',             [MessageController::class, 'updateAlerts'])->name('messages.alerts');
+            Route::post('/messages/{delivery}/retry',  [MessageController::class, 'retry'])->name('messages.retry');
         });
 
         Route::middleware('can:exams.manage')->group(function () {

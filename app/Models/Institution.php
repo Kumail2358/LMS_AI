@@ -28,10 +28,10 @@ class Institution extends Model
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
-        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days',
+        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days','alert_channels',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array'];
 
     public function hasFeature(string $feature): bool
     {
@@ -92,7 +92,7 @@ class Institution extends Model
 
             // Starting points. The school can change or delete them.
             $institution->roles()->create(['name' => 'Principal', 'permissions' => [
-                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'exams.manage', 'records.manage', 'fees.view', 'announcements.manage',
+                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'exams.manage', 'messages.manage', 'records.manage', 'fees.view', 'announcements.manage',
             ]]);
             $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage']]);
         });
