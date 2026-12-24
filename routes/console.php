@@ -3,10 +3,16 @@
 use App\Messaging\WhatsAppChannel;
 use App\Models\Institution;
 use App\Models\Invoice;
+use App\Models\Role;
 use App\Services\HomeworkReminders;
 use App\Services\Messenger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -44,6 +50,59 @@ Artisan::command('whatsapp:templates', function (WhatsAppChannel $whatsApp) {
 
     return $failed ? 1 : 0;
 })->purpose('Send the WhatsApp message texts to Meta for approval');
+
+// The first person of a school has nobody to invite them, so the school starts here.
+Artisan::command('school:create', function () {
+    $adminRole = Role::where('slug', 'admin')->first();
+
+    if (!$adminRole) {
+        $this->error('Run "php artisan db:seed --force" first. It creates the basic roles.');
+
+        return 1;
+    }
+
+    $details = [
+        'school' => $this->ask('Name of the school'),
+        'code'   => $this->ask('Short code for the school, such as CGS'),
+        'plan'   => $this->choice('Plan', array_keys(Institution::PLANS), 'basic'),
+        'admin'  => $this->ask('Name of the first admin'),
+        'email'  => $this->ask('Email of the first admin'),
+    ];
+    $validator = Validator::make($details, [
+        'school' => 'required|string|max:255',
+        'code'   => 'required|string|max:50|unique:institutions,code',
+        'admin'  => 'required|string|max:255',
+        'email'  => 'required|email|max:255|unique:users,email',
+    ]);
+
+    if ($validator->fails()) {
+        foreach ($validator->errors()->all() as $problem) {
+            $this->error($problem);
+        }
+
+        return 1;
+    }
+
+    $admin = DB::transaction(function () use ($details, $adminRole) {
+        $school = Institution::create(['name' => $details['school'], 'code' => $details['code']]);
+        $school->forceFill(['plan' => $details['plan']])->save();
+
+        // Nobody knows this password: the admin chooses their own through the link.
+        return $school->users()->create([
+            'role_id' => $adminRole->id, 'name' => $details['admin'], 'email' => $details['email'],
+            'password' => Hash::make(Str::random(40)), 'is_active' => true,
+        ]);
+    });
+
+    $this->info("{$details['school']} is ready.");
+
+    if ($admin->sendInvitation()) {
+        $this->info("An email to {$admin->email} has a link to choose a password.");
+    } else {
+        $this->warn('The email could not be sent. Give the admin this link to choose a password. It works for 7 days:');
+        $this->line(route('invitation.accept', ['token' => Password::broker('invitations')->createToken($admin), 'email' => $admin->email]));
+    }
+})->purpose('Create a school and its first admin');
 
 // Plans are set by whoever runs the platform, never by a school.
 Artisan::command('school:list', function () {

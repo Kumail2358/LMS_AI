@@ -8,31 +8,7 @@
 
     {{-- Fonts --}}
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-
-    {{-- Tailwind via CDN (for dev – swap for compiled CSS in production) --}}
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary:       '#1A365D',
-                        'primary-light':'#2C5282',
-                        'primary-dark': '#102040',
-                        charcoal:      '#2D2D2D',
-                        'bg-page':     '#F3F4F6',
-                        surface:       '#FFFFFF',
-                    },
-                    fontFamily: { display: ['Lexend','sans-serif'] },
-                    borderRadius: {
-                        DEFAULT:'0.25rem', lg:'0.5rem', xl:'0.75rem',
-                        '2xl':'1rem', full:'9999px'
-                    },
-                }
-            }
-        }
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&display=block" rel="stylesheet"/>
 
     <style>
         body { font-family: 'Lexend', sans-serif; }
@@ -44,6 +20,8 @@
         .sidebar-collapsed .sidebar-logo-text { display: none; }
         @media print { aside, header, footer { display: none !important; } }
     </style>
+    {{-- After the styles above, so classes on an element win over them --}}
+    @vite('resources/css/app.css')
     @include('layouts._app-head')
     @stack('styles')
 </head>

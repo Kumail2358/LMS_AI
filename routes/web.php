@@ -49,31 +49,31 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn() => redirect()->route('login'))->name('home');
 
-// Authentication
+// Authentication. The names after the limits keep one page's visits from counting against another's.
 Route::middleware('guest')->group(function () {
     Route::get('/login',    [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login',   [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
+    Route::post('/login',   [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password',[AuthController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+    Route::post('/forgot-password',[AuthController::class, 'sendResetLink'])->middleware('throttle:6,1,forgot')->name('password.email');
     Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('password.update');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:30,1,reset')->name('password.update');
     Route::get('/invitation/{token}', [AuthController::class, 'showResetForm'])->name('invitation.accept');
-    Route::post('/invitation', [AuthController::class, 'acceptInvitation'])->middleware('throttle:6,1')->name('invitation.store');
+    Route::post('/invitation', [AuthController::class, 'acceptInvitation'])->middleware('throttle:30,1,invitation')->name('invitation.store');
 });
 
 Route::view('/install', 'install')->name('install');
 
 // Public admission portal
 Route::get('/apply',                              [AdmissionController::class, 'create'])->name('admissions.apply');
-Route::post('/apply/step1',                       [AdmissionController::class, 'storeStep1'])->name('admissions.step1');
+Route::post('/apply/step1',                       [AdmissionController::class, 'storeStep1'])->middleware('throttle:30,1,apply')->name('admissions.step1');
 Route::get('/apply/{admission}/step2',            [AdmissionController::class, 'step2'])->name('admissions.step2');
-Route::post('/apply/{admission}/step2',           [AdmissionController::class, 'storeStep2'])->name('admissions.step2.post');
+Route::post('/apply/{admission}/step2',           [AdmissionController::class, 'storeStep2'])->middleware('throttle:30,1,apply')->name('admissions.step2.post');
 Route::get('/apply/{admission}/step3',            [AdmissionController::class, 'step3'])->name('admissions.step3');
-Route::post('/apply/{admission}/step3',           [AdmissionController::class, 'storeStep3'])->name('admissions.step3.post');
+Route::post('/apply/{admission}/step3',           [AdmissionController::class, 'storeStep3'])->middleware('throttle:30,1,apply')->name('admissions.step3.post');
 Route::get('/apply/{admission}/submitted',        [AdmissionController::class, 'submitted'])->name('admissions.submitted');
 
 // The address in the QR code on a printed certificate
-Route::get('/certificate-check/{token}', CertificateCheckController::class)->middleware('throttle:60,1')->name('certificates.check');
+Route::get('/certificate-check/{token}', CertificateCheckController::class)->middleware('throttle:60,1,certificate')->name('certificates.check');
 
 // ── Authenticated ───────────────────────────────────────────────────────────────
 
