@@ -22,9 +22,9 @@
                 <span class="material-symbols-outlined text-primary">calendar_today</span>
                 <label class="text-sm font-bold text-slate-700">Attendance Date:</label>
             </div>
-            <input type="date" name="date" value="{{ request('date', date('Y-m-d')) }}"
+            <input type="date" name="date" value="{{ $date->toDateString() }}" max="{{ today()->toDateString() }}"
                    class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
-            <button type="button" onclick="this.form.submit()"
+            <button type="button" onclick="location.href = '{{ route('teacher.attendance', $course) }}?date=' + this.form.date.value"
                     class="px-4 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5 transition-colors">
                 Load
             </button>
@@ -47,7 +47,7 @@
                 <span class="col-span-2">Status</span>
             </div>
             @forelse($students as $student)
-            @php $existing = $existingAttendance[$student->id] ?? null; @endphp
+            @php $existing = $existingAttendance[$student->id] ?? 'present'; @endphp
             <div class="px-5 py-4 border-b border-slate-50 last:border-b-0 flex items-center gap-4">
                 <div class="flex-1 flex items-center gap-3">
                     <div class="size-9 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
@@ -58,15 +58,14 @@
                         <p class="text-xs text-slate-500">{{ $student->student_id }}</p>
                     </div>
                 </div>
-                <input type="hidden" name="attendance[{{ $student->id }}][student_id]" value="{{ $student->id }}">
                 <div class="flex items-center gap-2">
                     @foreach(['present','absent','late','excused'] as $s)
                     @php
                     $colors = ['present'=>'emerald','absent'=>'red','late'=>'amber','excused'=>'blue'];
-                    $isChecked = $existing ? $existing->status === $s : $s === 'present';
+                    $isChecked = $existing === $s;
                     @endphp
                     <label class="flex items-center gap-1 cursor-pointer">
-                        <input type="radio" name="attendance[{{ $student->id }}][status]" value="{{ $s }}"
+                        <input type="radio" name="attendance[{{ $student->id }}]" value="{{ $s }}"
                                {{ $isChecked ? 'checked' : '' }}
                                class="text-{{ $colors[$s] }}-600 focus:ring-{{ $colors[$s] }}-500">
                         <span class="text-xs font-semibold text-{{ $colors[$s] }}-700 hidden sm:inline capitalize">{{ $s }}</span>

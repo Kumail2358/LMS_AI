@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\CommunicationController;
@@ -18,9 +19,13 @@ Route::get('/', fn() => redirect()->route('login'))->name('home');
 // Authentication
 Route::middleware('guest')->group(function () {
     Route::get('/login',    [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login',   [AuthController::class, 'login'])->name('login.post');
+    Route::post('/login',   [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password',[AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/forgot-password',[AuthController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('password.update');
+    Route::get('/invitation/{token}', [AuthController::class, 'showResetForm'])->name('invitation.accept');
+    Route::post('/invitation', [AuthController::class, 'acceptInvitation'])->middleware('throttle:6,1')->name('invitation.store');
 });
 
 // Public admission portal
@@ -80,7 +85,7 @@ Route::middleware(['auth'])->group(function () {
 
     // ── Teacher Module ────────────────────────────────────────────────────────
 
-    Route::middleware('role:teacher')->prefix('teacher')->name('teacher.')->group(function () {
+    Route::middleware('role:teacher')->prefix('teacher')->name('teacher.')->scopeBindings()->group(function () {
         Route::get('/courses',                              [TeacherController::class, 'courses'])->name('courses');
         Route::get('/courses/{course}/students',            [TeacherController::class, 'courseStudents'])->name('course.students');
         Route::get('/courses/{course}/attendance',          [TeacherController::class, 'attendanceForm'])->name('attendance');
@@ -103,7 +108,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/',                     [FeeController::class, 'index'])->name('index');
         Route::get('/{student}',            [FeeController::class, 'index'])->name('student');
         Route::get('/invoice/{invoice}',    [FeeController::class, 'showInvoice'])->name('invoice');
-        Route::post('/invoice/{invoice}/pay',[FeeController::class, 'pay'])->name('pay');
         Route::post('/payment-methods',     [FeeController::class, 'addPaymentMethod'])->name('payment-method.store');
         Route::delete('/payment-methods/{method}', [FeeController::class, 'deletePaymentMethod'])->name('payment-method.delete');
     });
@@ -113,10 +117,10 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('records')->name('records.')->group(function () {
         Route::get('/{student}',                              [StudentRecordController::class, 'show'])->name('show');
         Route::get('/{student}/print',                        [StudentRecordController::class, 'print'])->name('print');
-        Route::post('/{student}/extracurricular',             [StudentRecordController::class, 'addExtracurricular'])->name('extracurricular.store');
     });
 
     Route::middleware('role:admin,teacher')->prefix('records')->name('records.admin.')->group(function () {
+        Route::post('/{student}/extracurricular',             [StudentRecordController::class, 'addExtracurricular'])->name('extracurricular.store');
         Route::post('/{student}/disciplinary',                [StudentRecordController::class, 'addDisciplinary'])->name('disciplinary.store');
         Route::put('/{student}/year/{year}',                  [StudentRecordController::class, 'updateRecord'])->name('update');
     });
@@ -127,6 +131,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/admissions',                    [AdmissionController::class, 'index'])->name('admissions');
         Route::get('/admissions/{admission}',        [AdmissionController::class, 'show'])->name('admissions.show');
         Route::patch('/admissions/{admission}/status',[AdmissionController::class, 'updateStatus'])->name('admissions.status');
+        Route::post('/admissions/{admission}/enroll', [AdmissionController::class, 'enroll'])->name('admissions.enroll');
+        Route::get('/admissions/{admission}/documents/{document}', [AdmissionController::class, 'downloadDocument'])->scopeBindings()->name('admissions.document');
 
         Route::get('/institution',    [AdminController::class, 'institutionSettings'])->name('institution');
         Route::put('/institution',    [AdminController::class, 'updateInstitution'])->name('institution.update');
@@ -135,19 +141,32 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/users/create',   [AdminController::class, 'createUser'])->name('users.create');
         Route::post('/users',         [AdminController::class, 'storeUser'])->name('users.store');
         Route::patch('/users/{user}/toggle', [AdminController::class, 'toggleUser'])->name('users.toggle');
+        Route::post('/users/{user}/invite',  [AdminController::class, 'inviteUser'])->name('users.invite');
 
         Route::get('/academic-years',         [AdminController::class, 'academicYears'])->name('academic-years');
         Route::post('/academic-years',        [AdminController::class, 'storeAcademicYear'])->name('academic-years.store');
         Route::post('/academic-years/semesters', [AdminController::class, 'storeSemester'])->name('semesters.store');
 
+        Route::get('/grade-levels',           [AcademicSetupController::class, 'gradeLevels'])->name('grade-levels');
+        Route::post('/grade-levels',          [AcademicSetupController::class, 'storeGradeLevel'])->name('grade-levels.store');
+        Route::get('/departments',            [AcademicSetupController::class, 'departments'])->name('departments');
+        Route::post('/departments',           [AcademicSetupController::class, 'storeDepartment'])->name('departments.store');
+        Route::get('/courses',                [AcademicSetupController::class, 'courses'])->name('courses');
+        Route::post('/courses',               [AcademicSetupController::class, 'storeCourse'])->name('courses.store');
+
         Route::get('/subjects',               [AdminController::class, 'subjects'])->name('subjects');
         Route::post('/subjects',              [AdminController::class, 'storeSubject'])->name('subjects.store');
         Route::get('/class-sections',         [AdminController::class, 'classSections'])->name('class-sections');
         Route::post('/class-sections',        [AdminController::class, 'storeClassSection'])->name('class-sections.store');
+        Route::get('/class-sections/{classSection}/students',              [AcademicSetupController::class, 'sectionStudents'])->name('class-sections.students');
+        Route::post('/class-sections/{classSection}/students',             [AcademicSetupController::class, 'enrollStudents'])->name('class-sections.enroll');
+        Route::delete('/class-sections/{classSection}/students/{student}', [AcademicSetupController::class, 'removeStudent'])->name('class-sections.remove');
 
         Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
         Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
         Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
-        Route::post('/fee-management/invoice',[FeeController::class, 'createInvoice'])->name('fees.invoice.create');
+        Route::get('/fee-management/invoice',  [FeeController::class, 'createInvoiceForm'])->name('fees.invoice.create');
+        Route::post('/fee-management/invoice', [FeeController::class, 'createInvoice'])->name('fees.invoice.store');
+        Route::post('/fee-management/invoice/{invoice}/payments', [FeeController::class, 'recordPayment'])->name('fees.payment.store');
     });
 });

@@ -9,6 +9,19 @@ class Payment extends Model
 {
     use HasFactory;
 
+    /** Ways the school office can receive money, stored in the "gateway" column. */
+    public const OFFICE_METHODS = [
+        'cash'          => 'Cash',
+        'bank_transfer' => 'Bank transfer',
+        'cheque'        => 'Cheque',
+        'mobile_wallet' => 'Mobile wallet',
+    ];
+
+    public function getMethodLabelAttribute(): string
+    {
+        return self::OFFICE_METHODS[$this->gateway] ?? ucfirst($this->gateway ?? 'Payment');
+    }
+
     protected $fillable = [
         'invoice_id','payment_method_id','processed_by','transaction_id',
         'amount','currency','status','gateway','gateway_response','paid_at','receipt',

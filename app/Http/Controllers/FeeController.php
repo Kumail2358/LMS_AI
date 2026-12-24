@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicYear;
 use App\Models\FeeType;
+use App\Models\GradeLevel;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -10,102 +12,92 @@ use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class FeeController extends Controller
 {
     // ── Student/Parent View ────────────────────────────────────────────────────
 
-    public function index(Student $student = null)
+    public function index(?Student $student = null)
     {
         $user = Auth::user();
 
         // Resolve student context
-        if ($student === null) {
-            $student = match ($user->role?->slug) {
-                'student' => $user->student,
-                'parent'  => $user->guardian?->students()->first(),
-                default   => null,
-            };
+        $student ??= match ($user->role?->slug) {
+            'student' => $user->student,
+            'parent'  => $user->guardian?->students()->first(),
+            default   => null,
+        };
+
+        if (!$student) {
+            return redirect()->route($user->isAdmin() ? 'admin.fees' : 'dashboard');
         }
 
-        if (!$student) return redirect()->route('dashboard');
+        $this->authorizeStudentAccess($student);
 
-        // For parent, verify ownership
-        if ($user->isParent()) {
-            $ownedStudentIds = $user->guardian->students()->pluck('students.id');
-            abort_unless($ownedStudentIds->contains($student->id), 403);
-        }
-
-        $pendingInvoices = $student->invoices()
-            ->whereIn('status',['pending','overdue'])
-            ->with('feeType')
+        $invoices = $student->invoices()
+            ->with(['feeType', 'academicYear', 'payments'])
             ->orderBy('due_date')
             ->get();
 
-        $paidInvoices = $student->invoices()
-            ->where('status','paid')
-            ->with(['feeType','payments.paymentMethod'])
-            ->latest()
-            ->get();
+        // Lets a parent switch between their children.
+        $siblings = $user->isParent() ? $user->guardian->students()->with('user')->get() : collect();
 
-        $totalOutstanding = $pendingInvoices->sum('net_amount');
-        $totalPaidThisYear = Payment::whereHas('invoice', fn($q) => $q->where('student_id', $student->id))
-            ->where('status','success')
-            ->whereYear('paid_at', now()->year)
-            ->sum('amount');
-
-        $nextDue = $pendingInvoices->sortBy('due_date')->first();
-
-        $paymentMethods = PaymentMethod::where('user_id', $user->id)->get();
-
-        return view('fees.index', compact(
-            'student','pendingInvoices','paidInvoices',
-            'totalOutstanding','totalPaidThisYear','nextDue','paymentMethods'
-        ));
+        return view('fees.index', compact('student', 'invoices', 'siblings'));
     }
 
     public function showInvoice(Invoice $invoice)
     {
-        $this->authorizeInvoiceAccess($invoice);
-        $invoice->load(['feeType','student.user','payments.paymentMethod','academicYear','semester']);
+        $this->authorizeStudentAccess($invoice->student);
+        $invoice->load(['feeType', 'student.user', 'student.gradeLevel', 'payments', 'academicYear', 'semester']);
+
         return view('fees.invoice', compact('invoice'));
     }
 
     // ── Payment ────────────────────────────────────────────────────────────────
 
-    public function pay(Request $request, Invoice $invoice)
+    /**
+     * Record money the school office has received. Admin only: parents and students
+     * must never be able to mark their own invoice as paid.
+     */
+    public function recordPayment(Request $request, Invoice $invoice)
     {
-        $this->authorizeInvoiceAccess($invoice);
+        $this->ensureSameInstitution($invoice->institution_id);
 
         $data = $request->validate([
-            'payment_method_id' => 'nullable|exists:payment_methods,id',
-            'amount'            => "required|numeric|min:1|max:{$invoice->amountDue()}",
+            'amount'         => 'required|numeric|min:0.01',
+            'method'         => ['required', Rule::in(array_keys(Payment::OFFICE_METHODS))],
+            'transaction_id' => 'nullable|string|max:100|unique:payments,transaction_id',
+            'paid_at'        => 'required|date|before_or_equal:today',
         ]);
 
-        $amountDue = $invoice->amountDue();
-        if ($data['amount'] > $amountDue) {
-            return back()->withErrors(['amount' => "Payment exceeds outstanding balance of \${$amountDue}"]);
-        }
-
         DB::transaction(function () use ($invoice, $data) {
-            Payment::create([
-                'invoice_id'        => $invoice->id,
-                'payment_method_id' => $data['payment_method_id'] ?? null,
-                'amount'            => $data['amount'],
-                'currency'          => $invoice->institution->currency,
-                'status'            => 'success', // In real app, integrate with payment gateway
-                'gateway'           => 'manual',
-                'paid_at'           => now(),
-                'transaction_id'    => 'TXN-' . strtoupper(uniqid()),
+            // Lock the invoice so two cashiers cannot record the same balance twice.
+            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+            $due     = $invoice->amountDue();
+
+            if (!in_array($invoice->status, Invoice::UNPAID, true) || $data['amount'] > $due) {
+                throw ValidationException::withMessages([
+                    'amount' => 'The amount is more than the outstanding balance of ' . $invoice->institution->formatMoney($due) . '.',
+                ]);
+            }
+
+            $invoice->payments()->create([
+                'processed_by'   => Auth::id(),
+                'transaction_id' => $data['transaction_id'] ?? 'TXN-' . Str::ulid(),
+                'amount'         => $data['amount'],
+                'currency'       => $invoice->institution->currency,
+                'status'         => 'success',
+                'gateway'        => $data['method'],
+                'paid_at'        => $data['paid_at'],
             ]);
 
-            // Update invoice status
-            $newAmountDue = $invoice->fresh()->amountDue();
-            $status = $newAmountDue <= 0 ? 'paid' : 'partial';
-            $invoice->update(['status' => $status]);
+            $invoice->update(['status' => $invoice->amountDue() <= 0 ? 'paid' : 'partial']);
         });
 
-        return back()->with('success', 'Payment of $' . number_format($data['amount'], 2) . ' processed successfully.');
+        return back()->with('success', 'Payment of ' . $invoice->institution->formatMoney($data['amount']) . ' recorded.');
     }
 
     // ── Payment Methods ────────────────────────────────────────────────────────
@@ -143,80 +135,107 @@ class FeeController extends Controller
 
     public function adminIndex(Request $request)
     {
-        abort_unless(Auth::user()->isAdmin(), 403);
+        $institutionId = Auth::user()->institution_id;
+        $feeTypes      = FeeType::where('institution_id', $institutionId)->get();
 
-        $institution = Auth::user()->institution;
-        $feeTypes    = FeeType::where('institution_id', $institution->id)->get();
-
-        $invoices = Invoice::where('institution_id', $institution->id)
-            ->with(['student.user','feeType'])
-            ->when($request->status, fn($q, $status) => $q->where('status', $status))
-            ->when($request->fee_type_id, fn($q, $ft) => $q->where('fee_type_id', $ft))
+        $invoices = Invoice::where('institution_id', $institutionId)
+            ->with(['student.user', 'feeType', 'payments'])
+            ->when($request->query('status'), fn ($q, $status) => match ($status) {
+                'overdue' => $q->overdue(),
+                default   => $q->where('status', $status),
+            })
+            ->when($request->query('fee_type_id'), fn ($q, $id) => $q->where('fee_type_id', $id))
+            ->when($request->query('search'), fn ($q, $search) => $q->where(fn ($q) => $q
+                ->where('invoice_number', 'like', "%{$search}%")
+                ->orWhereHas('student', fn ($q) => $q
+                    ->where('student_id', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")))))
             ->latest()
             ->paginate(25);
 
+        $billed    = Invoice::where('institution_id', $institutionId)->where('status', '!=', 'waived')->sum('net_amount');
+        $collected = Payment::where('status', 'success')
+            ->whereHas('invoice', fn ($q) => $q->where('institution_id', $institutionId)->where('status', '!=', 'waived'))
+            ->sum('amount');
+
         $summary = [
-            'total_billed'  => Invoice::where('institution_id', $institution->id)->sum('net_amount'),
-            'total_paid'    => Payment::whereHas('invoice', fn($q) => $q->where('institution_id', $institution->id))->where('status','success')->sum('amount'),
-            'total_pending' => Invoice::where('institution_id', $institution->id)->where('status','pending')->sum('net_amount'),
-            'total_overdue' => Invoice::where('institution_id', $institution->id)->where('status','overdue')->sum('net_amount'),
+            'total_invoiced'    => $billed,
+            'total_collected'   => $collected,
+            'total_outstanding' => $billed - $collected,
+            'overdue_count'     => Invoice::where('institution_id', $institutionId)->overdue()->count(),
         ];
 
-        return view('fees.admin', compact('invoices','feeTypes','summary'));
+        return view('fees.admin', compact('invoices', 'feeTypes', 'summary'));
+    }
+
+    public function createInvoiceForm()
+    {
+        $institutionId = Auth::user()->institution_id;
+
+        return view('fees.create', [
+            'feeTypes'      => FeeType::where('institution_id', $institutionId)->orderBy('name')->get(),
+            'academicYears' => AcademicYear::where('institution_id', $institutionId)->orderByDesc('start_date')->get(),
+            'gradeLevels'   => GradeLevel::where('institution_id', $institutionId)->orderBy('order')->get(),
+            'students'      => Student::where('institution_id', $institutionId)
+                ->where('status', 'active')
+                ->with(['user', 'gradeLevel'])
+                ->get()
+                ->sortBy('user.name'),
+        ]);
     }
 
     public function createInvoice(Request $request)
     {
-        abort_unless(Auth::user()->isAdmin(), 403);
-
         $data = $request->validate([
-            'student_ids'    => 'required|array',
-            'student_ids.*'  => 'exists:students,id',
-            'fee_type_id'    => 'required|exists:fee_types,id',
-            'amount'         => 'required|numeric|min:0',
-            'discount'       => 'nullable|numeric|min:0',
-            'fine'           => 'nullable|numeric|min:0',
-            'due_date'       => 'required|date',
-            'academic_year_id'=> 'nullable|exists:academic_years,id',
-            'semester_id'    => 'nullable|exists:semesters,id',
-            'notes'          => 'nullable|string',
+            'student_ids'      => 'required|array',
+            'student_ids.*'    => ['distinct', $this->existsInInstitution('students')],
+            'fee_type_id'      => ['required', $this->existsInInstitution('fee_types')],
+            'amount'           => 'required|numeric|min:0.01',
+            'discount'         => 'nullable|numeric|min:0|lt:amount',
+            'fine'             => 'nullable|numeric|min:0',
+            'due_date'         => 'required|date',
+            'academic_year_id' => ['nullable', $this->existsInInstitution('academic_years')],
+            'notes'            => 'nullable|string|max:1000',
+        ], [
+            'student_ids.required' => 'Choose at least one student.',
         ]);
 
         $discount = $data['discount'] ?? 0;
         $fine     = $data['fine'] ?? 0;
 
-        foreach ($data['student_ids'] as $studentId) {
-            Invoice::create([
-                'institution_id'   => Auth::user()->institution_id,
-                'student_id'       => $studentId,
-                'fee_type_id'      => $data['fee_type_id'],
-                'academic_year_id' => $data['academic_year_id'] ?? null,
-                'semester_id'      => $data['semester_id'] ?? null,
-                'amount'           => $data['amount'],
-                'discount'         => $discount,
-                'fine'             => $fine,
-                'net_amount'       => $data['amount'] - $discount + $fine,
-                'due_date'         => $data['due_date'],
-                'notes'            => $data['notes'] ?? null,
-            ]);
-        }
+        DB::transaction(function () use ($data, $discount, $fine) {
+            foreach ($data['student_ids'] as $studentId) {
+                Invoice::create([
+                    'institution_id'   => Auth::user()->institution_id,
+                    'student_id'       => $studentId,
+                    'fee_type_id'      => $data['fee_type_id'],
+                    'academic_year_id' => $data['academic_year_id'] ?? null,
+                    'amount'           => $data['amount'],
+                    'discount'         => $discount,
+                    'fine'             => $fine,
+                    'net_amount'       => $data['amount'] - $discount + $fine,
+                    'due_date'         => $data['due_date'],
+                    'notes'            => $data['notes'] ?? null,
+                ]);
+            }
+        });
 
-        return back()->with('success', count($data['student_ids']) . ' invoice(s) created.');
+        return redirect()->route('admin.fees')->with('success', count($data['student_ids']) . ' invoice(s) created.');
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private function authorizeInvoiceAccess(Invoice $invoice): void
+    private function authorizeStudentAccess(Student $student): void
     {
         $user = Auth::user();
 
-        if ($user->isStudent()) {
-            abort_unless($user->student?->id === $invoice->student_id, 403);
-        } elseif ($user->isParent()) {
-            $studentIds = $user->guardian->students()->pluck('students.id');
-            abort_unless($studentIds->contains($invoice->student_id), 403);
-        } elseif (!$user->isAdmin()) {
-            abort(403);
-        }
+        $allowed = match ($user->role?->slug) {
+            'admin'   => $user->institution_id === $student->institution_id,
+            'student' => $user->student?->id === $student->id,
+            'parent'  => (bool) $user->guardian?->students()->whereKey($student->id)->exists(),
+            default   => false,
+        };
+
+        abort_unless($allowed, 403);
     }
 }

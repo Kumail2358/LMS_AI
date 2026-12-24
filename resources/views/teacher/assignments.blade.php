@@ -22,22 +22,22 @@
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         @forelse($assignments as $assignment)
         @php
-        $dueSoon = $assignment->due_date->diffInHours(now()) <= 24 && !$assignment->due_date->isPast();
-        $overdue  = $assignment->due_date->isPast();
-        $pending  = $assignment->submissions->whereNotIn('status',['graded'])->count();
+        $overdue  = $assignment->isOverdue();
+        $dueSoon  = $assignment->due_date && !$overdue && now()->diffInHours($assignment->due_date) <= 24;
+        $pending  = $assignment->submissions->where('status', 'submitted')->count();
         @endphp
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 hover:shadow-md transition-shadow">
             <div class="flex items-start justify-between gap-2 mb-3">
                 <div class="flex-1">
                     <div class="flex items-center gap-2 mb-1">
                         @if($overdue)
-                        <span class="text-[10px] font-black uppercase px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded">Overdue</span>
+                        <span class="text-[10px] font-black uppercase px-1.5 py-0.5 bg-red-50 text-red-600 border border-red-200 rounded">Closed</span>
                         @elseif($dueSoon)
                         <span class="text-[10px] font-black uppercase px-1.5 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded">Due Soon</span>
                         @endif
                     </div>
                     <h3 class="font-bold text-slate-900">{{ $assignment->title }}</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Due {{ $assignment->due_date->format('M d, Y g:i A') }}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ $assignment->due_date ? 'Due '.$assignment->due_date->format('M d, Y g:i A') : 'No due date' }}</p>
                 </div>
                 <div class="flex gap-1">
                     <a href="{{ route('teacher.assignments.edit', [$course, $assignment]) }}"

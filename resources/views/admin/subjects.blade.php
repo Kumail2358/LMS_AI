@@ -35,6 +35,7 @@
                         @endforeach
                     </select>
                 </div>
+                <x-field name="credit_hours" label="Credit hours" type="number" min="1" value="3" required />
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Description</label>
                     <textarea name="description" rows="2"

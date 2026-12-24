@@ -47,7 +47,7 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Audience</label>
                     <select name="audience" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                        @foreach(['all','students','teachers','parents','admin'] as $a)
+                        @foreach(['all','students','teachers','parents','staff'] as $a)
                         <option value="{{ $a }}" {{ old('audience', $announcement->audience ?? 'all') == $a ? 'selected' : '' }}>{{ ucfirst($a) }}</option>
                         @endforeach
                     </select>

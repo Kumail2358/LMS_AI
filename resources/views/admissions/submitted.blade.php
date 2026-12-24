@@ -27,23 +27,19 @@
             <span class="material-symbols-outlined text-emerald-500" style="font-size:16px">check_circle</span>
             Application received & queued for review
         </div>
-        <div class="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <span class="material-symbols-outlined text-emerald-500" style="font-size:16px">check_circle</span>
-            Confirmation sent to your email
+        <div class="flex items-center gap-2 text-sm text-slate-500">
+            <span class="material-symbols-outlined text-slate-300" style="font-size:16px">radio_button_unchecked</span>
+            The school reviews your application
         </div>
         <div class="flex items-center gap-2 text-sm text-slate-500">
             <span class="material-symbols-outlined text-slate-300" style="font-size:16px">radio_button_unchecked</span>
-            Admin review (2–5 business days)
-        </div>
-        <div class="flex items-center gap-2 text-sm text-slate-500">
-            <span class="material-symbols-outlined text-slate-300" style="font-size:16px">radio_button_unchecked</span>
-            Decision notification via email
+            If you are enrolled, you get an email to set up your account
         </div>
     </div>
 
     <a href="{{ route('login') }}"
        class="block w-full bg-primary text-white rounded-xl py-3.5 font-bold text-sm shadow-lg shadow-primary/30 hover:bg-primary-light transition-colors text-center">
-        Login to Portal
+        Back to Sign In
     </a>
 </div>
 @endsection

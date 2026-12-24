@@ -52,10 +52,15 @@
                        placeholder="https://yourschool.edu">
             </div>
 
+            <div class="grid grid-cols-2 gap-4">
+                <x-field name="currency" label="Currency code" maxlength="3" :value="$institution->currency" required />
+                <x-field name="timezone" label="Time zone" :value="$institution->timezone" required />
+            </div>
+
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Logo</label>
-                @if($institution->logo_path)
-                <img src="{{ asset('storage/' . $institution->logo_path) }}" alt="Current logo" class="h-16 rounded-lg mb-2 object-contain border border-slate-200">
+                @if($institution->logo)
+                <img src="{{ asset('storage/' . $institution->logo) }}" alt="Current logo" class="h-16 rounded-lg mb-2 object-contain border border-slate-200">
                 @endif
                 <label class="block border-2 border-dashed border-slate-200 rounded-xl p-4 cursor-pointer hover:border-primary transition-colors">
                     <input type="file" name="logo" class="hidden" accept="image/*">

@@ -16,6 +16,14 @@ class Institution extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /** Format an amount in this institution's currency, e.g. "Rs. 1,500.00". */
+    public function formatMoney(float|string|null $amount): string
+    {
+        $prefix = $this->currency === 'PKR' ? 'Rs.' : $this->currency;
+
+        return $prefix . ' ' . number_format((float) $amount, 2);
+    }
+
     public function users()        { return $this->hasMany(User::class); }
     public function departments()  { return $this->hasMany(Department::class); }
     public function academicYears(){ return $this->hasMany(AcademicYear::class); }

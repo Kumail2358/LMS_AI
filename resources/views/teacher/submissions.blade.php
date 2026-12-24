@@ -36,7 +36,7 @@
             <p class="text-xs text-slate-500">Graded</p>
         </div>
         <div class="flex-1 min-w-28 text-center">
-            <p class="text-2xl font-black text-red-500">{{ $total - $subCount }}</p>
+            <p class="text-2xl font-black text-red-500">{{ max(0, $total - $subCount) }}</p>
             <p class="text-xs text-slate-500">Not Submitted</p>
         </div>
     </div>
@@ -56,8 +56,8 @@
                     </div>
                 </div>
 
-                @if($sub->file_path)
-                <a href="{{ asset('storage/' . $sub->file_path) }}" target="_blank"
+                @if($sub->attachment)
+                <a href="{{ asset('storage/' . $sub->attachment) }}" target="_blank"
                    class="flex items-center gap-1.5 text-xs text-primary font-bold hover:underline">
                     <span class="material-symbols-outlined" style="font-size:14px">attach_file</span> View File
                 </a>
@@ -73,11 +73,11 @@
                 {{-- Grade form --}}
                 <form method="POST" action="{{ route('teacher.submissions.grade', [$course, $assignment, $sub]) }}"
                       class="flex items-center gap-2 ml-auto">
-                    @csrf @method('PATCH')
-                    <input type="number" name="score" value="{{ $sub->score ?? '' }}" min="0" max="{{ $assignment->max_score ?? 100 }}" step="0.5"
+                    @csrf
+                    <input type="number" name="marks_obtained" value="{{ $sub->marks_obtained !== null ? $sub->marks_obtained + 0 : '' }}" required min="0" max="{{ $assignment->max_marks + 0 }}" step="0.5"
                            class="w-20 text-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                            placeholder="Score">
-                    <span class="text-xs text-slate-500">/ {{ $assignment->max_score ?? 100 }}</span>
+                    <span class="text-xs text-slate-500">/ {{ $assignment->max_marks + 0 }}</span>
                     <input type="text" name="feedback" value="{{ $sub->feedback ?? '' }}"
                            class="w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
                            placeholder="Feedback...">

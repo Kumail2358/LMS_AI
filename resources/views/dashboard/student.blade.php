@@ -33,11 +33,11 @@
     <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center gap-3">
         <span class="material-symbols-outlined text-amber-600">warning</span>
         <div class="flex-1 min-w-0">
-            <p class="text-sm font-bold text-amber-800">{{ $pendingInvoices->count() }} pending invoice(s) – Total: ${{ number_format($pendingInvoices->sum('net_amount'),2) }}</p>
+            <p class="text-sm font-bold text-amber-800">{{ $pendingInvoices->count() }} pending invoice(s) – Total: @money($pendingInvoices->sum(fn ($i) => $i->amountDue()))</p>
             <p class="text-xs text-amber-700 mt-0.5">Please settle your fees before the due date to avoid penalties.</p>
         </div>
         <a href="{{ route('fees.index') }}" class="px-3 py-1.5 bg-amber-600 text-white text-xs font-bold rounded-lg hover:bg-amber-700 transition-colors flex-shrink-0">
-            Pay Now
+            View Fees
         </a>
     </div>
     @endif
@@ -85,7 +85,7 @@
             </div>
             <div class="space-y-3">
                 @forelse($upcomingDeadlines as $d)
-                @php $urgent = $d->due_date->diffInHours(now()) <= 24; @endphp
+                @php $urgent = now()->diffInHours($d->due_date) <= 24; @endphp
                 <div class="flex items-center gap-3 border-l-4 {{ $urgent ? 'border-red-500' : 'border-primary' }} pl-3 py-1">
                     <div class="flex-shrink-0 text-center w-9">
                         <span class="text-[10px] font-black {{ $urgent ? 'text-red-600' : 'text-slate-500' }} uppercase block">{{ $d->due_date->format('M') }}</span>

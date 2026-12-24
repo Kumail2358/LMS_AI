@@ -21,18 +21,18 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Amount *</label>
                     <div class="relative">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">PKR</span>
-                        <input type="number" name="amount" value="{{ old('amount') }}" min="0" step="0.01"
-                               class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('amount') border-red-400 @enderror"
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">{{ auth()->user()->institution->currency }}</span>
+                        <input type="number" name="default_amount" value="{{ old('default_amount') }}" min="0" step="0.01"
+                               class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('default_amount') border-red-400 @enderror"
                                placeholder="0.00" required>
                     </div>
-                    @error('amount')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                    @error('default_amount')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Frequency</label>
                     <select name="frequency" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                        @foreach(['one_time','per_semester','per_year','per_month'] as $f)
-                        <option value="{{ $f }}" {{ old('frequency') == $f ? 'selected' : '' }}>{{ ucwords(str_replace('_', ' ', $f)) }}</option>
+                        @foreach(['monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'semester' => 'Per semester', 'annually' => 'Yearly', 'once' => 'One time'] as $f => $frequencyLabel)
+                        <option value="{{ $f }}" {{ old('frequency') == $f ? 'selected' : '' }}>{{ $frequencyLabel }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -69,7 +69,7 @@
                         <span class="text-[10px] font-black px-1.5 py-0.5 bg-primary/10 text-primary rounded uppercase">Mandatory</span>
                         @endif
                     </div>
-                    <p class="text-xs text-slate-500">${{ number_format($ft->amount, 2) }} • {{ ucwords(str_replace('_', ' ', $ft->frequency ?? 'one_time')) }}</p>
+                    <p class="text-xs text-slate-500">@money($ft->default_amount) • {{ $ft->frequency === 'once' ? 'One time' : ucfirst($ft->frequency) }}</p>
                 </div>
             </div>
             @empty

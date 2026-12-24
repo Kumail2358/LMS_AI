@@ -12,13 +12,6 @@
     </p>
 </div>
 
-@if(session('status'))
-<div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl px-4 py-3 mb-6">
-    <span class="material-symbols-outlined text-emerald-600" style="font-size:18px">check_circle</span>
-    {{ session('status') }}
-</div>
-@endif
-
 <form method="POST" action="{{ route('password.email') }}" class="space-y-5">
     @csrf
 

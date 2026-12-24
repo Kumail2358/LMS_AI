@@ -41,18 +41,31 @@
                            required>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Max Score</label>
-                    <input type="number" name="max_score" value="{{ old('max_score', $assignment->max_score ?? 100) }}"
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Maximum Marks *</label>
+                    <input type="number" name="max_marks" value="{{ old('max_marks', ($assignment->max_marks ?? 100) + 0) }}" required
                            min="1" max="1000" step="0.5"
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                 </div>
             </div>
 
             <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Passing Marks *</label>
+                <input type="number" name="passing_marks" value="{{ old('passing_marks', ($assignment->passing_marks ?? 50) + 0) }}"
+                       min="0" max="1000" step="0.5" required
+                       class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="allow_late_submission" value="1" {{ old('allow_late_submission', $assignment->allow_late_submission) ? 'checked' : '' }}
+                       class="rounded border-slate-300 text-primary focus:ring-primary">
+                <span class="text-sm font-medium text-slate-700">Accept late submissions</span>
+            </label>
+
+            <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Type</label>
                 <select name="type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                    @foreach(['homework','quiz','project','exam','lab','presentation','other'] as $t)
-                    <option value="{{ $t }}" {{ old('type', $assignment->type ?? 'homework') == $t ? 'selected' : '' }}>{{ ucfirst($t) }}</option>
+                    @foreach(['assignment','quiz','exam','project','lab_report'] as $t)
+                    <option value="{{ $t }}" {{ old('type', $assignment->type ?? 'assignment') == $t ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $t)) }}</option>
                     @endforeach
                 </select>
             </div>

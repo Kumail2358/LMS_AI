@@ -7,7 +7,7 @@
         <a href="{{ route('communications.announcements') }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors">
             <span class="material-symbols-outlined" style="font-size:20px">arrow_back</span>
         </a>
-        @if(auth()->user()->isAdmin() || auth()->user()->isTeacher())
+        @if($announcement->isManageableBy(auth()->user()))
         <div class="ml-auto flex gap-2">
             <a href="{{ route('announcements.edit', $announcement) }}"
                class="flex items-center gap-1.5 px-4 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5 transition-colors">
@@ -39,7 +39,7 @@
             <h1 class="text-2xl font-black">{{ $announcement->title }}</h1>
             <div class="flex items-center gap-3 mt-3 text-white/70 text-sm">
                 <span class="material-symbols-outlined" style="font-size:16px">person</span>
-                <span>{{ $announcement->author->name ?? 'System' }}</span>
+                <span>{{ $announcement->creator->name ?? 'System' }}</span>
                 <span>•</span>
                 <span class="material-symbols-outlined" style="font-size:16px">schedule</span>
                 <span>{{ $announcement->published_at?->format('M d, Y g:i A') }}</span>
@@ -52,12 +52,12 @@
                 {!! nl2br(e($announcement->body)) !!}
             </div>
 
-            @if($announcement->attachment_path)
+            @if($announcement->attachment)
             <div class="mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-3">
                 <span class="material-symbols-outlined text-primary">attach_file</span>
                 <div>
                     <p class="text-sm font-bold text-slate-900">Attachment</p>
-                    <a href="{{ asset('storage/' . $announcement->attachment_path) }}" target="_blank"
+                    <a href="{{ asset('storage/' . $announcement->attachment) }}" target="_blank"
                        class="text-xs text-primary hover:underline">Download file</a>
                 </div>
             </div>

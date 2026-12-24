@@ -22,16 +22,13 @@
                     <thead class="bg-slate-50 border-b border-slate-200">
                         <tr>
                             <th class="text-left px-5 py-3.5 text-xs font-bold text-slate-500 uppercase min-w-48">Student</th>
-                            @foreach($gradingPeriods as $period)
-                            <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-500 uppercase min-w-28">{{ $period }}</th>
-                            @endforeach
-                            <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-500 uppercase min-w-28">Final %</th>
+                            <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-500 uppercase min-w-28">Marks (out of 100)</th>
                             <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-500 uppercase min-w-20">Grade</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($students as $student)
-                        @php $sGrades = $grades[$student->id] ?? []; @endphp
+                        @php $grade = $grades[$student->id] ?? null; @endphp
                         <tr class="hover:bg-slate-50 transition-colors">
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-2">
@@ -44,33 +41,17 @@
                                     </div>
                                 </div>
                             </td>
-                            @foreach($gradingPeriods as $period)
-                            @php $g = collect($sGrades)->firstWhere('grading_period', $period); @endphp
                             <td class="px-3 py-3 text-center">
-                                <input type="number" name="grades[{{ $student->id }}][{{ $period }}]"
-                                       value="{{ $g?->score ?? '' }}" min="0" max="100" step="0.01"
-                                       class="w-20 text-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+                                <input type="number" name="grades[{{ $student->id }}]"
+                                       value="{{ old("grades.{$student->id}", $grade?->marks !== null ? $grade->marks + 0 : '') }}" min="0" max="100" step="0.01"
+                                       class="w-24 text-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none"
                                        placeholder="—">
                             </td>
-                            @endforeach
-                            @php
-                            $avg = collect($sGrades)->avg('score');
-                            $letter = $avg ? \App\Models\Grade::computeLetterGrade($avg) : '—';
-                            $gradeColor = match($letter) {
-                                'A+','A','A-' => 'text-emerald-600',
-                                'B+','B','B-' => 'text-blue-600',
-                                'C+','C','C-' => 'text-amber-600',
-                                default => 'text-red-600',
-                            };
-                            @endphp
-                            <td class="px-3 py-3 text-center text-sm font-bold text-slate-700">
-                                {{ $avg ? number_format($avg, 1).'%' : '—' }}
-                            </td>
-                            <td class="px-3 py-3 text-center text-sm font-black {{ $gradeColor }}">{{ $letter }}</td>
+                            <td class="px-3 py-3 text-center text-sm font-black {{ $grade?->status === 'fail' ? 'text-red-600' : 'text-emerald-600' }}">{{ $grade?->letter_grade ?? '—' }}</td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="10" class="text-center py-12 text-slate-400">No students enrolled.</td>
+                            <td colspan="3" class="text-center py-12 text-slate-400">No students enrolled.</td>
                         </tr>
                         @endforelse
                     </tbody>

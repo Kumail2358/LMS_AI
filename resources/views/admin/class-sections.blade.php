@@ -39,6 +39,7 @@
                     <input type="number" name="capacity" value="{{ old('capacity', 30) }}" min="1"
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                 </div>
+                <x-field name="class_teacher_id" label="Class teacher" placeholder="None" :options="$teachers->mapWithKeys(fn ($t) => [$t->id => $t->name])" />
                 <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
                     Add Section
                 </button>
@@ -63,6 +64,7 @@
                         Capacity: {{ $section->capacity ?? 'N/A' }}
                     </p>
                 </div>
+                <a href="{{ route('admin.class-sections.students', $section) }}" class="text-xs text-primary font-bold hover:underline">Students</a>
             </div>
             @empty
             <p class="text-sm text-slate-400 text-center py-8">No sections added yet.</p>

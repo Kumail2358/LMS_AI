@@ -21,7 +21,7 @@
         $present = $attendanceRecords->where('status','present')->count();
         $absent  = $attendanceRecords->where('status','absent')->count();
         $late    = $attendanceRecords->where('status','late')->count();
-        $pct     = $total > 0 ? round($present / $total * 100) : 0;
+        $pct     = $total > 0 ? round(($present + $late) / $total * 100) : 0;
         @endphp
         <div class="bg-white rounded-xl border border-slate-200 p-4 text-center shadow-sm">
             <p class="text-2xl font-black text-primary">{{ $pct }}%</p>
@@ -42,10 +42,10 @@
     </div>
 
     {{-- Progress bar --}}
-    @if($pct < 75)
+    @if($total > 0 && $pct < 75)
     <div class="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
         <span class="material-symbols-outlined text-red-600">warning</span>
-        <p class="text-sm font-bold text-red-700">Your attendance ({{ $pct }}%) is below the required 75%. Please contact your advisor.</p>
+        <p class="text-sm font-bold text-red-700">Your attendance ({{ $pct }}%) is below the required 75%. Please contact your class teacher.</p>
     </div>
     @endif
 
@@ -71,7 +71,7 @@
                     <td class="px-5 py-3">
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $badge }} capitalize">{{ $record->status }}</span>
                     </td>
-                    <td class="px-5 py-3 text-slate-500 text-xs hidden md:table-cell">{{ $record->notes ?? '—' }}</td>
+                    <td class="px-5 py-3 text-slate-500 text-xs hidden md:table-cell">{{ $record->remarks ?? '—' }}</td>
                 </tr>
                 @empty
                 <tr>

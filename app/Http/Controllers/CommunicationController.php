@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class CommunicationController extends Controller
 {
@@ -17,18 +18,17 @@ class CommunicationController extends Controller
     public function announcements(Request $request)
     {
         $user = Auth::user();
-        $role = $user->role?->slug ?? 'all';
 
         $query = Announcement::where('institution_id', $user->institution_id)
             ->published()
-            ->forAudience($role)
+            ->forAudience($user->role?->slug)
             ->with('creator')
             ->latest('published_at');
 
         if ($category = $request->query('category')) {
             $query->where('category', $category);
         }
-        if ($priority = $request->query('priority')) {
+        if (($priority = $request->query('priority')) && $priority !== 'all') {
             $query->where('priority', $priority);
         }
 
@@ -41,7 +41,8 @@ class CommunicationController extends Controller
 
     public function showAnnouncement(Announcement $announcement)
     {
-        abort_unless($announcement->institution_id === Auth::user()->institution_id, 403);
+        $this->ensureSameInstitution($announcement->institution_id);
+        abort_unless($announcement->isVisibleTo(Auth::user()), 403);
         return view('communications.announcement-detail', compact('announcement'));
     }
 
@@ -69,7 +70,7 @@ class CommunicationController extends Controller
             'expires_at'   => 'nullable|date|after:published_at',
             'send_email'   => 'boolean',
             'send_push'    => 'boolean',
-            'attachment'   => 'nullable|file|max:5120',
+            'attachment'   => ['nullable', 'file', 'max:5120', self::UPLOAD_MIMES],
         ]);
 
         $data['institution_id'] = Auth::user()->institution_id;
@@ -87,17 +88,13 @@ class CommunicationController extends Controller
 
     public function editAnnouncement(Announcement $announcement)
     {
-        if(!Auth::user()->isAdmin() && !Auth::user()->isTeacher()) {
-            abort(403);
-        }
+        $this->ensureCanManage($announcement);
         return view('communications.announcement-form', compact('announcement'));
     }
 
     public function updateAnnouncement(Request $request, Announcement $announcement)
     {
-        if(!Auth::user()->isAdmin() && !Auth::user()->isTeacher()) {
-            abort(403);
-        }
+        $this->ensureCanManage($announcement);
 
         $data = $request->validate([
             'title'      => 'required|string|max:255',
@@ -105,8 +102,17 @@ class CommunicationController extends Controller
             'audience'   => 'required|in:all,students,teachers,parents,staff',
             'priority'   => 'required|in:low,normal,high,urgent',
             'category'   => 'nullable|string|max:50',
+            'published_at' => 'nullable|date',
             'expires_at' => 'nullable|date',
+            'attachment' => ['nullable', 'file', 'max:5120', self::UPLOAD_MIMES],
         ]);
+
+        // Clearing the date keeps the original one instead of hiding the announcement.
+        $data['published_at'] = $data['published_at'] ?? $announcement->published_at;
+
+        if ($request->hasFile('attachment')) {
+            $data['attachment'] = $request->file('attachment')->store('announcements', 'public');
+        }
 
         $announcement->update($data);
 
@@ -115,9 +121,16 @@ class CommunicationController extends Controller
 
     public function deleteAnnouncement(Announcement $announcement)
     {
-        $this->authorize('delete', $announcement);
+        $this->ensureCanManage($announcement);
         $announcement->delete();
         return redirect()->route('communications.announcements')->with('success', 'Announcement deleted.');
+    }
+
+    /** Admins manage every announcement in their school; teachers manage their own. */
+    private function ensureCanManage(Announcement $announcement): void
+    {
+        $this->ensureSameInstitution($announcement->institution_id);
+        abort_unless($announcement->isManageableBy(Auth::user()), 403);
     }
 
     // ── Messages ───────────────────────────────────────────────────────────────
@@ -130,7 +143,7 @@ class CommunicationController extends Controller
             ->latest()
             ->paginate(20);
 
-        $unreadCount = Message::where('receiver_id', Auth::id())->orWhere('sender_id', Auth::id())
+        $unreadCount = Message::where('receiver_id', Auth::id())
             ->where('is_read', false)
             ->count();
 
@@ -150,11 +163,14 @@ class CommunicationController extends Controller
     public function sendMessage(Request $request)
     {
         $data = $request->validate([
-            'receiver_id'      => 'required|exists:users,id',
+            'receiver_id'      => ['required', $this->existsInInstitution('users')],
             'subject'          => 'nullable|string|max:255',
             'body'             => 'required|string',
-            'attachment'       => 'nullable|file|max:5120',
-            'parent_message_id'=> 'nullable|exists:messages,id',
+            'attachment'       => ['nullable', 'file', 'max:5120', self::UPLOAD_MIMES],
+            // Replies may only join a conversation the sender is part of.
+            'parent_message_id'=> ['nullable', Rule::exists('messages', 'id')->where(
+                fn($q) => $q->where(fn($q) => $q->where('sender_id', Auth::id())->orWhere('receiver_id', Auth::id()))
+            )],
         ]);
 
         $data['sender_id'] = Auth::id();
@@ -218,11 +234,11 @@ class CommunicationController extends Controller
     public function calendar()
     {
         $user   = Auth::user();
-        $role   = $user->role?->slug ?? 'all';
+        $audiences = Announcement::audiencesFor($user->role?->slug);
 
         $upcomingEvents = Event::where('institution_id', $user->institution_id);
         if(!$user->isAdmin()) {
-            $upcomingEvents = $upcomingEvents->where(fn($q) => $q->where('audience','all')->orWhere('audience',$role));
+            $upcomingEvents = $upcomingEvents->whereIn('audience', $audiences);
         }
         $upcomingEvents = $upcomingEvents->where('starts_at', '>=', now()->startOfMonth())
             ->where('starts_at', '<=', now()->endOfMonth()->addMonths(2))
@@ -231,7 +247,7 @@ class CommunicationController extends Controller
 
         $pastEvents = Event::where('institution_id', $user->institution_id);
         if(!$user->isAdmin()) {
-            $pastEvents = $pastEvents->where(fn($q) => $q->where('audience','all')->orWhere('audience',$role));
+            $pastEvents = $pastEvents->whereIn('audience', $audiences);
         }
         $pastEvents = $pastEvents->where('starts_at', '<', now()->startOfMonth())
             ->orderBy('starts_at', 'desc')
