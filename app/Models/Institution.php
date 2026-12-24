@@ -18,6 +18,7 @@ class Institution extends Model
         'homework' => 'standard',
         'diary'    => 'standard',
         'teaching-plan' => 'standard',
+        'quizzes'  => 'standard',
     ];
 
     private const GRADING_SCALE = [

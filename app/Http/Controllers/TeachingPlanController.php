@@ -20,10 +20,7 @@ class TeachingPlanController extends Controller
         $user = Auth::user();
         abort_unless($user->can('academics.manage') || $user->isTeacher(), 403);
 
-        $courses = Course::whereHas('semester', fn ($q) => $q->where('is_current', true))
-            ->when($user->can('academics.manage'),
-                fn ($q) => $q->whereHas('classSection', fn ($q) => $q->forStaff($user)),
-                fn ($q) => $q->where('teacher_id', $user->teacher?->id ?? 0))
+        $courses = Course::forStaffOrTeacher($user)
             ->with(['subject', 'classSection.gradeLevel', 'teacher.user'])->get()
             ->sortBy([['classSection.gradeLevel.order', 'asc'], ['classSection.name', 'asc'], ['subject.name', 'asc']])->values();
 
@@ -32,14 +29,14 @@ class TeachingPlanController extends Controller
 
     public function show(Request $request, Course $course)
     {
-        abort_unless($this->canEdit($course) || (Auth::user()->can('academics.manage') && $course->classSection->isInScopeOf(Auth::user())), 403);
+        abort_unless($this->canReadCourse($course), 403);
         $request->validate(['week' => 'nullable|date']);
         $week  = $this->week($course, $request->date('week') ?? today());
         $plans = $course->weeklyPlans()->with('topics:id')->orderBy('week')->get();
 
         return view('teaching-plan.show', [
             'course'   => $course->load(['subject', 'classSection.gradeLevel', 'teacher.user', 'semester']),
-            'canEdit'  => $this->canEdit($course),
+            'canEdit'  => $this->teachesCourse($course),
             'week'     => $week,
             'previous' => $this->week($course, $week->copy()->subWeek()),
             'next'     => $this->week($course, $week->copy()->addWeek()),
@@ -54,7 +51,7 @@ class TeachingPlanController extends Controller
 
     public function update(Request $request, Course $course)
     {
-        abort_unless($this->canEdit($course), 403);
+        abort_unless($this->teachesCourse($course), 403);
         $data = $request->validate([
             'week'      => 'required|date',
             'notes'     => 'nullable|string|max:5000',
@@ -90,11 +87,6 @@ class TeachingPlanController extends Controller
 
         return redirect()->route('teaching-plan.show', ['course' => $course, 'week' => $week->toDateString()])
             ->with('success', "Plan saved for the week of {$week->format('d M Y')}.");
-    }
-
-    private function canEdit(Course $course): bool
-    {
-        return Auth::user()->teacher !== null && $course->teacher_id === Auth::user()->teacher->id;
     }
 
     /** The Monday of a day's week, kept inside the course's term. */

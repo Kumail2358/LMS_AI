@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Admission;
 use App\Models\Campus;
 use App\Models\ClassSection;
+use App\Models\Course;
+use App\Models\GradeLevel;
 use App\Models\Invoice;
 use App\Models\Student;
+use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,6 +54,30 @@ abstract class Controller
         $children = $user->isParent() ? ($user->guardian?->students()->with('user')->get() ?? collect()) : collect([$user->student])->filter();
 
         return [$children, $children->firstWhere('id', (int) $request->query('student')) ?? $children->first()];
+    }
+
+    protected function teachesCourse(Course $course): bool
+    {
+        return Auth::user()->teacher !== null && $course->teacher_id === Auth::user()->teacher->id;
+    }
+
+    /** The course's teacher, and office staff of its campus who manage academics. */
+    protected function canReadCourse(Course $course): bool
+    {
+        return $this->teachesCourse($course) || (Auth::user()->can('academics.manage') && $course->classSection->isInScopeOf(Auth::user()));
+    }
+
+    /** Abort unless the user teaches the subject in that class this term, or manages academics at the school. */
+    protected function ensureTeaches(Subject $subject, GradeLevel $gradeLevel): void
+    {
+        $user = Auth::user();
+        $this->ensureSameInstitution($subject->institution_id);
+        $this->ensureSameInstitution($gradeLevel->institution_id);
+
+        abort_unless($user->can('academics.manage') || ($user->teacher && Course::where('teacher_id', $user->teacher->id)
+            ->where('subject_id', $subject->id)
+            ->whereHas('semester', fn ($q) => $q->where('is_current', true))
+            ->whereHas('classSection', fn ($q) => $q->where('grade_level_id', $gradeLevel->id))->exists()), 403);
     }
 
     /** Campuses the signed-in staff member may pick from. */
