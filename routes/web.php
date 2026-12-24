@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\PromotionController;
+use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\StudentProfileController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\FeeController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\Auth\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -101,6 +103,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{exam}/sections/{section}/cards',              [ExamController::class, 'sectionCards'])->name('exams.cards');
         Route::get('/{exam}/students/{student}/card',               [ExamController::class, 'studentCard'])->name('exams.card');
     });
+
+    Route::get('/timetable', TimetableController::class)->name('timetable');
 
     // ── Student Module ────────────────────────────────────────────────────────
 
@@ -221,6 +225,17 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/class-sections/{classSection}/students',              [AcademicSetupController::class, 'sectionStudents'])->name('class-sections.students');
             Route::post('/class-sections/{classSection}/students',             [AcademicSetupController::class, 'enrollStudents'])->name('class-sections.enroll');
             Route::delete('/class-sections/{classSection}/students/{student}', [AcademicSetupController::class, 'removeStudent'])->name('class-sections.remove');
+        });
+
+        Route::middleware('can:academics.manage')->group(function () {
+            Route::get('/timetable',                    [AdminTimetableController::class, 'index'])->name('timetable');
+            Route::get('/timetable/periods',            [AdminTimetableController::class, 'periods'])->name('timetable.periods');
+            Route::post('/timetable/periods',           [AdminTimetableController::class, 'storePeriod'])->name('timetable.periods.store');
+            Route::put('/timetable/periods/{period}',   [AdminTimetableController::class, 'updatePeriod'])->name('timetable.periods.update');
+            Route::delete('/timetable/periods/{period}', [AdminTimetableController::class, 'destroyPeriod'])->name('timetable.periods.destroy');
+            Route::put('/timetable/days',               [AdminTimetableController::class, 'updateDays'])->name('timetable.days');
+            Route::get('/timetable/teachers/{teacher}', [AdminTimetableController::class, 'teacher'])->name('timetable.teacher');
+            Route::put('/timetable/{section}',          [AdminTimetableController::class, 'update'])->name('timetable.update');
         });
 
         Route::middleware('can:exams.manage')->group(function () {
