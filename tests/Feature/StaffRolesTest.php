@@ -57,6 +57,7 @@ class StaffRolesTest extends SchoolTestCase
             ['academics.manage', ['/admin/academic-years', '/admin/grade-levels', '/admin/departments', '/admin/subjects', '/admin/class-sections', '/admin/courses']],
             ['students.manage', ['/admin/students/{student}/edit', '/admin/students/import', '/admin/promotion']],
             ['students.view', ['/admin/students', '/records/{student}', '/records/{student}/print']],
+            ['attendance.manage', ['/class-attendance', '/class-attendance/1', '/class-attendance/1/month']],
             ['fees.view', ['/admin/fee-management', '/admin/fee-management/defaulters', '/fees/{student}']],
             ['fees.manage', ['/admin/fee-types', '/admin/fee-management/invoice', '/admin/fee-management/classes', '/admin/fee-management/challans', '/admin/fee-management/settings']],
             ['announcements.manage', ['/announcements/create']],
@@ -80,7 +81,7 @@ class StaffRolesTest extends SchoolTestCase
         $this->get('/admin/roles')->assertForbidden();
 
         $menu = $this->get('/dashboard')->assertOk();
-        preg_match_all('#href="([^"]+/(?:admin|announcements)/[^"]+)"#', $menu->getContent(), $links);
+        preg_match_all('#href="([^"]+/(?:admin/|announcements/|class-attendance)[^"]*)"#', $menu->getContent(), $links);
         foreach (array_unique($links[1]) as $link) {
             $this->get($link)->assertOk();
         }

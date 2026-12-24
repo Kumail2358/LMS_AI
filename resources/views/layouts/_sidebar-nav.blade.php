@@ -15,6 +15,7 @@
             ['can'=>'academics.manage', 'route'=>'admin.subjects',   'icon'=>'menu_book',         'label'=>'Subjects'],
             ['can'=>'academics.manage', 'route'=>'admin.class-sections','icon'=>'groups',         'label'=>'Class Sections'],
             ['can'=>'academics.manage', 'route'=>'admin.courses',    'icon'=>'co_present',        'label'=>'Courses'],
+            ['can'=>'attendance.manage', 'route'=>'attendance', 'icon'=>'fact_check', 'label'=>'Attendance'],
             ['can'=>'fees.manage', 'route'=>'admin.fee-types',  'icon'=>'receipt',           'label'=>'Fee Types'],
             ['can'=>'fees.view', 'route'=>'admin.fees',       'icon'=>'account_balance_wallet','label'=>'Fee Management'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
@@ -27,6 +28,7 @@
         'teacher' => [
             ['route'=>'dashboard',           'icon'=>'dashboard',      'label'=>'Dashboard'],
             ['route'=>'teacher.courses',     'icon'=>'menu_book',      'label'=>'My Courses'],
+            ['route'=>'attendance',          'icon'=>'fact_check',     'label'=>'Class Attendance'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
             ['route'=>'communications.calendar',     'icon'=>'event',  'label'=>'Calendar'],
             ['route'=>'communications.inbox',        'icon'=>'mail',   'label'=>'Messages'],

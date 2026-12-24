@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\StudentProfileController;
 use App\Http\Controllers\AdmissionController;
+use App\Http\Controllers\ClassRegisterController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeeController;
@@ -78,6 +79,15 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/announcements/{announcement}',     [CommunicationController::class, 'updateAnnouncement'])->name('announcements.update');
         Route::delete('/announcements/{announcement}',  [CommunicationController::class, 'deleteAnnouncement'])->name('announcements.delete');
         Route::post('/events',                          [CommunicationController::class, 'storeEvent'])->name('events.store');
+    });
+
+    // ── Daily class register: class teachers and office staff, checked in the controller ──
+
+    Route::prefix('class-attendance')->group(function () {
+        Route::get('/',                 [ClassRegisterController::class, 'index'])->name('attendance');
+        Route::get('/{section}',        [ClassRegisterController::class, 'show'])->name('attendance.register');
+        Route::post('/{section}',       [ClassRegisterController::class, 'save'])->name('attendance.save');
+        Route::get('/{section}/month',  [ClassRegisterController::class, 'month'])->name('attendance.month');
     });
 
     // ── Student Module ────────────────────────────────────────────────────────
