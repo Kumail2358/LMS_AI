@@ -23,17 +23,17 @@ class Institution extends Model
         ['grade' => 'C', 'min' => 60], ['grade' => 'D', 'min' => 50], ['grade' => 'F', 'min' => 0],
     ];
 
-    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none', 'staff_grace_minutes' => 0];
+    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none', 'staff_grace_minutes' => 0, 'payroll_days' => 30, 'payroll_lates_per_day' => 0];
 
     // The plan is left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
         'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days','alert_channels',
-        'staff_starts_at','staff_grace_minutes',
+        'staff_starts_at','staff_grace_minutes','payroll_days','payroll_lates_per_day',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer'];
+    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer'];
 
     public function hasFeature(string $feature): bool
     {
