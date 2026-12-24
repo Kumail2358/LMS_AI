@@ -283,6 +283,7 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/fee-management/online/settings', [OnlinePaymentController::class, 'updateSettings'])->name('fees.online.settings');
             Route::get('/institution',    [AdminController::class, 'institutionSettings'])->name('institution');
             Route::put('/institution',    [AdminController::class, 'updateInstitution'])->name('institution.update');
+            Route::put('/institution/ai', [AdminController::class, 'updateAiLimit'])->middleware("can:feature,'ai-reports'")->name('institution.ai');
             Route::get('/campuses',          [CampusController::class, 'index'])->name('campuses');
             Route::post('/campuses',         [CampusController::class, 'store'])->name('campuses.store');
             Route::put('/campuses/{campus}', [CampusController::class, 'update'])->name('campuses.update');

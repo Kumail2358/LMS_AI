@@ -179,10 +179,10 @@ AI is off until it has a key, and everything else works without it.
 2. Set a monthly spending limit there too. It protects you if a key is ever stolen.
 3. Put the key in `.env` as `ANTHROPIC_API_KEY`, then run `php artisan optimize`.
 
-Each school can use up to `AI_MONTHLY_USD_PER_STUDENT` US dollars a month for each active student, and at least 1 dollar. The usual 0.07 is about Rs. 20.
+Each school starts with a monthly limit of Rs. 20 for each active student, and gets at least 1 dollar. Its admin can change the limit in Settings, up to a maximum of Rs. 50. Both numbers are in `.env`: `AI_RUPEES_PER_STUDENT` and `AI_MAX_RUPEES_PER_STUDENT`. Claude is paid in dollars, so update `AI_RUPEES_PER_DOLLAR` when the exchange rate moves.
 
 - `php artisan school:list` shows what each school has used this month.
-- `php artisan school:ai-limit CGS 0.10` gives one school another limit, `0` stops its AI and `usual` goes back.
+- `php artisan school:ai-max CGS 80` gives one school another maximum, `0` stops its AI and `usual` goes back.
 - The school sees its own use under "AI Usage".
 
 If you change `AI_MODEL`, check that its price is in `config/ai.php`. Costs are counted from there.

@@ -84,6 +84,13 @@ class AiReportsTest extends SchoolTestCase
         return $this->submitForm(route('admin.reports'), route('admin.reports.write'), $data);
     }
 
+    private function limit(string|int $rupees)
+    {
+        $this->signIn('admin');
+
+        return $this->submitForm(route('admin.institution'), route('admin.institution.ai'), ['ai_rupees_per_student' => $rupees]);
+    }
+
     public function test_the_figures_are_worked_out_here(): void
     {
         $admin   = $this->signIn('admin');
@@ -168,19 +175,49 @@ class AiReportsTest extends SchoolTestCase
         $this->write()->assertSessionHas('error', "Your school has used its AI allowance for this month. It starts again on 1 January.");
         $this->assertSame([[], 1], [$provider->received, AiRequest::count()]);
 
-        $this->artisan('school:ai-limit', ['code' => 'OEA', 'usd' => '5'])->expectsOutput("{$school->name} can now use up to $5.00 of AI a month.")->assertSuccessful();
+        // One student at Rs. 1,380 is 5 dollars.
+        $this->artisan('school:ai-max', ['code' => 'OEA', 'rupees' => '1380'])->assertSuccessful();
+        $this->write()->assertSessionHas('error');
+        $this->limit(1380)->assertSessionHas('success', 'AI limit saved.');
         $this->write()->assertSessionHas('success');
-        $this->artisan('school:ai-limit', ['code' => 'OEA', 'usd' => '0'])->assertSuccessful();
-        $this->write()->assertSessionHas('error', 'Your school has no AI allowance.');
-        $this->signIn('admin');
-        $this->get(route('admin.ai-usage'))->assertSee('no AI allowance');
-        $this->artisan('school:ai-limit', ['code' => 'OEA', 'usd' => 'lots'])->assertFailed();
-        $this->artisan('school:ai-limit', ['code' => 'NOPE', 'usd' => '1'])->assertFailed();
 
-        $this->artisan('school:ai-limit', ['code' => 'OEA', 'usd' => 'usual'])->assertSuccessful();
+        $this->limit(0)->assertSessionHas('success', 'AI is now off for your school.');
+        $this->write()->assertSessionHas('error', 'Your school has no AI allowance.');
+        $this->get(route('admin.ai-usage'))->assertSee('no AI allowance');
+        $this->limit(20)->assertSessionHasNoErrors();
         $this->write()->assertSessionHas('error');
         $this->travelTo(Carbon::parse('2027-01-01 09:00'));
         $this->write()->assertSessionHas('success');
+    }
+
+    public function test_a_school_chooses_its_limit_up_to_a_maximum(): void
+    {
+        $school = $this->signIn('admin')->institution;
+        $this->get(route('admin.institution'))->assertSee('From 0 to 50.')->assertSee('value="20"', false);
+
+        foreach (['50.01', '-1', 'lots', ''] as $bad) {
+            $this->limit($bad)->assertSessionHasErrors('ai_rupees_per_student');
+            session()->forget(['errors', '_old_input']);
+        }
+        $this->limit('35.50')->assertSessionHasNoErrors();
+        $this->assertSame(35.5, $school->fresh()->aiRupeesPerStudent());
+
+        // A lower maximum applies at once, and a school cannot raise it through any form.
+        $this->artisan('school:ai-max', ['code' => 'OEA', 'rupees' => '10'])
+            ->expectsOutput("{$school->name} can choose up to Rs. 10 for each student. Its limit is now Rs. 10.")->assertSuccessful();
+        $this->put(route('admin.institution.ai'), ['ai_rupees_per_student' => 5, 'ai_max_rupees_per_student' => 900]);
+        $this->assertSame([5.0, 10.0], [$school->fresh()->aiRupeesPerStudent(), $school->fresh()->aiMaxRupeesPerStudent()]);
+        $this->artisan('school:ai-max', ['code' => 'OEA', 'rupees' => 'usual'])->assertSuccessful();
+        $this->assertSame(50.0, $school->fresh()->aiMaxRupeesPerStudent());
+        $this->artisan('school:ai-max', ['code' => 'OEA', 'rupees' => 'lots'])->assertFailed();
+        $this->artisan('school:ai-max', ['code' => 'NOPE', 'rupees' => '1'])->assertFailed();
+
+        $this->actingAs($this->officer(['reports.view']));
+        $this->put(route('admin.institution.ai'), ['ai_rupees_per_student' => 1])->assertForbidden();
+        $this->artisan('school:plan', ['code' => 'OEA', 'plan' => 'basic']);
+        $this->signIn('admin');
+        $this->get(route('admin.institution'))->assertOk()->assertDontSee('AI limit');
+        $this->put(route('admin.institution.ai'), ['ai_rupees_per_student' => 1])->assertForbidden();
     }
 
     public function test_failures_are_explained_logged_and_counted_fairly(): void

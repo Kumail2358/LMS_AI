@@ -9,7 +9,7 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-xl font-black text-slate-900">AI Usage</h2>
-        <p class="text-sm text-slate-500">Your school has an AI allowance for each month, based on its number of active students.</p>
+        <p class="text-sm text-slate-500">Your school has an AI allowance for each month, based on its number of active students. <a href="{{ route('admin.institution') }}#ai" class="text-primary font-bold hover:underline">Change the limit</a></p>
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2">

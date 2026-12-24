@@ -125,15 +125,16 @@ Artisan::command('school:plan {code : The school code} {plan : basic, standard o
     $this->info("{$school->name} is now on " . Institution::PLANS[$plan] . '.');
 })->purpose('Change the plan of a school');
 
-Artisan::command('school:ai-limit {code : The school code} {usd : US dollars a month for each student, 0 to stop AI, or "usual"}', function (string $code, string $usd) {
+// The platform pays for the AI, so a school chooses its own limit only up to this.
+Artisan::command('school:ai-max {code : The school code} {rupees : Rupees a month for each student, 0 to stop AI, or "usual"}', function (string $code, string $rupees) {
     $school = Institution::where('code', $code)->first();
 
-    if (!$school || ($usd !== 'usual' && (!is_numeric($usd) || $usd < 0 || $usd > 1000))) {
-        $this->error($school ? 'The limit must be a number from 0 to 1000, or "usual".' : "No school has the code {$code}.");
+    if (!$school || ($rupees !== 'usual' && (!is_numeric($rupees) || $rupees < 0 || $rupees > 100000))) {
+        $this->error($school ? 'The maximum must be a number from 0 to 100000, or "usual".' : "No school has the code {$code}.");
 
         return 1;
     }
 
-    $school->forceFill(['ai_usd_per_student' => $usd === 'usual' ? null : $usd])->save();
-    $this->info(sprintf('%s can now use up to $%.2f of AI a month.', $school->name, $school->aiLimit()));
-})->purpose('Change how much AI a school can use in a month');
+    $school->forceFill(['ai_max_rupees_per_student' => $rupees === 'usual' ? null : $rupees])->save();
+    $this->info(sprintf('%s can choose up to Rs. %s for each student. Its limit is now Rs. %s.', $school->name, $school->aiMaxRupeesPerStudent(), $school->aiRupeesPerStudent()));
+})->purpose('Change the highest AI limit a school can choose');

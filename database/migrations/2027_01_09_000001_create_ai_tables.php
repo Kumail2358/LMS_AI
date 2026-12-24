@@ -8,7 +8,8 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('institutions', function (Blueprint $table) {
-            $table->decimal('ai_usd_per_student', 8, 4)->nullable(); // empty means the usual limit
+            $table->decimal('ai_rupees_per_student', 8, 2)->nullable();     // chosen by the school, empty means the usual limit
+            $table->decimal('ai_max_rupees_per_student', 8, 2)->nullable(); // set by the platform, empty means the usual maximum
         });
 
         Schema::create('ai_requests', function (Blueprint $table) {
@@ -42,6 +43,6 @@ return new class extends Migration {
     {
         Schema::dropIfExists('ai_reports');
         Schema::dropIfExists('ai_requests');
-        Schema::table('institutions', fn (Blueprint $table) => $table->dropColumn('ai_usd_per_student'));
+        Schema::table('institutions', fn (Blueprint $table) => $table->dropColumn(['ai_rupees_per_student', 'ai_max_rupees_per_student']));
     }
 };
