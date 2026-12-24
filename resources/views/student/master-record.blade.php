@@ -16,6 +16,12 @@
             </div>
         </div>
         <div class="flex gap-2">
+            @can('students.manage')
+            <a href="{{ route('admin.students.edit', $student) }}"
+               class="flex items-center gap-2 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-colors">
+                <span class="material-symbols-outlined" style="font-size:16px">edit</span> Edit
+            </a>
+            @endcan
             <a href="{{ route('records.print', $student) }}" target="_blank"
                class="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
                 <span class="material-symbols-outlined" style="font-size:16px">print</span> Print

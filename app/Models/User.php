@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Notifications\AccountInvitation;
+use App\Support\Phone;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -14,7 +17,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'institution_id', 'role_id',
+        'name', 'email', 'password', 'institution_id', 'role_id', 'campus_id',
         'phone', 'avatar', 'gender', 'date_of_birth', 'nationality',
         'address', 'is_active', 'sso_provider', 'sso_id', 'last_login_at',
     ];
@@ -32,6 +35,12 @@ class User extends Authenticatable
         ];
     }
 
+    /** Stored one way, so the same number is always recognised. */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => Phone::normalise($value));
+    }
+
     // ── Relationships ──────────────────────────────────────────────────────────
 
     public function institution(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -42,6 +51,12 @@ class User extends Authenticatable
     public function role(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    /** Where a member of staff works. Empty means every campus. */
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
     }
 
     public function teacher(): \Illuminate\Database\Eloquent\Relations\HasOne
@@ -80,7 +95,7 @@ class User extends Authenticatable
     public function sendInvitation(): bool
     {
         // The "log" mailer accepts messages but never delivers them.
-        if (config('mail.default') === 'log') {
+        if (!$this->email || config('mail.default') === 'log') {
             return false;
         }
 
@@ -96,6 +111,47 @@ class User extends Authenticatable
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
+
+    public function hasPermission(string $permission): bool
+    {
+        return (bool) $this->role?->grants($permission);
+    }
+
+    /** Works in the school office: an admin, or anyone with a role the school made. */
+    public function isOfficeStaff(): bool
+    {
+        return $this->isAdmin() || (bool) $this->role?->isOffice();
+    }
+
+    /** Teachers and office staff: the accounts that can be limited to a campus. */
+    public function isStaff(): bool
+    {
+        return $this->isTeacher() || $this->isOfficeStaff();
+    }
+
+    /**
+     * May this user give someone the role, or manage an account that has it? Only roles
+     * with no more power than their own, so nobody can promote themselves through it.
+     */
+    public function canAssign(?Role $role): bool
+    {
+        return match (true) {
+            $this->isAdmin(), $role === null => $this->hasPermission('users.manage'),
+            $role->isOffice()                => $this->hasPermission('users.manage')
+                && !array_diff($role->grantedPermissions(), $this->role->grantedPermissions()),
+            default                          => $role->slug !== 'admin' && $this->hasPermission('users.manage'),
+        };
+    }
+
+    /** Accounts a user manager can see: their school, limited to their campus when they have one. */
+    public function scopeForStaff(Builder $query, User $user): void
+    {
+        $query->where('institution_id', $user->institution_id)
+            ->when($user->campus_id, fn ($q, $id) => $q->where(fn ($q) => $q
+                ->where('campus_id', $id)
+                ->orWhereHas('student', fn ($q) => $q->where('campus_id', $id))
+                ->orWhereHas('guardian.students', fn ($q) => $q->where('campus_id', $id))));
+    }
 
     public function hasRole(string $slug): bool
     {

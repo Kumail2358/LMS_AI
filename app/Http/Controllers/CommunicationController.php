@@ -48,7 +48,7 @@ class CommunicationController extends Controller
 
     public function createAnnouncement()
     {
-        if(!Auth::user()->isAdmin() && !Auth::user()->isTeacher()) {
+        if(Auth::user()->cannot('announcements.manage')) {
             abort(403);
         }
         return view('communications.announcement-form');
@@ -56,7 +56,7 @@ class CommunicationController extends Controller
 
     public function storeAnnouncement(Request $request)
     {
-        if(!Auth::user()->isAdmin() && !Auth::user()->isTeacher()) {
+        if(Auth::user()->cannot('announcements.manage')) {
             abort(403);
         }
 
@@ -258,7 +258,7 @@ class CommunicationController extends Controller
 
     public function storeEvent(Request $request)
     {
-        if(!Auth::user()->isAdmin() && !Auth::user()->isTeacher()) {
+        if(Auth::user()->cannot('announcements.manage')) {
             abort(403);
         }
 

@@ -22,7 +22,7 @@ class StudentRecordController extends Controller
         $this->authorizeAccess($student);
 
         return view('student.master-record', $this->recordData($student) + [
-            'canEdit'           => Auth::user()->isAdmin() || Auth::user()->isTeacher(),
+            'canEdit'           => Auth::user()->can('records.manage'),
             'attendanceSummary' => $this->buildAttendanceSummary($student),
             'scholarships'      => $student->scholarships()->get(),
         ]);
@@ -125,7 +125,7 @@ class StudentRecordController extends Controller
     {
         $student->load(['user', 'gradeLevel', 'institution', 'guardians.user']);
 
-        $isStaff = Auth::user()->isAdmin() || Auth::user()->isTeacher();
+        $isStaff = Auth::user()->can('students.view');
 
         $grades = Grade::where('student_id', $student->id)
             ->with(['course.subject', 'course.teacher.user', 'semester'])
@@ -158,8 +158,8 @@ class StudentRecordController extends Controller
         } elseif ($user->isParent()) {
             $ids = $user->guardian?->students()->pluck('students.id');
             abort_unless($ids?->contains($student->id), 403);
-        } elseif ($user->isAdmin() || $user->isTeacher()) {
-            $this->ensureSameInstitution($student->institution_id);
+        } elseif ($user->can('students.view')) {
+            $this->ensureInScope($student);
         } else {
             abort(403);
         }

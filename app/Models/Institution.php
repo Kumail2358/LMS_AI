@@ -9,12 +9,36 @@ class Institution extends Model
 {
     use HasFactory;
 
+    /** Each plan includes everything in the ones before it. */
+    public const PLANS = ['basic' => 'Basic', 'standard' => 'Standard', 'premium' => 'Premium'];
+
+    /** Features above Basic, with the first plan that includes them. Anything not listed is in every plan. */
+    public const FEATURES = [
+        'homework' => 'standard',
+    ];
+
+    protected $attributes = ['plan' => 'basic'];
+
+    // The plan is left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
     ];
 
     protected $casts = ['is_active' => 'boolean'];
+
+    public function hasFeature(string $feature): bool
+    {
+        $plans = array_keys(self::PLANS);
+
+        return array_search($this->plan, $plans, true) >= array_search(self::FEATURES[$feature] ?? 'basic', $plans, true);
+    }
+
+    /** The number a school is billed for. Alumni, withdrawn and suspended students do not count. */
+    public function billableStudentCount(): int
+    {
+        return Student::where('institution_id', $this->id)->where('status', 'active')->count();
+    }
 
     /** Format an amount in this institution's currency, e.g. "Rs. 1,500.00". */
     public function formatMoney(float|string|null $amount): string
@@ -24,6 +48,21 @@ class Institution extends Model
         return $prefix . ' ' . number_format((float) $amount, 2);
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (Institution $institution) {
+            $institution->campuses()->create(['name' => 'Main Campus']);
+
+            // Starting points. The school can change or delete them.
+            $institution->roles()->create(['name' => 'Principal', 'permissions' => [
+                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'records.manage', 'fees.view', 'announcements.manage',
+            ]]);
+            $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage']]);
+        });
+    }
+
+    public function campuses()     { return $this->hasMany(Campus::class); }
+    public function roles()        { return $this->hasMany(Role::class); }
     public function users()        { return $this->hasMany(User::class); }
     public function departments()  { return $this->hasMany(Department::class); }
     public function academicYears(){ return $this->hasMany(AcademicYear::class); }

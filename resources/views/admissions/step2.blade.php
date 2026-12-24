@@ -19,6 +19,11 @@
 
     <form method="POST" action="{{ route('admissions.step2.post', $admission) }}" class="space-y-5">
         @csrf
+        @if($campuses->count() > 1)
+        <x-field name="campus_id" label="Campus" placeholder="Select campus..." :options="$campuses->pluck('name', 'id')" :value="$admission->campus_id" required />
+        @else
+        <input type="hidden" name="campus_id" value="{{ $campuses->first()?->id }}">
+        @endif
         <div class="grid grid-cols-2 gap-4">
             <x-field name="grade_level_id" label="Applying for grade" placeholder="Select grade..." :options="$gradeLevels->pluck('name', 'id')" :value="$admission->grade_level_id" required />
             <x-field name="academic_year_id" label="Academic year" :options="$academicYears->pluck('name', 'id')" :value="$admission->academic_year_id ?? $academicYears->firstWhere('is_current', true)?->id" required />

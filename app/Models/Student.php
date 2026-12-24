@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Student extends Model
 {
-    use HasFactory;
+    use BelongsToCampus, HasFactory;
 
     protected $fillable = [
-        'user_id','institution_id','grade_level_id','student_id',
-        'admission_date','status','blood_group','medical_notes',
+        'user_id','institution_id','campus_id','grade_level_id','student_id',
+        'admission_date','status','b_form_number','blood_group','medical_notes',
     ];
     protected $casts = ['admission_date' => 'date'];
 
@@ -33,6 +34,14 @@ class Student extends Model
     {
         return $this->belongsToMany(Course::class, 'enrollments')->withPivot('status','enrolled_at')
             ->wherePivot('status', '!=', 'dropped');
+    }
+
+    /** Other children of the same parents, at the same school. */
+    public function siblings()
+    {
+        return self::where('institution_id', $this->institution_id)
+            ->whereKeyNot($this->id)
+            ->whereHas('guardians', fn ($q) => $q->whereIn('parents_guardians.id', $this->guardians()->select('parents_guardians.id')));
     }
 
     public function getNameAttribute(): string { return $this->user->name ?? ''; }

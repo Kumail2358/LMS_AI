@@ -32,7 +32,7 @@ class FeeController extends Controller
         };
 
         if (!$student) {
-            return redirect()->route($user->isAdmin() ? 'admin.fees' : 'dashboard');
+            return redirect()->route($user->can('fees.view') ? 'admin.fees' : 'dashboard');
         }
 
         $this->authorizeStudentAccess($student);
@@ -50,7 +50,7 @@ class FeeController extends Controller
 
     public function showInvoice(Invoice $invoice)
     {
-        $this->authorizeStudentAccess($invoice->student);
+        $this->authorizeInvoiceAccess($invoice);
         $invoice->load(['feeType', 'student.user', 'student.gradeLevel', 'payments', 'academicYear', 'semester']);
 
         return view('fees.invoice', compact('invoice'));
@@ -59,12 +59,12 @@ class FeeController extends Controller
     // ── Payment ────────────────────────────────────────────────────────────────
 
     /**
-     * Record money the school office has received. Admin only: parents and students
+     * Record money the school office has received. Needs fees.manage: parents and students
      * must never be able to mark their own invoice as paid.
      */
     public function recordPayment(Request $request, Invoice $invoice)
     {
-        $this->ensureSameInstitution($invoice->institution_id);
+        $this->authorizeInvoiceAccess($invoice);
 
         $data = $request->validate([
             'amount'         => 'required|numeric|min:0.01',
@@ -135,10 +135,13 @@ class FeeController extends Controller
 
     public function adminIndex(Request $request)
     {
-        $institutionId = Auth::user()->institution_id;
-        $feeTypes      = FeeType::where('institution_id', $institutionId)->get();
+        $user     = Auth::user();
+        $feeTypes = FeeType::where('institution_id', $user->institution_id)->get();
+        $campuses = $this->campuses();
+        $inScope  = fn ($q) => $q->forStaff($user)
+            ->when($request->query('campus_id'), fn ($q, $id) => $q->where('campus_id', $id));
 
-        $invoices = Invoice::where('institution_id', $institutionId)
+        $invoices = Invoice::where($inScope)
             ->with(['student.user', 'feeType', 'payments'])
             ->when($request->query('status'), fn ($q, $status) => match ($status) {
                 'overdue' => $q->overdue(),
@@ -153,19 +156,19 @@ class FeeController extends Controller
             ->latest()
             ->paginate(25);
 
-        $billed    = Invoice::where('institution_id', $institutionId)->where('status', '!=', 'waived')->sum('net_amount');
+        $billed    = Invoice::where($inScope)->where('status', '!=', 'waived')->sum('net_amount');
         $collected = Payment::where('status', 'success')
-            ->whereHas('invoice', fn ($q) => $q->where('institution_id', $institutionId)->where('status', '!=', 'waived'))
+            ->whereHas('invoice', fn ($q) => $q->where($inScope)->where('status', '!=', 'waived'))
             ->sum('amount');
 
         $summary = [
             'total_invoiced'    => $billed,
             'total_collected'   => $collected,
             'total_outstanding' => $billed - $collected,
-            'overdue_count'     => Invoice::where('institution_id', $institutionId)->overdue()->count(),
+            'overdue_count'     => Invoice::where($inScope)->overdue()->count(),
         ];
 
-        return view('fees.admin', compact('invoices', 'feeTypes', 'summary'));
+        return view('fees.admin', compact('invoices', 'feeTypes', 'summary', 'campuses'));
     }
 
     public function createInvoiceForm()
@@ -176,7 +179,7 @@ class FeeController extends Controller
             'feeTypes'      => FeeType::where('institution_id', $institutionId)->orderBy('name')->get(),
             'academicYears' => AcademicYear::where('institution_id', $institutionId)->orderByDesc('start_date')->get(),
             'gradeLevels'   => GradeLevel::where('institution_id', $institutionId)->orderBy('order')->get(),
-            'students'      => Student::where('institution_id', $institutionId)
+            'students'      => Student::forStaff(Auth::user())
                 ->where('status', 'active')
                 ->with(['user', 'gradeLevel'])
                 ->get()
@@ -188,7 +191,7 @@ class FeeController extends Controller
     {
         $data = $request->validate([
             'student_ids'      => 'required|array',
-            'student_ids.*'    => ['distinct', $this->existsInInstitution('students')],
+            'student_ids.*'    => ['distinct', $this->existsInScope('students')],
             'fee_type_id'      => ['required', $this->existsInInstitution('fee_types')],
             'amount'           => 'required|numeric|min:0.01',
             'discount'         => 'nullable|numeric|min:0|lt:amount',
@@ -230,12 +233,21 @@ class FeeController extends Controller
         $user = Auth::user();
 
         $allowed = match ($user->role?->slug) {
-            'admin'   => $user->institution_id === $student->institution_id,
             'student' => $user->student?->id === $student->id,
             'parent'  => (bool) $user->guardian?->students()->whereKey($student->id)->exists(),
-            default   => false,
+            default   => $user->can('fees.view') && $student->isInScopeOf($user),
         };
 
         abort_unless($allowed, 403);
+    }
+
+    /** Office staff reach an invoice through its campus, or through the student's if they have moved. */
+    private function authorizeInvoiceAccess(Invoice $invoice): void
+    {
+        if (Auth::user()->can('fees.view') && $invoice->isInScopeOf(Auth::user())) {
+            return;
+        }
+
+        $this->authorizeStudentAccess($invoice->student);
     }
 }

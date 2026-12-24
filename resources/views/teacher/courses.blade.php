@@ -48,10 +48,12 @@
                        class="flex items-center justify-center gap-1.5 py-2.5 bg-primary text-white text-xs font-bold rounded-lg hover:opacity-90 transition-opacity">
                         <span class="material-symbols-outlined" style="font-size:14px">grade</span> Grades
                     </a>
+                    @can('feature', 'homework')
                     <a href="{{ route('teacher.assignments', $course) }}"
                        class="flex items-center justify-center gap-1.5 py-2.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors">
                         <span class="material-symbols-outlined" style="font-size:14px">assignment</span> Assignments
                     </a>
+                    @endcan
                     <a href="{{ route('teacher.course.students', $course) }}"
                        class="flex items-center justify-center gap-1.5 py-2.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors">
                         <span class="material-symbols-outlined" style="font-size:14px">group</span> Students

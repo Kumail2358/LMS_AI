@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\PromotionController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\StudentImportController;
+use App\Http\Controllers\Admin\StudentProfileController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
@@ -64,7 +69,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/calendar',                   [CommunicationController::class, 'calendar'])->name('calendar');
     });
 
-    Route::middleware('role:admin,teacher')->group(function () {
+    Route::middleware('can:announcements.manage')->group(function () {
         Route::get('/announcements/create',             [CommunicationController::class, 'createAnnouncement'])->name('announcements.create');
         Route::post('/announcements',                   [CommunicationController::class, 'storeAnnouncement'])->name('announcements.store');
         Route::get('/announcements/{announcement}/edit',[CommunicationController::class, 'editAnnouncement'])->name('announcements.edit');
@@ -77,8 +82,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
         Route::get('/progress',                    [StudentController::class, 'academicProgress'])->name('progress');
-        Route::get('/assignments',                 [StudentController::class, 'assignments'])->name('assignments');
-        Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])->name('assignments.submit');
+        Route::middleware("can:feature,'homework'")->group(function () {
+            Route::get('/assignments',                 [StudentController::class, 'assignments'])->name('assignments');
+            Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])->name('assignments.submit');
+        });
         Route::get('/attendance',                  [StudentController::class, 'attendance'])->name('attendance');
         Route::get('/grades',                      [StudentController::class, 'grades'])->name('grades');
     });
@@ -92,14 +99,16 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/courses/{course}/attendance',         [TeacherController::class, 'saveAttendance'])->name('attendance.save');
         Route::get('/courses/{course}/grades',              [TeacherController::class, 'gradesForm'])->name('grades');
         Route::post('/courses/{course}/grades',             [TeacherController::class, 'saveGrades'])->name('grades.save');
-        Route::get('/courses/{course}/assignments',         [TeacherController::class, 'assignments'])->name('assignments');
-        Route::get('/courses/{course}/assignments/create',  [TeacherController::class, 'createAssignment'])->name('assignments.create');
-        Route::post('/courses/{course}/assignments',        [TeacherController::class, 'storeAssignment'])->name('assignments.store');
-        Route::get('/courses/{course}/assignments/{assignment}/edit',   [TeacherController::class, 'editAssignment'])->name('assignments.edit');
-        Route::put('/courses/{course}/assignments/{assignment}',        [TeacherController::class, 'updateAssignment'])->name('assignments.update');
-        Route::delete('/courses/{course}/assignments/{assignment}',     [TeacherController::class, 'deleteAssignment'])->name('assignments.delete');
-        Route::get('/courses/{course}/assignments/{assignment}/submissions', [TeacherController::class, 'submissions'])->name('submissions');
-        Route::post('/courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [TeacherController::class, 'gradeSubmission'])->name('submissions.grade');
+        Route::middleware("can:feature,'homework'")->group(function () {
+            Route::get('/courses/{course}/assignments',         [TeacherController::class, 'assignments'])->name('assignments');
+            Route::get('/courses/{course}/assignments/create',  [TeacherController::class, 'createAssignment'])->name('assignments.create');
+            Route::post('/courses/{course}/assignments',        [TeacherController::class, 'storeAssignment'])->name('assignments.store');
+            Route::get('/courses/{course}/assignments/{assignment}/edit',   [TeacherController::class, 'editAssignment'])->name('assignments.edit');
+            Route::put('/courses/{course}/assignments/{assignment}',        [TeacherController::class, 'updateAssignment'])->name('assignments.update');
+            Route::delete('/courses/{course}/assignments/{assignment}',     [TeacherController::class, 'deleteAssignment'])->name('assignments.delete');
+            Route::get('/courses/{course}/assignments/{assignment}/submissions', [TeacherController::class, 'submissions'])->name('submissions');
+            Route::post('/courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [TeacherController::class, 'gradeSubmission'])->name('submissions.grade');
+        });
     });
 
     // ── Fee Management ────────────────────────────────────────────────────────
@@ -119,54 +128,94 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{student}/print',                        [StudentRecordController::class, 'print'])->name('print');
     });
 
-    Route::middleware('role:admin,teacher')->prefix('records')->name('records.admin.')->group(function () {
+    Route::middleware('can:records.manage')->prefix('records')->name('records.admin.')->group(function () {
         Route::post('/{student}/extracurricular',             [StudentRecordController::class, 'addExtracurricular'])->name('extracurricular.store');
         Route::post('/{student}/disciplinary',                [StudentRecordController::class, 'addDisciplinary'])->name('disciplinary.store');
         Route::put('/{student}/year/{year}',                  [StudentRecordController::class, 'updateRecord'])->name('update');
     });
 
-    // ── Admin Module ──────────────────────────────────────────────────────────
+    // ── School Office ─────────────────────────────────────────────────────────
+    // Admins hold every permission. Other office roles hold the ones their school gave them.
 
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/admissions',                    [AdmissionController::class, 'index'])->name('admissions');
-        Route::get('/admissions/{admission}',        [AdmissionController::class, 'show'])->name('admissions.show');
-        Route::patch('/admissions/{admission}/status',[AdmissionController::class, 'updateStatus'])->name('admissions.status');
-        Route::post('/admissions/{admission}/enroll', [AdmissionController::class, 'enroll'])->name('admissions.enroll');
-        Route::get('/admissions/{admission}/documents/{document}', [AdmissionController::class, 'downloadDocument'])->scopeBindings()->name('admissions.document');
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware('can:admissions.manage')->group(function () {
+            Route::get('/admissions',                    [AdmissionController::class, 'index'])->name('admissions');
+            Route::get('/admissions/{admission}',        [AdmissionController::class, 'show'])->name('admissions.show');
+            Route::patch('/admissions/{admission}/status',[AdmissionController::class, 'updateStatus'])->name('admissions.status');
+            Route::post('/admissions/{admission}/enroll', [AdmissionController::class, 'enroll'])->name('admissions.enroll');
+            Route::get('/admissions/{admission}/documents/{document}', [AdmissionController::class, 'downloadDocument'])->scopeBindings()->name('admissions.document');
+        });
 
-        Route::get('/institution',    [AdminController::class, 'institutionSettings'])->name('institution');
-        Route::put('/institution',    [AdminController::class, 'updateInstitution'])->name('institution.update');
+        Route::get('/students', [StudentProfileController::class, 'index'])->middleware('can:students.view')->name('students');
 
-        Route::get('/users',          [AdminController::class, 'users'])->name('users');
-        Route::get('/users/create',   [AdminController::class, 'createUser'])->name('users.create');
-        Route::post('/users',         [AdminController::class, 'storeUser'])->name('users.store');
-        Route::patch('/users/{user}/toggle', [AdminController::class, 'toggleUser'])->name('users.toggle');
-        Route::post('/users/{user}/invite',  [AdminController::class, 'inviteUser'])->name('users.invite');
+        Route::middleware('can:students.manage')->group(function () {
+            Route::get('/students/import',           [StudentImportController::class, 'create'])->name('students.import');
+            Route::post('/students/import',          [StudentImportController::class, 'store'])->name('students.import.store');
+            Route::get('/students/import/template',  [StudentImportController::class, 'template'])->name('students.import.template');
+            Route::get('/students/{student}/edit',   [StudentProfileController::class, 'edit'])->name('students.edit');
+            Route::put('/students/{student}',        [StudentProfileController::class, 'update'])->name('students.update');
+            Route::post('/students/{student}/guardians', [StudentProfileController::class, 'addGuardian'])->name('students.guardians.store');
+            Route::delete('/students/{student}/guardians/{guardian}', [StudentProfileController::class, 'removeGuardian'])->name('students.guardians.destroy');
+            Route::get('/promotion',                 [PromotionController::class, 'show'])->name('promotion');
+            Route::post('/promotion/{classSection}', [PromotionController::class, 'store'])->name('promotion.store');
+        });
 
-        Route::get('/academic-years',         [AdminController::class, 'academicYears'])->name('academic-years');
-        Route::post('/academic-years',        [AdminController::class, 'storeAcademicYear'])->name('academic-years.store');
-        Route::post('/academic-years/semesters', [AdminController::class, 'storeSemester'])->name('semesters.store');
+        Route::middleware('can:settings.manage')->group(function () {
+            Route::get('/institution',    [AdminController::class, 'institutionSettings'])->name('institution');
+            Route::put('/institution',    [AdminController::class, 'updateInstitution'])->name('institution.update');
+            Route::get('/campuses',          [CampusController::class, 'index'])->name('campuses');
+            Route::post('/campuses',         [CampusController::class, 'store'])->name('campuses.store');
+            Route::put('/campuses/{campus}', [CampusController::class, 'update'])->name('campuses.update');
+        });
 
-        Route::get('/grade-levels',           [AcademicSetupController::class, 'gradeLevels'])->name('grade-levels');
-        Route::post('/grade-levels',          [AcademicSetupController::class, 'storeGradeLevel'])->name('grade-levels.store');
-        Route::get('/departments',            [AcademicSetupController::class, 'departments'])->name('departments');
-        Route::post('/departments',           [AcademicSetupController::class, 'storeDepartment'])->name('departments.store');
-        Route::get('/courses',                [AcademicSetupController::class, 'courses'])->name('courses');
-        Route::post('/courses',               [AcademicSetupController::class, 'storeCourse'])->name('courses.store');
+        Route::middleware('can:users.manage')->group(function () {
+            Route::get('/users',          [AdminController::class, 'users'])->name('users');
+            Route::get('/users/create',   [AdminController::class, 'createUser'])->name('users.create');
+            Route::post('/users',         [AdminController::class, 'storeUser'])->name('users.store');
+            Route::patch('/users/{user}/toggle', [AdminController::class, 'toggleUser'])->name('users.toggle');
+            Route::post('/users/{user}/invite',  [AdminController::class, 'inviteUser'])->name('users.invite');
+            Route::get('/users/{user}/edit',     [AdminController::class, 'editUser'])->name('users.edit');
+            Route::put('/users/{user}',          [AdminController::class, 'updateUser'])->name('users.update');
+        });
 
-        Route::get('/subjects',               [AdminController::class, 'subjects'])->name('subjects');
-        Route::post('/subjects',              [AdminController::class, 'storeSubject'])->name('subjects.store');
-        Route::get('/class-sections',         [AdminController::class, 'classSections'])->name('class-sections');
-        Route::post('/class-sections',        [AdminController::class, 'storeClassSection'])->name('class-sections.store');
-        Route::get('/class-sections/{classSection}/students',              [AcademicSetupController::class, 'sectionStudents'])->name('class-sections.students');
-        Route::post('/class-sections/{classSection}/students',             [AcademicSetupController::class, 'enrollStudents'])->name('class-sections.enroll');
-        Route::delete('/class-sections/{classSection}/students/{student}', [AcademicSetupController::class, 'removeStudent'])->name('class-sections.remove');
+        Route::middleware('can:academics.manage')->group(function () {
+            Route::get('/academic-years',         [AdminController::class, 'academicYears'])->name('academic-years');
+            Route::post('/academic-years',        [AdminController::class, 'storeAcademicYear'])->name('academic-years.store');
+            Route::post('/academic-years/semesters', [AdminController::class, 'storeSemester'])->name('semesters.store');
+            Route::get('/grade-levels',           [AcademicSetupController::class, 'gradeLevels'])->name('grade-levels');
+            Route::post('/grade-levels',          [AcademicSetupController::class, 'storeGradeLevel'])->name('grade-levels.store');
+            Route::get('/departments',            [AcademicSetupController::class, 'departments'])->name('departments');
+            Route::post('/departments',           [AcademicSetupController::class, 'storeDepartment'])->name('departments.store');
+            Route::get('/courses',                [AcademicSetupController::class, 'courses'])->name('courses');
+            Route::post('/courses',               [AcademicSetupController::class, 'storeCourse'])->name('courses.store');
+            Route::get('/subjects',               [AdminController::class, 'subjects'])->name('subjects');
+            Route::post('/subjects',              [AdminController::class, 'storeSubject'])->name('subjects.store');
+            Route::get('/class-sections',         [AdminController::class, 'classSections'])->name('class-sections');
+            Route::post('/class-sections',        [AdminController::class, 'storeClassSection'])->name('class-sections.store');
+            Route::get('/class-sections/{classSection}/students',              [AcademicSetupController::class, 'sectionStudents'])->name('class-sections.students');
+            Route::post('/class-sections/{classSection}/students',             [AcademicSetupController::class, 'enrollStudents'])->name('class-sections.enroll');
+            Route::delete('/class-sections/{classSection}/students/{student}', [AcademicSetupController::class, 'removeStudent'])->name('class-sections.remove');
+        });
 
-        Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
-        Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
-        Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
-        Route::get('/fee-management/invoice',  [FeeController::class, 'createInvoiceForm'])->name('fees.invoice.create');
-        Route::post('/fee-management/invoice', [FeeController::class, 'createInvoice'])->name('fees.invoice.store');
-        Route::post('/fee-management/invoice/{invoice}/payments', [FeeController::class, 'recordPayment'])->name('fees.payment.store');
+        Route::middleware('can:fees.view')->group(function () {
+            Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
+        });
+
+        Route::middleware('can:fees.manage')->group(function () {
+            Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
+            Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
+            Route::get('/fee-management/invoice',  [FeeController::class, 'createInvoiceForm'])->name('fees.invoice.create');
+            Route::post('/fee-management/invoice', [FeeController::class, 'createInvoice'])->name('fees.invoice.store');
+            Route::post('/fee-management/invoice/{invoice}/payments', [FeeController::class, 'recordPayment'])->name('fees.payment.store');
+        });
+
+        // Only an admin decides what other people may do.
+        Route::middleware('role:admin')->group(function () {
+            Route::get('/roles',             [RoleController::class, 'index'])->name('roles');
+            Route::post('/roles',            [RoleController::class, 'store'])->name('roles.store');
+            Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+            Route::put('/roles/{role}',      [RoleController::class, 'update'])->name('roles.update');
+            Route::delete('/roles/{role}',   [RoleController::class, 'destroy'])->name('roles.destroy');
+        });
     });
 });

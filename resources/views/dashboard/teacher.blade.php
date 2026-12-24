@@ -28,14 +28,15 @@
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         @php
         $qs = [
-            ['icon'=>'assignment','label'=>'Pending Submissions','value'=>$pendingSubmissions,'color'=>'amber'],
+            ['feature'=>'homework','icon'=>'assignment','label'=>'Pending Submissions','value'=>$pendingSubmissions,'color'=>'amber'],
             ['icon'=>'fact_check','label'=>'Attendance Today',   'value'=>$todayAttendanceTaken ? 'Done' : 'Pending','color'=>$todayAttendanceTaken?'emerald':'red'],
-            ['icon'=>'upcoming',  'label'=>'Upcoming Deadlines', 'value'=>$upcomingAssignments->count(),'color'=>'blue'],
+            ['feature'=>'homework','icon'=>'upcoming',  'label'=>'Upcoming Deadlines', 'value'=>$upcomingAssignments->count(),'color'=>'blue'],
             ['icon'=>'campaign',  'label'=>'Announcements',      'value'=>$recentAnnouncements->count(),'color'=>'violet'],
         ];
         $c = ['amber'=>'bg-amber-50 text-amber-600','emerald'=>'bg-emerald-50 text-emerald-600','red'=>'bg-red-50 text-red-600','blue'=>'bg-blue-50 text-blue-600','violet'=>'bg-violet-50 text-violet-600'];
         @endphp
         @foreach($qs as $q)
+        @continue(isset($q['feature']) && auth()->user()->cannot('feature', $q['feature']))
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
             <div class="size-9 rounded-lg {{ $c[$q['color']] }} flex items-center justify-center mb-3">
                 <span class="material-symbols-outlined" style="font-size:18px">{{ $q['icon'] }}</span>
@@ -75,6 +76,7 @@
         </div>
 
         {{-- Upcoming Assignments --}}
+        @can('feature', 'homework')
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-slate-900">Upcoming Due Dates</h3>
@@ -97,6 +99,7 @@
                 @endforelse
             </div>
         </div>
+        @endcan
     </div>
 
     {{-- Announcements --}}

@@ -5,7 +5,7 @@
 <div class="space-y-6">
     <div class="flex items-center justify-between flex-wrap gap-3">
         <h2 class="text-xl font-black text-slate-900">Announcements</h2>
-        @if(auth()->user()->isAdmin() || auth()->user()->isTeacher())
+        @if(auth()->user()->can('announcements.manage'))
         <a href="{{ route('announcements.create') }}"
            class="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
             <span class="material-symbols-outlined" style="font-size:16px">add</span> New Announcement

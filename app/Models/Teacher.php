@@ -22,6 +22,13 @@ class Teacher extends Model
     public function assignments(){ return $this->hasMany(Assignment::class); }
     public function classSections(){ return $this->hasMany(ClassSection::class, 'class_teacher_id'); }
 
+    /** Teachers who work at a campus, including those who work at every campus. */
+    public function scopeWorkingAt($query, ?int $campusId)
+    {
+        return $query->when($campusId, fn ($q) => $q->whereHas('user', fn ($q) => $q
+            ->where(fn ($q) => $q->whereNull('campus_id')->orWhere('campus_id', $campusId))));
+    }
+
     public function getNameAttribute(): string
     {
         return $this->user->name ?? '';

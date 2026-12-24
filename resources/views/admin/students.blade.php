@@ -1,0 +1,81 @@
+@extends('layouts.app')
+@section('title', 'Students')
+
+@php $select = 'bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none'; @endphp
+
+@section('content')
+<div class="space-y-6">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+            <h2 class="text-xl font-black text-slate-900">Students</h2>
+            <p class="text-sm text-slate-500">{{ $students->total() }} found</p>
+        </div>
+        @can('students.manage')
+        <div class="flex gap-2">
+            <a href="{{ route('admin.promotion') }}" class="px-5 py-2.5 border border-slate-200 bg-white text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-colors">Promote a Class</a>
+            <a href="{{ route('admin.students.import') }}" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">Import from Excel</a>
+        </div>
+        @endcan
+    </div>
+
+    <form method="GET" class="flex flex-wrap gap-3 bg-white rounded-xl border border-slate-200 p-4">
+        <input type="text" name="search" value="{{ request('search') }}" class="flex-1 min-w-40 {{ $select }}" placeholder="Student, admission no, parent name or phone...">
+        <select name="grade_level_id" aria-label="Grade" class="{{ $select }}">
+            <option value="">All Grades</option>
+            @foreach($gradeLevels as $level)
+            <option value="{{ $level->id }}" @selected(request('grade_level_id') == $level->id)>{{ $level->name }}</option>
+            @endforeach
+        </select>
+        @if($campuses->count() > 1)
+        <select name="campus_id" aria-label="Campus" class="{{ $select }}">
+            <option value="">All Campuses</option>
+            @foreach($campuses as $campus)
+            <option value="{{ $campus->id }}" @selected(request('campus_id') == $campus->id)>{{ $campus->name }}</option>
+            @endforeach
+        </select>
+        @endif
+        <select name="status" aria-label="Status" class="{{ $select }}">
+            @foreach(\App\Http\Controllers\Admin\StudentProfileController::STATUSES as $value => $label)
+            <option value="{{ $value }}" @selected(request('status', 'active') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        <button type="submit" class="px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity">Filter</button>
+    </form>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase">
+                <tr><th class="px-5 py-3.5">Student</th><th class="px-5 py-3.5">Grade</th><th class="px-5 py-3.5">Parent</th><th class="px-5 py-3.5"></th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse($students as $student)
+                @php $guardian = $student->guardians->sortByDesc('pivot.is_primary')->first(); @endphp
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-5 py-4">
+                        <p class="font-bold text-slate-900">{{ $student->name }}</p>
+                        <p class="text-xs text-slate-500">{{ $student->student_id }}</p>
+                    </td>
+                    <td class="px-5 py-4 text-slate-600">
+                        {{ $student->gradeLevel?->name ?? '—' }}
+                        @if($campuses->count() > 1)<span class="block text-xs text-slate-500">{{ $student->campus?->name }}</span>@endif
+                    </td>
+                    <td class="px-5 py-4 text-slate-600">
+                        {{ $guardian?->name ?? '—' }}
+                        <span class="block text-xs text-slate-500">{{ $guardian?->user->phone }}</span>
+                    </td>
+                    <td class="px-5 py-4 text-right whitespace-nowrap">
+                        <a href="{{ route('records.show', $student) }}" class="text-xs text-primary font-bold hover:underline">Record</a>
+                        @can('students.manage')
+                        <a href="{{ route('admin.students.edit', $student) }}" class="ml-3 text-xs text-primary font-bold hover:underline">Edit</a>
+                        @endcan
+                    </td>
+                </tr>
+                @empty
+                <tr><td colspan="4" class="text-center py-12 text-slate-400">No students found.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <div class="px-5 py-4 border-t border-slate-100">{{ $students->withQueryString()->links() }}</div>
+    </div>
+</div>
+@endsection

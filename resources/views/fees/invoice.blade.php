@@ -4,7 +4,7 @@
 @section('content')
 <div class="max-w-2xl mx-auto space-y-6">
     <div class="flex items-center gap-4">
-        <a href="{{ auth()->user()->isAdmin() ? route('admin.fees') : route('fees.student', $invoice->student) }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors">
+        <a href="{{ auth()->user()->can('fees.view') ? route('admin.fees') : route('fees.student', $invoice->student) }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors">
             <span class="material-symbols-outlined" style="font-size:20px">arrow_back</span>
         </a>
         <h2 class="text-xl font-black text-slate-900">Invoice #{{ $invoice->invoice_number }}</h2>
@@ -103,7 +103,7 @@
 
             {{-- Record payment (school office only) --}}
             @if($invoice->amountDue() > 0 && $invoice->status !== 'waived')
-            @if(auth()->user()->isAdmin())
+            @if(auth()->user()->can('fees.manage'))
             <form method="POST" action="{{ route('admin.fees.payment.store', $invoice) }}" class="bg-slate-50 rounded-xl p-4 space-y-3">
                 @csrf
                 <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Record a Payment</p>

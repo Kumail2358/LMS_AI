@@ -5,15 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
 use App\Models\AcademicYear;
+use App\Models\Campus;
 use App\Models\GradeLevel;
 use App\Models\Institution;
-use App\Models\Role;
-use App\Models\Student;
 use App\Models\User;
+use App\Services\FamilyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -49,9 +48,9 @@ class AdmissionController extends Controller
 
         $admission = $this->draftInSession($request) ?? new Admission(['status' => 'draft']);
 
-        // Grades and years belong to one school, so a change of school clears them.
+        // Grades, years and campuses belong to one school, so a change of school clears them.
         if ($admission->exists && $admission->institution_id !== (int) $data['institution_id']) {
-            $admission->fill(['grade_level_id' => null, 'academic_year_id' => null]);
+            $admission->fill(['grade_level_id' => null, 'academic_year_id' => null, 'campus_id' => null]);
         }
 
         $admission->fill($data + ['current_step' => 2])->save();
@@ -69,7 +68,8 @@ class AdmissionController extends Controller
 
         $gradeLevels  = GradeLevel::where('institution_id', $admission->institution_id)->orderBy('order')->get();
         $academicYears= AcademicYear::where('institution_id', $admission->institution_id)->orderByDesc('start_date')->get();
-        return view('admissions.step2', compact('admission', 'gradeLevels', 'academicYears'));
+        $campuses     = Campus::where('institution_id', $admission->institution_id)->orderBy('id')->get();
+        return view('admissions.step2', compact('admission', 'gradeLevels', 'academicYears', 'campuses'));
     }
 
     public function storeStep2(Request $request, Admission $admission)
@@ -79,6 +79,7 @@ class AdmissionController extends Controller
         $inSchool = fn (string $table) => Rule::exists($table, 'id')->where('institution_id', $admission->institution_id);
 
         $data = $request->validate([
+            'campus_id'        => ['required', $inSchool('campuses')],
             'grade_level_id'   => ['required', $inSchool('grade_levels')],
             'academic_year_id' => ['required', $inSchool('academic_years')],
             'previous_school'  => 'nullable|string|max:255',
@@ -166,8 +167,8 @@ class AdmissionController extends Controller
 
     public function index(Request $request)
     {
-        $query = Admission::where('institution_id', Auth::user()->institution_id)
-            ->with(['gradeLevel', 'academicYear']);
+        $query = Admission::forStaff(Auth::user())
+            ->with(['gradeLevel', 'academicYear', 'campus']);
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
@@ -179,7 +180,7 @@ class AdmissionController extends Controller
         }
 
         $admissions = $query->latest()->paginate(20);
-        $statusCounts = Admission::where('institution_id', Auth::user()->institution_id)
+        $statusCounts = Admission::forStaff(Auth::user())
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
             ->pluck('count', 'status');
@@ -189,21 +190,21 @@ class AdmissionController extends Controller
 
     public function show(Admission $admission)
     {
-        $this->ensureSameInstitution($admission->institution_id);
-        $admission->load(['gradeLevel','academicYear','documents','reviewedBy']);
+        $this->ensureInScope($admission);
+        $admission->load(['gradeLevel','academicYear','campus','documents','reviewedBy']);
         return view('admissions.show', compact('admission'));
     }
 
     public function downloadDocument(Admission $admission, AdmissionDocument $document)
     {
-        $this->ensureSameInstitution($admission->institution_id);
+        $this->ensureInScope($admission);
 
         return Storage::disk('local')->download($document->file_path, $document->original_name);
     }
 
     public function updateStatus(Request $request, Admission $admission)
     {
-        $this->ensureSameInstitution($admission->institution_id);
+        $this->ensureInScope($admission);
         abort_if(in_array($admission->status, ['draft', 'enrolled'], true), 422, 'This application cannot be reviewed.');
 
         $data = $request->validate([
@@ -217,24 +218,22 @@ class AdmissionController extends Controller
     }
 
     /** Create the student account, and the guardian account when an email was given. */
-    public function enroll(Admission $admission)
+    public function enroll(Admission $admission, FamilyService $families)
     {
-        $this->ensureSameInstitution($admission->institution_id);
+        $this->ensureInScope($admission);
         abort_unless($admission->status === 'accepted', 422, 'Accept the application before enrolling the student.');
 
         if (User::where('email', $admission->email)->exists()) {
             return back()->withErrors(['email' => "An account already uses {$admission->email}."]);
         }
 
-        $guardianUser = $admission->guardian_email ? User::where('email', $admission->guardian_email)->first() : null;
-
         // An existing parent is linked to the new child. Any other account is a clash.
-        if ($guardianUser && !($guardianUser->guardian && $guardianUser->institution_id === $admission->institution_id)) {
+        if ($families->emailClashes($admission->institution_id, $admission->guardian_email)) {
             return back()->withErrors(['guardian_email' => "{$admission->guardian_email} belongs to an account that is not a parent at this school."]);
         }
 
-        $newUsers = DB::transaction(function () use ($admission, $guardianUser) {
-            $newUsers = [$studentUser = $this->createAccount($admission, 'student', [
+        $newUsers = DB::transaction(function () use ($admission, $families) {
+            $student = $families->createStudent($admission->institution_id, $admission->campus_id, [
                 'name'          => $admission->full_name,
                 'email'         => $admission->email,
                 'phone'         => $admission->phone,
@@ -242,33 +241,20 @@ class AdmissionController extends Controller
                 'date_of_birth' => $admission->date_of_birth,
                 'nationality'   => $admission->nationality,
                 'address'       => $admission->address,
-            ])];
+            ], ['grade_level_id' => $admission->grade_level_id]);
 
-            $student = Student::create([
-                'user_id'        => $studentUser->id,
-                'institution_id' => $admission->institution_id,
-                'grade_level_id' => $admission->grade_level_id,
-                'student_id'     => 'STU-' . str_pad($studentUser->id, 6, '0', STR_PAD_LEFT),
-                'admission_date' => today(),
+            $guardian = $families->linkGuardian($student, [
+                'name'     => $admission->guardian_name,
+                'relation' => $admission->guardian_relation,
+                'phone'    => $admission->guardian_phone,
+                'email'    => $admission->guardian_email,
             ]);
-
-            if ($admission->guardian_email && !$guardianUser) {
-                $newUsers[] = $guardianUser = $this->createAccount($admission, 'parent', [
-                    'name'  => $admission->guardian_name,
-                    'email' => $admission->guardian_email,
-                    'phone' => $admission->guardian_phone,
-                ]);
-                $guardianUser->guardian()->create([
-                    'relation'        => $admission->guardian_relation,
-                    'emergency_phone' => $admission->guardian_phone,
-                ]);
-            }
-
-            $guardianUser?->guardian()->first()->students()->attach($student->id, ['is_primary' => true]);
 
             $admission->update(['status' => 'enrolled']);
 
-            return $newUsers;
+            // Only new accounts with an email need an invitation.
+            return array_filter([$student->user, $guardian->user], fn (User $user) => $user->email
+                && ($user->is($student->user) || $guardian->wasRecentlyCreated));
         });
 
         $sent = collect($newUsers)->map->sendInvitation()->every(fn ($ok) => $ok);
@@ -276,15 +262,5 @@ class AdmissionController extends Controller
         return back()->with($sent
             ? ['success' => 'Student enrolled. Invitations were sent by email.']
             : ['error' => 'Student enrolled, but an invitation email could not be sent. Check the mail settings, then use Send invitation on the Users page.']);
-    }
-
-    private function createAccount(Admission $admission, string $role, array $details): User
-    {
-        return User::create($details + [
-            'password'       => Hash::make(str()->random(40)),
-            'institution_id' => $admission->institution_id,
-            'role_id'        => Role::where('slug', $role)->firstOrFail()->id,
-            'is_active'      => true,
-        ]);
     }
 }

@@ -17,6 +17,7 @@
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('name') border-red-400 @enderror"
                            placeholder="e.g. Grade 10 - Section A" required>
                 </div>
+                <x-campus-field :campuses="$campuses" :value="$campuses->first()->id" />
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Grade Level</label>
                     <select name="grade_level_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
@@ -59,7 +60,7 @@
                 <div class="flex-1">
                     <p class="font-bold text-slate-900">{{ $section->name }}</p>
                     <p class="text-xs text-slate-500">
-                        {{ $section->gradeLevel?->name ?? '—' }} •
+                        {{ $campuses->count() > 1 ? $section->campus?->name.' • ' : '' }}{{ $section->gradeLevel?->name ?? '—' }} •
                         {{ $section->academicYear?->name ?? '—' }} •
                         Capacity: {{ $section->capacity ?? 'N/A' }}
                     </p>

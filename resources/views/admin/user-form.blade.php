@@ -66,6 +66,11 @@
 
             <p class="text-xs text-slate-500">Leave the password empty to email the person a link where they choose their own.</p>
 
+            @if($campuses->count() > 1)
+            <x-field name="campus_id" label="Campus" placeholder="All campuses" :options="$campuses->pluck('name', 'id')" />
+            <p class="text-xs text-slate-500">Staff see only their own campus. Admins always see every campus. A student without a campus goes to {{ $campuses->first()->name }}.</p>
+            @endif
+
             <div data-for="teacher" class="grid grid-cols-2 gap-4">
                 <x-field name="department_id" label="Department" placeholder="None" :options="$departments->pluck('name', 'id')" />
                 <x-field name="employee_id" label="Employee ID" placeholder="Created for you if empty" />

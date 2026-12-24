@@ -30,6 +30,7 @@
                 'Date of Birth' => $admission->date_of_birth?->format('M d, Y') ?? '—',
                 'Gender'        => ucfirst($admission->gender ?? '—'),
                 'Grade Level'   => $admission->gradeLevel?->name ?? '—',
+                'Campus'        => $admission->campus?->name ?? '—',
                 'Academic Year' => $admission->academicYear?->name ?? '—',
                 'Previous School' => $admission->previous_school ?? '—',
             ];

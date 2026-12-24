@@ -5,7 +5,7 @@
 <div class="space-y-6">
     <div class="flex items-center justify-between flex-wrap gap-3">
         <h2 class="text-xl font-black text-slate-900">Calendar & Events</h2>
-        @if(auth()->user()->isAdmin() || auth()->user()->isTeacher())
+        @if(auth()->user()->can('announcements.manage'))
         <button onclick="document.getElementById('eventModal').classList.remove('hidden')"
                 class="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
             <span class="material-symbols-outlined" style="font-size:16px">add</span> Add Event
@@ -76,7 +76,7 @@
 </div>
 
 {{-- Add Event Modal --}}
-@if(auth()->user()->isAdmin() || auth()->user()->isTeacher())
+@if(auth()->user()->can('announcements.manage'))
 <div id="eventModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
         <div class="flex justify-between mb-4">
