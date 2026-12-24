@@ -19,7 +19,7 @@ use Throwable;
 class Messenger
 {
     /** Alerts the system sends by itself. The school picks the channels for each. */
-    public const ALERTS = ['attendance' => 'Absence alerts', 'exam' => 'Date sheets and results'];
+    public const ALERTS = ['attendance' => 'Absence alerts', 'exam' => 'Date sheets and results', 'leave' => 'Staff leave'];
 
     private const MAX_ATTEMPTS = 3;
 
@@ -30,7 +30,7 @@ class Messenger
     }
 
     /**
-     * @param iterable<array{student: \App\Models\Student, users: Collection<int, User>, title: string, body: string}> $messages
+     * @param iterable<array{student: ?\App\Models\Student, users: Collection<int, User>, title: string, body: string}> $messages
      * @param string[]|null $channels null uses the school's choice for this kind of alert
      */
     public function send(Institution $school, string $type, iterable $messages, ?array $channels = null): void
@@ -41,11 +41,11 @@ class Messenger
         foreach ($messages as ['student' => $student, 'users' => $users, 'title' => $title, 'body' => $body]) {
             foreach ($users->filter()->where('is_active', true)->unique('id') as $user) {
                 $times   = ['created_at' => now(), 'updated_at' => now()];
-                $inApp[] = ['user_id' => $user->id, 'type' => $type, 'title' => $title, 'body' => $body, 'data' => json_encode(['student_id' => $student->id])] + $times;
+                $inApp[] = ['user_id' => $user->id, 'type' => $type, 'title' => $title, 'body' => $body, 'data' => $student ? json_encode(['student_id' => $student->id]) : null] + $times;
 
                 foreach ($channels as $key => $channel) {
                     $address   = $channel->addressOf($user);
-                    $outside[] = ['institution_id' => $school->id, 'campus_id' => $student->campus_id, 'user_id' => $user->id, 'channel' => $key, 'type' => $type,
+                    $outside[] = ['institution_id' => $school->id, 'campus_id' => $student ? $student->campus_id : $user->campus_id, 'user_id' => $user->id, 'channel' => $key, 'type' => $type,
                         'address' => $address, 'title' => $title, 'body' => $body, 'status' => $address ? 'queued' : 'skipped'] + $times;
                 }
             }

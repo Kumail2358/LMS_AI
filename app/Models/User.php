@@ -129,6 +129,12 @@ class User extends Authenticatable
         return $this->isTeacher() || $this->isOfficeStaff();
     }
 
+    /** The accounts isStaff() is true for. */
+    public function scopeStaff(Builder $query): void
+    {
+        $query->whereHas('role', fn ($q) => $q->whereNotNull('institution_id')->orWhereIn('slug', ['admin', 'teacher']));
+    }
+
     /**
      * May this user give someone the role, or manage an account that has it? Only roles
      * with no more power than their own, so nobody can promote themselves through it.
