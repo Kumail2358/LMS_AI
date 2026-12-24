@@ -42,6 +42,7 @@
         .sidebar-collapsed #sidebar { width: 4rem; }
         .sidebar-collapsed .sidebar-label { display: none; }
         .sidebar-collapsed .sidebar-logo-text { display: none; }
+        @media print { aside, header, footer { display: none !important; } }
     </style>
     @stack('styles')
 </head>

@@ -28,10 +28,10 @@ class Institution extends Model
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
-        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale',
+        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array'];
 
     public function hasFeature(string $feature): bool
     {
@@ -69,6 +69,12 @@ class Institution extends Model
     public function gradeFor(float $percent): string
     {
         return collect($this->gradingScale())->first(fn (array $row) => $percent >= $row['min'])['grade'];
+    }
+
+    /** @return array<int, string> weekday names by number, Monday to Saturday unless the school chose others */
+    public function schoolDays(): array
+    {
+        return array_intersect_key(Lesson::DAYS, array_flip($this->school_days ?: [1, 2, 3, 4, 5, 6]));
     }
 
     /** Format an amount in this institution's currency, e.g. "Rs. 1,500.00". */
