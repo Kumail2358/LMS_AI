@@ -112,7 +112,7 @@ class Institution extends Model
 
             // Starting points. The school can change or delete them.
             $institution->roles()->create(['name' => 'Principal', 'permissions' => [
-                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'staff.manage', 'exams.manage', 'messages.manage', 'records.manage', 'fees.view', 'announcements.manage',
+                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'certificates.manage', 'attendance.manage', 'staff.manage', 'exams.manage', 'messages.manage', 'records.manage', 'fees.view', 'announcements.manage',
             ]]);
             $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage', 'expenses.manage']]);
 
@@ -123,6 +123,9 @@ class Institution extends Model
             foreach (ExpenseCategory::DEFAULTS as $name) {
                 $institution->expenseCategories()->create(['name' => $name]);
             }
+            foreach (CertificateTemplate::DEFAULTS as $title => $body) {
+                $institution->certificateTemplates()->create(compact('title', 'body'));
+            }
         });
     }
 
@@ -130,6 +133,7 @@ class Institution extends Model
     public function roles()        { return $this->hasMany(Role::class); }
     public function leaveTypes()   { return $this->hasMany(LeaveType::class); }
     public function expenseCategories() { return $this->hasMany(ExpenseCategory::class); }
+    public function certificateTemplates() { return $this->hasMany(CertificateTemplate::class); }
     public function users()        { return $this->hasMany(User::class); }
     public function departments()  { return $this->hasMany(Department::class); }
     public function academicYears(){ return $this->hasMany(AcademicYear::class); }

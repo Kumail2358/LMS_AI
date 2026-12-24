@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\CertificateController;
+use App\Http\Controllers\Admin\CertificateTemplateController;
 use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Admin\StaffLeaveController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\StudentProfileController;
 use App\Http\Controllers\AdmissionController;
+use App\Http\Controllers\CertificateCheckController;
 use App\Http\Controllers\ClassRegisterController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
@@ -57,6 +60,9 @@ Route::post('/apply/{admission}/step2',           [AdmissionController::class, '
 Route::get('/apply/{admission}/step3',            [AdmissionController::class, 'step3'])->name('admissions.step3');
 Route::post('/apply/{admission}/step3',           [AdmissionController::class, 'storeStep3'])->name('admissions.step3.post');
 Route::get('/apply/{admission}/submitted',        [AdmissionController::class, 'submitted'])->name('admissions.submitted');
+
+// The address in the QR code on a printed certificate
+Route::get('/certificate-check/{token}', CertificateCheckController::class)->middleware('throttle:60,1')->name('certificates.check');
 
 // ── Authenticated ───────────────────────────────────────────────────────────────
 
@@ -297,6 +303,19 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/expenses/{expense}',                [ExpenseController::class, 'show'])->name('expenses.show');
             Route::get('/expenses/{expense}/bill',           [ExpenseController::class, 'bill'])->name('expenses.bill');
             Route::post('/expenses/{expense}/cancel',        [ExpenseController::class, 'cancel'])->name('expenses.cancel');
+        });
+
+        Route::middleware('can:certificates.manage')->group(function () {
+            Route::get('/certificates',                         [CertificateController::class, 'index'])->name('certificates');
+            Route::get('/certificates/templates',               [CertificateTemplateController::class, 'index'])->name('certificates.templates');
+            Route::post('/certificates/templates',              [CertificateTemplateController::class, 'store'])->name('certificates.templates.store');
+            Route::put('/certificates/templates/{template}',    [CertificateTemplateController::class, 'update'])->name('certificates.templates.update');
+            Route::delete('/certificates/templates/{template}', [CertificateTemplateController::class, 'destroy'])->name('certificates.templates.destroy');
+            Route::get('/certificates/new/{student}/{template}',  [CertificateController::class, 'create'])->name('certificates.create')->withoutScopedBindings();
+            Route::post('/certificates/new/{student}/{template}', [CertificateController::class, 'store'])->name('certificates.store')->withoutScopedBindings();
+            Route::get('/certificates/{certificate}',           [CertificateController::class, 'show'])->name('certificates.show');
+            Route::get('/certificates/{certificate}/print',     [CertificateController::class, 'print'])->name('certificates.print');
+            Route::post('/certificates/{certificate}/cancel',   [CertificateController::class, 'cancel'])->name('certificates.cancel');
         });
 
         Route::middleware('can:messages.manage')->group(function () {

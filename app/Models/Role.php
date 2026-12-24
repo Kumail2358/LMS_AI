@@ -20,6 +20,7 @@ class Role extends Model
         'academics.manage'     => 'Set up years, grades, subjects, sections and courses',
         'students.view'        => 'View student records',
         'students.manage'      => 'Edit student profiles, promote classes and import students',
+        'certificates.manage'  => 'Issue and cancel student certificates and change their wording',
         'attendance.manage'    => 'Mark and correct the daily register of every class',
         'staff.manage'         => 'Mark staff attendance, decide on leave and set leave types',
         'payroll.manage'       => 'See and set salaries, run the monthly payroll and mark it as paid',
