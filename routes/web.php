@@ -61,6 +61,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/invitation', [AuthController::class, 'acceptInvitation'])->middleware('throttle:6,1')->name('invitation.store');
 });
 
+Route::view('/install', 'install')->name('install');
+
 // Public admission portal
 Route::get('/apply',                              [AdmissionController::class, 'create'])->name('admissions.apply');
 Route::post('/apply/step1',                       [AdmissionController::class, 'storeStep1'])->name('admissions.step1');

@@ -115,10 +115,14 @@
     New student?
     <a href="{{ route('admissions.apply') }}" class="text-primary font-bold hover:underline">Apply for Admission</a>
 </p>
+<p class="browser-only text-center text-sm text-slate-500 mt-2"><a href="{{ route('install') }}" class="text-primary font-bold hover:underline">Get the app</a></p>
 @endsection
 
 @push('scripts')
 <script>
+    // People expect an app on their own phone to stay signed in. They can still untick it.
+    if (matchMedia('(display-mode: standalone)').matches) document.getElementById('remember').checked = true;
+
     function togglePassword() {
         const input = document.getElementById('password-input');
         const icon  = document.getElementById('password-icon');

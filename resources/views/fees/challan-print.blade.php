@@ -33,7 +33,7 @@
     @if($invoices->isEmpty())
     <p>There are no unpaid challans to print.</p>
     @else
-    <button onclick="window.print()">Print {{ $invoices->count() }} Challan(s)</button>
+    @include('layouts._print-back')<button onclick="window.print()">Print {{ $invoices->count() }} Challan(s)</button>
     @endif
 </div>
 @foreach($invoices as $invoice)

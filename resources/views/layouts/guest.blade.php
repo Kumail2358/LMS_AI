@@ -27,6 +27,7 @@
         body { font-family:'Lexend',sans-serif; }
         .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; }
     </style>
+    @include('layouts._app-head')
     @stack('styles')
 </head>
 <body class="font-display bg-bg-page min-h-screen flex items-center justify-center p-4">

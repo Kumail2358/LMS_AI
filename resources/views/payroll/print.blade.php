@@ -20,7 +20,7 @@
 </head>
 <body>
 <div class="page">
-    <button onclick="window.print()">Print Payslip</button>
+    @include('layouts._print-back')<button onclick="window.print()">Print Payslip</button>
     <h1>{{ $slip->institution->name }}</h1>
     <p class="sub"><strong>Payslip, {{ $slip->month->format('F Y') }}{{ $slip->status === 'draft' ? ' (draft)' : '' }}</strong></p>
     <table class="who">

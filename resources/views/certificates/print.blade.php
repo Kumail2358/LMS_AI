@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-<div class="bar"><button onclick="window.print()">Print or Save as PDF</button></div>
+<div class="bar">@include('layouts._print-back')<button onclick="window.print()">Print or Save as PDF</button></div>
 <section class="page">
     <div class="head">
         @if($school->logo)<img src="{{ asset('storage/' . $school->logo) }}" alt="">@endif

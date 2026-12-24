@@ -44,6 +44,7 @@
         .sidebar-collapsed .sidebar-logo-text { display: none; }
         @media print { aside, header, footer { display: none !important; } }
     </style>
+    @include('layouts._app-head')
     @stack('styles')
 </head>
 <body class="font-display h-full bg-bg-page text-charcoal antialiased">
@@ -84,6 +85,10 @@
         {{-- Logout --}}
         @auth
         <div class="px-3 pb-4 border-t border-white/10 pt-3">
+            <a href="{{ route('install') }}" class="browser-only flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium">
+                <span class="material-symbols-outlined">install_mobile</span>
+                <span class="sidebar-label">Get the App</span>
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit"
@@ -206,6 +211,10 @@
     <nav class="px-3 py-4 space-y-1">@include('layouts._sidebar-nav')</nav>
     @auth
     <div class="px-3 pb-4 border-t border-white/10 pt-3">
+            <a href="{{ route('install') }}" class="browser-only flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium">
+                <span class="material-symbols-outlined">install_mobile</span>
+                <span class="sidebar-label">Get the App</span>
+            </a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 text-sm font-medium">
