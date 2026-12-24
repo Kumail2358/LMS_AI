@@ -46,7 +46,7 @@ class PlansTest extends SchoolTestCase
     {
         $school = Institution::first();
         $this->assertSame(1, $school->billableStudentCount());
-        $this->artisan('school:list')->expectsTable(['Code', 'School', 'Plan', 'Billable students'], [['OEA', 'OmniEdu Academy', 'Premium', 1]]);
+        $this->artisan('school:list')->expectsTable(['Code', 'School', 'Plan', 'Billable students', 'AI this month'], [['OEA', 'OmniEdu Academy', 'Premium', 1, '$0.00 of $1.00']]);
         Student::first()->update(['status' => 'withdrawn']);
         $this->assertSame(0, $school->billableStudentCount());
     }

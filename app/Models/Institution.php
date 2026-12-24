@@ -19,6 +19,7 @@ class Institution extends Model
         'diary'    => 'standard',
         'teaching-plan' => 'standard',
         'quizzes'  => 'standard',
+        'ai-reports' => 'standard',
     ];
 
     private const GRADING_SCALE = [
@@ -28,17 +29,18 @@ class Institution extends Model
 
     protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none', 'staff_grace_minutes' => 0, 'payroll_days' => 30, 'payroll_lates_per_day' => 0];
 
-    // The plan is left out on purpose: a school must not be able to change its own.
+    // The plan and the AI maximum are left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
         'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days','alert_channels',
-        'staff_starts_at','staff_grace_minutes','payroll_days','payroll_lates_per_day',
+        'staff_starts_at','staff_grace_minutes','payroll_days','payroll_lates_per_day','ai_rupees_per_student',
     ];
 
     protected $hidden = ['onebill_secret'];
 
-    protected $casts = ['onebill_secret' => 'encrypted', 'is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer'];
+    protected $casts = ['onebill_secret' => 'encrypted', 'is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer',
+        'ai_rupees_per_student' => 'float', 'ai_max_rupees_per_student' => 'float'];
 
     public function hasFeature(string $feature): bool
     {
@@ -51,6 +53,31 @@ class Institution extends Model
     public function takesOneBill(): bool
     {
         return $this->onebill_prefix && $this->onebill_secret;
+    }
+
+    /** What the school may spend on AI in a month, in US dollars. A very small school still gets enough for a few reports. */
+    public function aiLimit(): float
+    {
+        $rupees = $this->aiRupeesPerStudent();
+
+        return $rupees > 0 ? max(1, $this->billableStudentCount() * $rupees / config('ai.rupees_per_dollar')) : 0;
+    }
+
+    /** The school's own choice, or the usual limit, but never above its maximum. */
+    public function aiRupeesPerStudent(): float
+    {
+        return min($this->ai_rupees_per_student ?? config('ai.rupees_per_student'), $this->aiMaxRupeesPerStudent());
+    }
+
+    public function aiMaxRupeesPerStudent(): float
+    {
+        return $this->ai_max_rupees_per_student ?? config('ai.max_rupees_per_student');
+    }
+
+    /** What it has spent this month, with what is set aside for answers still being written. */
+    public function aiUsed(): float
+    {
+        return (float) AiRequest::where('institution_id', $this->id)->where('created_at', '>=', today()->startOfMonth())->sum('cost');
     }
 
     /** The number a school is billed for. Alumni, withdrawn and suspended students do not count. */

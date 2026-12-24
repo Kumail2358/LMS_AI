@@ -83,5 +83,22 @@
             </div>
         </form>
     </div>
+
+    @can('feature', 'ai-reports')
+    <div id="ai" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div>
+            <h3 class="font-bold text-slate-900">AI limit</h3>
+            <p class="text-sm text-slate-500">How much AI your school can use in a month. When the limit is reached, AI pauses until the next month. <a href="{{ route('admin.ai-usage') }}" class="text-primary font-bold hover:underline">See AI usage</a></p>
+        </div>
+        <form method="POST" action="{{ route('admin.institution.ai') }}">
+            <div class="flex items-end gap-3 flex-wrap">
+                @csrf @method('PUT')
+                <x-field name="ai_rupees_per_student" label="Rupees per student a month" type="number" step="0.01" min="0" :max="$institution->aiMaxRupeesPerStudent()" :value="$institution->aiRupeesPerStudent()" required />
+                <button type="submit" class="px-6 py-3 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90">Save Limit</button>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">From 0 to {{ $institution->aiMaxRupeesPerStudent() }}. 0 turns AI off. Now about Rs. {{ number_format($institution->aiLimit() * config('ai.rupees_per_dollar')) }} a month for the whole school.</p>
+        </form>
+    </div>
+    @endcan
 </div>
 @endsection

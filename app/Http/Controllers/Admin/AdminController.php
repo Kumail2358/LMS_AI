@@ -59,6 +59,20 @@ class AdminController extends Controller
         return back()->with('success', 'Institution settings updated.');
     }
 
+    public function updateAiLimit(Request $request)
+    {
+        $institution = Auth::user()->institution;
+        $max         = $institution->aiMaxRupeesPerStudent();
+
+        $institution->update($request->validate(
+            ['ai_rupees_per_student' => ['required', 'numeric', 'decimal:0,2', 'min:0', "max:{$max}"]],
+            ['ai_rupees_per_student.max' => "The limit can be up to Rs. {$max}."],
+            ['ai_rupees_per_student' => 'limit'],
+        ));
+
+        return back()->with('success', $institution->aiLimit() > 0 ? 'AI limit saved.' : 'AI is now off for your school.');
+    }
+
     // ── User Management ────────────────────────────────────────────────────────
 
     public function users(Request $request)
