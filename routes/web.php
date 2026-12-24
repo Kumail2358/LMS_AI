@@ -35,7 +35,9 @@ use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
+use App\Http\Controllers\SyllabusController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\TeachingPlanController;
 use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\Auth\AuthController;
 use Illuminate\Support\Facades\Route;
@@ -130,6 +132,16 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware("can:feature,'diary'")->group(function () {
         Route::get('/diary',  [DiaryController::class, 'index'])->name('diary');
         Route::post('/diary', [DiaryController::class, 'save'])->name('diary.save');
+    });
+
+    // ── Teaching plan: teachers for their own courses, the office for all ───────
+
+    Route::middleware("can:feature,'teaching-plan'")->prefix('teaching-plan')->group(function () {
+        Route::get('/',                                   [TeachingPlanController::class, 'index'])->name('teaching-plan');
+        Route::get('/syllabus/{subject}/{gradeLevel}',    [SyllabusController::class, 'edit'])->name('teaching-plan.syllabus')->withoutScopedBindings();
+        Route::put('/syllabus/{subject}/{gradeLevel}',    [SyllabusController::class, 'update'])->name('teaching-plan.syllabus.update')->withoutScopedBindings();
+        Route::get('/{course}',                           [TeachingPlanController::class, 'show'])->name('teaching-plan.show');
+        Route::put('/{course}',                           [TeachingPlanController::class, 'update'])->name('teaching-plan.update');
     });
 
     Route::get('/homework', HomeworkController::class)->middleware(['role:parent', "can:feature,'homework'"])->name('homework');
