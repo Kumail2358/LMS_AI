@@ -36,6 +36,7 @@ use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
 use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\QuestionDraftController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\StudentController;
@@ -159,6 +160,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/',                 [QuestionBankController::class, 'show'])->name('show');
             Route::post('/',                [QuestionBankController::class, 'store'])->name('store');
             Route::get('/new',              [QuestionBankController::class, 'create'])->name('create');
+            Route::middleware("can:feature,'ai-questions'")->group(function () {
+                Route::get('/drafts',                   [QuestionDraftController::class, 'index'])->name('drafts');
+                Route::post('/drafts',                  [QuestionDraftController::class, 'store'])->middleware('throttle:ai')->name('drafts.store');
+                Route::get('/drafts/{draft}',           [QuestionDraftController::class, 'edit'])->name('drafts.edit');
+                Route::put('/drafts/{draft}',           [QuestionDraftController::class, 'update'])->name('drafts.update');
+                Route::post('/drafts/{draft}/approve',  [QuestionDraftController::class, 'approve'])->name('drafts.approve');
+                Route::delete('/drafts/{draft}',        [QuestionDraftController::class, 'destroy'])->name('drafts.destroy');
+            });
             Route::get('/{question}/edit',  [QuestionBankController::class, 'edit'])->name('edit');
             Route::put('/{question}',       [QuestionBankController::class, 'update'])->name('update');
             Route::delete('/{question}',    [QuestionBankController::class, 'destroy'])->name('destroy');

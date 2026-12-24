@@ -10,7 +10,12 @@
             </a>
             <h2 class="text-xl font-black text-slate-900">{{ $subject->name }}, {{ $gradeLevel->name }}: Questions</h2>
         </div>
-        <a href="{{ route('question-bank.create', [$subject, $gradeLevel]) }}" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90">Add Question</a>
+        <div class="flex gap-2 flex-wrap">
+            @can('feature', 'ai-questions')
+            <a href="{{ route('question-bank.drafts', [$subject, $gradeLevel]) }}" class="px-5 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5">{{ $drafts ? "AI Drafts ({$drafts})" : 'Write with AI' }}</a>
+            @endcan
+            <a href="{{ route('question-bank.create', [$subject, $gradeLevel]) }}" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90">Add Question</a>
+        </div>
     </div>
 
     @include('question-bank._filter', ['action' => route('question-bank.show', [$subject, $gradeLevel])])

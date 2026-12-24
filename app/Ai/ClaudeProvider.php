@@ -11,8 +11,8 @@ use Throwable;
 
 class ClaudeProvider implements Provider
 {
-    // One retry. Together they end before the 100 seconds after which Cloudflare gives up on a page.
-    private const TIMEOUT = 45;
+    // Ends before the 100 seconds after which Cloudflare gives up on a page. A retry would not fit, and could be paid for twice.
+    private const TIMEOUT = 85;
 
     public function __construct(private readonly ?ClientInterface $http = null)
     {
@@ -32,7 +32,7 @@ class ClaudeProvider implements Provider
     {
         $client = new Client(apiKey: config('ai.key'), requestOptions: [
             'transporter' => $this->http ?? new HttpClient(['timeout' => self::TIMEOUT]),
-            'maxRetries'  => 1,
+            'maxRetries'  => 0,
         ]);
 
         try {
