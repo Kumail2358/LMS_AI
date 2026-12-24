@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SalaryController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
+use App\Http\Controllers\Admin\StaffDeviceController;
 use App\Http\Controllers\Admin\StaffLeaveController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\StudentProfileController;
@@ -269,6 +270,10 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/staff-attendance',         [StaffAttendanceController::class, 'save'])->name('staff-attendance.save');
             Route::get('/staff-attendance/month',    [StaffAttendanceController::class, 'month'])->name('staff-attendance.month');
             Route::put('/staff-attendance/hours',    [StaffAttendanceController::class, 'updateHours'])->name('staff-attendance.hours');
+            Route::get('/staff-devices',             [StaffDeviceController::class, 'index'])->name('staff-devices');
+            Route::post('/staff-devices',            [StaffDeviceController::class, 'store'])->name('staff-devices.store');
+            Route::put('/staff-devices/numbers',     [StaffDeviceController::class, 'saveNumbers'])->name('staff-devices.numbers');
+            Route::delete('/staff-devices/{device}', [StaffDeviceController::class, 'destroy'])->name('staff-devices.destroy');
             Route::get('/staff-leave',               [StaffLeaveController::class, 'index'])->name('staff-leave');
             Route::post('/staff-leave',              [StaffLeaveController::class, 'store'])->name('staff-leave.store');
             Route::post('/staff-leave/types',        [StaffLeaveController::class, 'storeType'])->name('staff-leave.types.store');
