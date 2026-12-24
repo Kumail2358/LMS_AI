@@ -24,7 +24,7 @@ class Payment extends Model
 
     public function getMethodLabelAttribute(): string
     {
-        return self::OFFICE_METHODS[$this->gateway] ?? ucfirst($this->gateway ?? 'Payment');
+        return $this->gateway === '1bill' ? '1BILL' : self::OFFICE_METHODS[$this->gateway] ?? ucfirst($this->gateway ?? 'Payment');
     }
 
     protected $fillable = [

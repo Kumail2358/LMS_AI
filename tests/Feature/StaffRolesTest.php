@@ -65,7 +65,7 @@ class StaffRolesTest extends SchoolTestCase
             ['finance.view', ['/admin/finance']],
             ['exams.manage', ['/admin/exams']],
             ['messages.manage', ['/admin/messages']],
-            ['fees.view', ['/admin/fee-management', '/admin/fee-management/defaulters', '/fees/{student}']],
+            ['fees.view', ['/admin/fee-management', '/admin/fee-management/defaulters', '/admin/fee-management/online', '/fees/{student}']],
             ['fees.manage', ['/admin/fee-types', '/admin/fee-management/invoice', '/admin/fee-management/classes', '/admin/fee-management/challans', '/admin/fee-management/settings']],
             ['announcements.manage', ['/announcements/create']],
             ['users.manage', ['/admin/users', '/admin/users/create']],

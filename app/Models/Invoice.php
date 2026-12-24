@@ -72,6 +72,39 @@ class Invoice extends Model
         return $this->billing_month ? $this->billing_month->format('F Y') . ' Fees' : ($this->feeType->name ?? 'Fees');
     }
 
+    /** What parents type in their bank or wallet app. Empty when the school does not take 1BILL. */
+    public function oneBillNumber(): ?string
+    {
+        return $this->institution->takesOneBill() ? $this->institution->onebill_prefix . self::referenceFor($this->id) : null;
+    }
+
+    /** The id and a check digit, so one mistyped digit does not find another family's challan. */
+    public static function referenceFor(int $id): string
+    {
+        $digits = str_pad((string) $id, 9, '0', STR_PAD_LEFT);
+
+        return $digits . self::checkDigit($digits);
+    }
+
+    public static function idFromReference(string $reference): ?int
+    {
+        return preg_match('/^\d{10,14}$/', $reference) && self::checkDigit(substr($reference, 0, -1)) === substr($reference, -1)
+            ? (int) substr($reference, 0, -1)
+            : null;
+    }
+
+    /** Luhn, the same check that bank cards use. */
+    private static function checkDigit(string $digits): string
+    {
+        $sum = 0;
+        foreach (array_reverse(str_split($digits)) as $position => $digit) {
+            $value = (int) $digit * ($position % 2 === 0 ? 2 : 1);
+            $sum  += $value > 9 ? $value - 9 : $value;
+        }
+
+        return (string) ((10 - $sum % 10) % 10);
+    }
+
     /** @return Collection<int, array{name: string, amount: string}> */
     public function lines(): Collection
     {

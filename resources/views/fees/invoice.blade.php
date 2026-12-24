@@ -138,6 +138,13 @@
                 <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">Record Payment</button>
             </form>
             @else
+            @if($invoice->oneBillNumber())
+            <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-1">
+                <p>To pay from your phone, open your bank or wallet app, choose 1BILL and enter this number:</p>
+                <p class="text-lg font-black text-slate-900 select-all">{{ $invoice->oneBillNumber() }}</p>
+                <p>The payment shows here soon after. Your bank may add a small charge.</p>
+            </div>
+            @endif
             <p class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600">Pay at the school office and quote the invoice number. The payment shows here once the office records it.</p>
             @endif
             @endif
