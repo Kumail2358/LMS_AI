@@ -33,6 +33,9 @@ use App\Http\Controllers\FeeController;
 use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
+use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\QuizAttemptController;
+use App\Http\Controllers\QuizController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
 use App\Http\Controllers\SyllabusController;
@@ -142,6 +145,39 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/syllabus/{subject}/{gradeLevel}',    [SyllabusController::class, 'update'])->name('teaching-plan.syllabus.update')->withoutScopedBindings();
         Route::get('/{course}',                           [TeachingPlanController::class, 'show'])->name('teaching-plan.show');
         Route::put('/{course}',                           [TeachingPlanController::class, 'update'])->name('teaching-plan.update');
+    });
+
+    // ── Question bank and quizzes: who may do what is checked in the controllers ──
+
+    Route::middleware("can:feature,'quizzes'")->group(function () {
+        Route::get('/question-bank', [QuestionBankController::class, 'index'])->name('question-bank');
+        Route::prefix('question-bank/{subject}/{gradeLevel}')->name('question-bank.')->withoutScopedBindings()->group(function () {
+            Route::get('/',                 [QuestionBankController::class, 'show'])->name('show');
+            Route::post('/',                [QuestionBankController::class, 'store'])->name('store');
+            Route::get('/new',              [QuestionBankController::class, 'create'])->name('create');
+            Route::get('/{question}/edit',  [QuestionBankController::class, 'edit'])->name('edit');
+            Route::put('/{question}',       [QuestionBankController::class, 'update'])->name('update');
+            Route::delete('/{question}',    [QuestionBankController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::get('/quizzes',                    [QuizController::class, 'index'])->name('quizzes');
+        Route::get('/quizzes/new',                [QuizController::class, 'create'])->name('quizzes.create');
+        Route::post('/quizzes',                   [QuizController::class, 'store'])->name('quizzes.store');
+        Route::get('/quizzes/{quiz}',             [QuizController::class, 'show'])->name('quizzes.show');
+        Route::get('/quizzes/{quiz}/edit',        [QuizController::class, 'edit'])->name('quizzes.edit');
+        Route::put('/quizzes/{quiz}',             [QuizController::class, 'update'])->name('quizzes.update');
+        Route::delete('/quizzes/{quiz}',          [QuizController::class, 'destroy'])->name('quizzes.destroy');
+        Route::post('/quizzes/{quiz}/questions',  [QuizController::class, 'addQuestions'])->name('quizzes.questions.add');
+        Route::put('/quizzes/{quiz}/questions',   [QuizController::class, 'updateQuestions'])->name('quizzes.questions.update');
+        Route::post('/quizzes/{quiz}/publish',    [QuizController::class, 'publish'])->name('quizzes.publish');
+
+        Route::get('/quizzes/{quiz}/take',         [QuizAttemptController::class, 'take'])->name('quizzes.take');
+        Route::post('/quizzes/{quiz}/take',        [QuizAttemptController::class, 'start'])->name('quizzes.start');
+        Route::post('/quizzes/{quiz}/take/save',   [QuizAttemptController::class, 'save'])->name('quizzes.save');
+        Route::post('/quizzes/{quiz}/take/finish', [QuizAttemptController::class, 'finish'])->name('quizzes.finish');
+        Route::get('/quiz-attempts/{attempt}',     [QuizAttemptController::class, 'show'])->name('quiz-attempts.show');
+        Route::put('/quiz-attempts/{attempt}',     [QuizAttemptController::class, 'mark'])->name('quiz-attempts.mark');
+        Route::delete('/quiz-attempts/{attempt}',  [QuizAttemptController::class, 'destroy'])->name('quiz-attempts.destroy');
     });
 
     Route::get('/homework', HomeworkController::class)->middleware(['role:parent', "can:feature,'homework'"])->name('homework');

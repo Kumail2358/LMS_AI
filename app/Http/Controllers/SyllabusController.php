@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Course;
 use App\Models\GradeLevel;
 use App\Models\Subject;
 use App\Models\SyllabusTopic;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,7 +16,7 @@ class SyllabusController extends Controller
 
     public function edit(Subject $subject, GradeLevel $gradeLevel)
     {
-        $this->authorizeSyllabus($subject, $gradeLevel);
+        $this->ensureTeaches($subject, $gradeLevel);
 
         return view('teaching-plan.syllabus', [
             'subject'    => $subject,
@@ -29,7 +27,7 @@ class SyllabusController extends Controller
 
     public function update(Request $request, Subject $subject, GradeLevel $gradeLevel)
     {
-        $this->authorizeSyllabus($subject, $gradeLevel);
+        $this->ensureTeaches($subject, $gradeLevel);
         $data = $request->validate([
             'topics'            => ['nullable', 'array', 'max:' . self::MAX_TOPICS],
             'topics.*.position' => 'required|integer|between:0,9999',
@@ -76,17 +74,5 @@ class SyllabusController extends Controller
         });
 
         return back()->with('success', 'Syllabus saved.');
-    }
-
-    private function authorizeSyllabus(Subject $subject, GradeLevel $gradeLevel): void
-    {
-        $user = Auth::user();
-        $this->ensureSameInstitution($subject->institution_id);
-        $this->ensureSameInstitution($gradeLevel->institution_id);
-
-        abort_unless($user->can('academics.manage') || ($user->teacher && Course::where('teacher_id', $user->teacher->id)
-            ->where('subject_id', $subject->id)
-            ->whereHas('semester', fn ($q) => $q->where('is_current', true))
-            ->whereHas('classSection', fn ($q) => $q->where('grade_level_id', $gradeLevel->id))->exists()), 403);
     }
 }

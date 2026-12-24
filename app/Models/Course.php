@@ -20,6 +20,7 @@ class Course extends Model
     public function lessons()      { return $this->hasMany(Lesson::class); }
     public function assignments()  { return $this->hasMany(Assignment::class); }
     public function diaryEntries() { return $this->hasMany(DiaryEntry::class); }
+    public function quizzes()      { return $this->hasMany(Quiz::class); }
     public function weeklyPlans()  { return $this->hasMany(WeeklyPlan::class); }
     public function grades()       { return $this->hasMany(Grade::class); }
     public function attendance()   { return $this->hasMany(Attendance::class); }
@@ -28,6 +29,15 @@ class Course extends Model
     {
         return $this->belongsToMany(Student::class, 'enrollments')->withPivot('status','enrolled_at')
             ->wherePivot('status', '!=', 'dropped');
+    }
+
+    /** This term's courses: all in reach for staff who manage academics, or a teacher's own. */
+    public function scopeForStaffOrTeacher($query, User $user): void
+    {
+        $query->whereHas('semester', fn ($q) => $q->where('is_current', true))
+            ->when($user->can('academics.manage'),
+                fn ($q) => $q->whereHas('classSection', fn ($q) => $q->forStaff($user)),
+                fn ($q) => $q->where('teacher_id', $user->teacher?->id ?? 0));
     }
 
     public function getNameAttribute(): string
