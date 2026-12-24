@@ -70,7 +70,7 @@
             </div>
             <div class="sidebar-label min-w-0">
                 <p class="text-sm font-semibold truncate">{{ auth()->user()->name }}</p>
-                <p class="text-xs text-white/60 capitalize">{{ auth()->user()->role?->slug }}</p>
+                <p class="text-xs text-white/60 ">{{ auth()->user()->role?->name }}</p>
             </div>
         </div>
         @endauth

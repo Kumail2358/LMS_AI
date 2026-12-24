@@ -2,17 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Invoice extends Model
 {
-    use HasFactory;
+    use BelongsToCampus, HasFactory;
 
     public const UNPAID = ['pending', 'partial', 'overdue'];
 
     protected $fillable = [
-        'institution_id','student_id','fee_type_id','academic_year_id','semester_id',
+        'institution_id','campus_id','student_id','fee_type_id','academic_year_id','semester_id',
         'invoice_number','amount','discount','fine','net_amount','due_date','status','notes',
     ];
     protected $casts = ['due_date' => 'date', 'amount' => 'decimal:2', 'net_amount' => 'decimal:2'];
@@ -23,6 +24,12 @@ class Invoice extends Model
     public function academicYear() { return $this->belongsTo(AcademicYear::class); }
     public function semester()     { return $this->belongsTo(Semester::class); }
     public function payments()     { return $this->hasMany(Payment::class); }
+
+    /** The campus that billed it, which stays the same if the student moves later. */
+    protected function defaultCampusId(): ?int
+    {
+        return $this->student?->campus_id;
+    }
 
     /** Unpaid invoices past their due date, whatever their stored status says. */
     public function scopeOverdue($query)

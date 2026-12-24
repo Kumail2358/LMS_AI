@@ -18,6 +18,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -62,8 +63,7 @@ class AdminController extends Controller
 
     public function users(Request $request)
     {
-        $institution  = Auth::user()->institution;
-        $query = User::where('institution_id', $institution->id)->with('role', 'student');
+        $query = User::forStaff(Auth::user())->with('role', 'student.campus', 'campus');
 
         if ($role = $request->query('role')) {
             $query->whereHas('role', fn($q) => $q->where('slug', $role));
@@ -73,18 +73,19 @@ class AdminController extends Controller
         }
 
         $users = $query->latest()->paginate(25);
-        $roles = Role::all();
+        $roles = Role::forInstitution(Auth::user()->institution_id)->orderBy('id')->get();
 
         return view('admin.users', compact('users', 'roles'));
     }
 
     public function createUser(Request $request)
     {
-        $roles       = Role::all();
+        $roles       = $this->assignableRoles();
+        $campuses    = $this->campuses();
         $departments = Department::where('institution_id', Auth::user()->institution_id)->get();
         $gradeLevels = GradeLevel::where('institution_id', Auth::user()->institution_id)->orderBy('order')->get();
-        $students    = Student::where('institution_id', Auth::user()->institution_id)->with('user', 'gradeLevel')->get()->sortBy('user.name');
-        return view('admin.user-form', compact('roles','departments','gradeLevels','students'));
+        $students    = Student::forStaff(Auth::user())->with('user', 'gradeLevel')->get()->sortBy('user.name');
+        return view('admin.user-form', compact('roles','campuses','departments','gradeLevels','students'));
     }
 
     public function storeUser(Request $request)
@@ -94,7 +95,8 @@ class AdminController extends Controller
         $data = $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'required|email|unique:users,email',
-            'role_id'       => 'required|exists:roles,id',
+            'role_id'       => ['required', Rule::in($this->assignableRoles()->modelKeys())],
+            'campus_id'     => $this->campusRule(),
             'phone'         => 'nullable|string|max:20',
             'password'      => ['nullable', 'confirmed', Password::defaults()],
             'is_active'     => 'boolean',
@@ -110,11 +112,12 @@ class AdminController extends Controller
             // Parent specific
             'relation'          => 'nullable|string|max:50',
             'student_ids'       => 'nullable|array',
-            'student_ids.*'     => [$this->existsInInstitution('students')],
+            'student_ids.*'     => [$this->existsInScope('students')],
         ]);
 
         $user = DB::transaction(function () use ($data, $institution, $request) {
-            $role = Role::find($data['role_id']);
+            $role     = Role::find($data['role_id']);
+            $campusId = $this->campusFor($role, $data['campus_id'] ?? null);
 
             $user = User::create([
                 'name'           => $data['name'],
@@ -125,6 +128,7 @@ class AdminController extends Controller
                 'password'       => Hash::make($data['password'] ?? str()->random(40)),
                 'institution_id' => $institution->id,
                 'role_id'        => $role->id,
+                'campus_id'      => $role->slug === 'student' ? null : $campusId,
                 'is_active'      => $request->boolean('is_active'),
             ]);
 
@@ -141,6 +145,7 @@ class AdminController extends Controller
                 Student::create([
                     'user_id'        => $user->id,
                     'institution_id' => $institution->id,
+                    'campus_id'      => $campusId,
                     'grade_level_id' => $data['grade_level_id'] ?? null,
                     'student_id'     => 'STU-' . str_pad($user->id, 6, '0', STR_PAD_LEFT),
                     'admission_date' => today(),
@@ -169,19 +174,102 @@ class AdminController extends Controller
         return redirect()->route('admin.users')->with($this->invitationResult($user));
     }
 
+    public function editUser(User $user)
+    {
+        $this->ensureCanManage($user);
+
+        $roles    = $this->officeRolesFor($user);
+        $campuses = $this->campuses();
+
+        return view('admin.user-edit', compact('user', 'roles', 'campuses'));
+    }
+
+    public function updateUser(Request $request, User $user)
+    {
+        $this->ensureCanManage($user);
+
+        $data = $request->validate([
+            'name'      => 'required|string|max:255',
+            'email'     => ['required', 'email', Rule::unique('users')->ignore($user)],
+            'phone'     => 'nullable|string|max:20',
+            'role_id'   => $user->isOfficeStaff() ? ['required', Rule::in($this->officeRolesFor($user)->modelKeys())] : 'prohibited',
+            'campus_id' => $user->isParent() ? 'prohibited' : $this->campusRule(),
+        ]);
+
+        DB::transaction(function () use ($data, $user) {
+            $role     = isset($data['role_id']) ? Role::find($data['role_id']) : $user->role;
+            $campusId = $this->campusFor($role, $data['campus_id'] ?? null);
+
+            $user->fill(collect($data)->only(['name', 'email', 'phone'])->all());
+
+            if ($user->isStaff()) {
+                $user->fill(['role_id' => $role->id, 'campus_id' => $campusId]);
+            } elseif ($campusId && $user->student && $user->student->campus_id !== $campusId) {
+                // Their class section belongs to the old campus.
+                $user->student->enrollments()->where('status', 'active')->update(['status' => 'dropped']);
+                $user->student->update(['campus_id' => $campusId]);
+            }
+
+            $user->save();
+        });
+
+        return redirect()->route('admin.users')->with('success', "{$user->name} updated.");
+    }
+
     public function toggleUser(User $user)
     {
-        $this->ensureSameInstitution($user->institution_id);
         abort_if($user->is(Auth::user()), 422, 'You cannot deactivate your own account.');
+        $this->ensureCanManage($user);
         $user->update(['is_active' => !$user->is_active]);
         return back()->with('success', $user->is_active ? 'User activated.' : 'User deactivated.');
     }
 
     public function inviteUser(User $user)
     {
-        $this->ensureSameInstitution($user->institution_id);
+        $this->ensureCanManage($user);
 
         return back()->with($this->invitationResult($user));
+    }
+
+    /**
+     * Only accounts in the manager's school and campus, and with no more power than their own.
+     * Nobody edits their own role here: Profile covers the rest.
+     */
+    private function ensureCanManage(User $user): void
+    {
+        abort_unless(User::forStaff(Auth::user())->whereKey($user->id)->exists(), 403);
+        abort_unless($user->is(Auth::user()) ? $user->isAdmin() : Auth::user()->canAssign($user->role), 403);
+    }
+
+    private function assignableRoles(): Collection
+    {
+        return Role::forInstitution(Auth::user()->institution_id)->orderBy('id')->get()
+            ->filter(fn (Role $role) => Auth::user()->canAssign($role))
+            ->values();
+    }
+
+    /**
+     * Roles an office account can switch to. Teachers, students and parents keep theirs, because
+     * they have a profile tied to it. Nobody changes their own, so a school keeps its admin.
+     */
+    private function officeRolesFor(User $user): Collection
+    {
+        return match (true) {
+            $user->is(Auth::user())  => Role::whereKey($user->role_id)->get(),
+            $user->isOfficeStaff()   => $this->assignableRoles()->filter(fn (Role $role) => $role->isOffice() || $role->slug === 'admin')->values(),
+            default                  => new Collection(),
+        };
+    }
+
+    private function campusRule(): array
+    {
+        return ['nullable', Rule::in($this->campuses()->modelKeys())];
+    }
+
+    /** An admin always covers the whole school, and staff of one campus only add people to it. */
+    private function campusFor(Role $role, ?int $chosen): ?int
+    {
+        return $role->slug === 'admin' ? null : (Auth::user()->campus_id ?? $chosen);
     }
 
     private function invitationResult(User $user): array
@@ -264,24 +352,27 @@ class AdminController extends Controller
 
     public function classSections()
     {
-        $classSections    = ClassSection::where('institution_id', Auth::user()->institution_id)
-            ->with(['gradeLevel','academicYear','classTeacher.user'])
+        $classSections    = ClassSection::forStaff(Auth::user())
+            ->with(['campus','gradeLevel','academicYear','classTeacher.user'])
             ->get();
         $gradeLevels = GradeLevel::where('institution_id', Auth::user()->institution_id)->get();
         $academicYears       = AcademicYear::where('institution_id', Auth::user()->institution_id)->get();
-        $teachers    = Teacher::where('institution_id', Auth::user()->institution_id)->with('user')->get();
-        return view('admin.class-sections', compact('classSections','gradeLevels','academicYears','teachers'));
+        $teachers    = Teacher::where('institution_id', Auth::user()->institution_id)->workingAt(Auth::user()->campus_id)->with('user')->get();
+        $campuses    = $this->campuses();
+        return view('admin.class-sections', compact('classSections','gradeLevels','academicYears','teachers','campuses'));
     }
 
     public function storeClassSection(Request $request)
     {
         $data = $request->validate([
             'name'             => 'required|string|max:100',
+            'campus_id'        => ['required', Rule::in($this->campuses()->modelKeys())],
             'grade_level_id'   => ['required', $this->existsInInstitution('grade_levels')],
             'academic_year_id' => ['required', $this->existsInInstitution('academic_years')],
             'capacity'         => 'required|integer|min:1',
             'class_teacher_id' => ['nullable', $this->existsInInstitution('teachers')],
         ]);
+        $this->ensureTeacherWorksAt($data['class_teacher_id'] ?? null, $data['campus_id'], 'class_teacher_id');
         ClassSection::create(array_merge($data, ['institution_id' => Auth::user()->institution_id]));
         return back()->with('success', 'Class section created.');
     }

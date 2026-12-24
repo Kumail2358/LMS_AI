@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class ClassSection extends Model
 {
-    use HasFactory;
+    use BelongsToCampus, HasFactory;
 
-    protected $fillable = ['institution_id','grade_level_id','academic_year_id','name','capacity','class_teacher_id'];
+    protected $fillable = ['institution_id','campus_id','grade_level_id','academic_year_id','name','capacity','class_teacher_id'];
 
     public function institution()  { return $this->belongsTo(Institution::class); }
     public function gradeLevel()   { return $this->belongsTo(GradeLevel::class); }

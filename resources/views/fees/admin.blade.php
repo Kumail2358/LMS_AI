@@ -8,10 +8,12 @@
             <h2 class="text-xl font-black text-slate-900">Fee Administration</h2>
             <p class="text-sm text-slate-500">Manage invoices and track payments</p>
         </div>
+        @can('fees.manage')
         <a href="{{ route('admin.fees.invoice.create') }}"
            class="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
             <span class="material-symbols-outlined" style="font-size:16px">add</span> New Invoice
         </a>
+        @endcan
     </div>
 
     {{-- Summary tiles --}}
@@ -49,6 +51,14 @@
             <option value="{{ $ft->id }}" {{ request('fee_type_id')==$ft->id?'selected':'' }}>{{ $ft->name }}</option>
             @endforeach
         </select>
+        @if($campuses->count() > 1)
+        <select name="campus_id" aria-label="Campus" class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none">
+            <option value="">All Campuses</option>
+            @foreach($campuses as $campus)
+            <option value="{{ $campus->id }}" @selected(request('campus_id') == $campus->id)>{{ $campus->name }}</option>
+            @endforeach
+        </select>
+        @endif
         <button type="submit" class="px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity">Filter</button>
     </form>
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Admission;
 use App\Models\AdmissionDocument;
 use App\Models\AcademicYear;
+use App\Models\Campus;
 use App\Models\GradeLevel;
 use App\Models\Institution;
 use App\Models\Role;
@@ -49,9 +50,9 @@ class AdmissionController extends Controller
 
         $admission = $this->draftInSession($request) ?? new Admission(['status' => 'draft']);
 
-        // Grades and years belong to one school, so a change of school clears them.
+        // Grades, years and campuses belong to one school, so a change of school clears them.
         if ($admission->exists && $admission->institution_id !== (int) $data['institution_id']) {
-            $admission->fill(['grade_level_id' => null, 'academic_year_id' => null]);
+            $admission->fill(['grade_level_id' => null, 'academic_year_id' => null, 'campus_id' => null]);
         }
 
         $admission->fill($data + ['current_step' => 2])->save();
@@ -69,7 +70,8 @@ class AdmissionController extends Controller
 
         $gradeLevels  = GradeLevel::where('institution_id', $admission->institution_id)->orderBy('order')->get();
         $academicYears= AcademicYear::where('institution_id', $admission->institution_id)->orderByDesc('start_date')->get();
-        return view('admissions.step2', compact('admission', 'gradeLevels', 'academicYears'));
+        $campuses     = Campus::where('institution_id', $admission->institution_id)->orderBy('id')->get();
+        return view('admissions.step2', compact('admission', 'gradeLevels', 'academicYears', 'campuses'));
     }
 
     public function storeStep2(Request $request, Admission $admission)
@@ -79,6 +81,7 @@ class AdmissionController extends Controller
         $inSchool = fn (string $table) => Rule::exists($table, 'id')->where('institution_id', $admission->institution_id);
 
         $data = $request->validate([
+            'campus_id'        => ['required', $inSchool('campuses')],
             'grade_level_id'   => ['required', $inSchool('grade_levels')],
             'academic_year_id' => ['required', $inSchool('academic_years')],
             'previous_school'  => 'nullable|string|max:255',
@@ -166,8 +169,8 @@ class AdmissionController extends Controller
 
     public function index(Request $request)
     {
-        $query = Admission::where('institution_id', Auth::user()->institution_id)
-            ->with(['gradeLevel', 'academicYear']);
+        $query = Admission::forStaff(Auth::user())
+            ->with(['gradeLevel', 'academicYear', 'campus']);
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
@@ -179,7 +182,7 @@ class AdmissionController extends Controller
         }
 
         $admissions = $query->latest()->paginate(20);
-        $statusCounts = Admission::where('institution_id', Auth::user()->institution_id)
+        $statusCounts = Admission::forStaff(Auth::user())
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
             ->pluck('count', 'status');
@@ -189,21 +192,21 @@ class AdmissionController extends Controller
 
     public function show(Admission $admission)
     {
-        $this->ensureSameInstitution($admission->institution_id);
-        $admission->load(['gradeLevel','academicYear','documents','reviewedBy']);
+        $this->ensureInScope($admission);
+        $admission->load(['gradeLevel','academicYear','campus','documents','reviewedBy']);
         return view('admissions.show', compact('admission'));
     }
 
     public function downloadDocument(Admission $admission, AdmissionDocument $document)
     {
-        $this->ensureSameInstitution($admission->institution_id);
+        $this->ensureInScope($admission);
 
         return Storage::disk('local')->download($document->file_path, $document->original_name);
     }
 
     public function updateStatus(Request $request, Admission $admission)
     {
-        $this->ensureSameInstitution($admission->institution_id);
+        $this->ensureInScope($admission);
         abort_if(in_array($admission->status, ['draft', 'enrolled'], true), 422, 'This application cannot be reviewed.');
 
         $data = $request->validate([
@@ -219,7 +222,7 @@ class AdmissionController extends Controller
     /** Create the student account, and the guardian account when an email was given. */
     public function enroll(Admission $admission)
     {
-        $this->ensureSameInstitution($admission->institution_id);
+        $this->ensureInScope($admission);
         abort_unless($admission->status === 'accepted', 422, 'Accept the application before enrolling the student.');
 
         if (User::where('email', $admission->email)->exists()) {
@@ -247,6 +250,7 @@ class AdmissionController extends Controller
             $student = Student::create([
                 'user_id'        => $studentUser->id,
                 'institution_id' => $admission->institution_id,
+                'campus_id'      => $admission->campus_id,
                 'grade_level_id' => $admission->grade_level_id,
                 'student_id'     => 'STU-' . str_pad($studentUser->id, 6, '0', STR_PAD_LEFT),
                 'admission_date' => today(),

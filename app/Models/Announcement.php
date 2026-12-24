@@ -43,7 +43,7 @@ class Announcement extends Model
 
     public function isManageableBy(User $user): bool
     {
-        return $user->isAdmin() || ($user->isTeacher() && $this->created_by === $user->id);
+        return $user->isAdmin() || ($user->can('announcements.manage') && $this->created_by === $user->id);
     }
 
     /** Roles are singular ("parent") while audiences are plural ("parents"). */
@@ -53,7 +53,9 @@ class Announcement extends Model
             'teacher' => ['all', 'teachers', 'staff'],
             'student' => ['all', 'students'],
             'parent'  => ['all', 'parents'],
-            default   => ['all'],
+            null      => ['all'],
+            // The admin and the school's own office roles.
+            default   => ['all', 'staff'],
         };
     }
 }

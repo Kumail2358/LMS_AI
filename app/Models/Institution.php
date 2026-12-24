@@ -24,6 +24,21 @@ class Institution extends Model
         return $prefix . ' ' . number_format((float) $amount, 2);
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (Institution $institution) {
+            $institution->campuses()->create(['name' => 'Main Campus']);
+
+            // Starting points. The school can change or delete them.
+            $institution->roles()->create(['name' => 'Principal', 'permissions' => [
+                'admissions.manage', 'academics.manage', 'students.view', 'records.manage', 'fees.view', 'announcements.manage',
+            ]]);
+            $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage']]);
+        });
+    }
+
+    public function campuses()     { return $this->hasMany(Campus::class); }
+    public function roles()        { return $this->hasMany(Role::class); }
     public function users()        { return $this->hasMany(User::class); }
     public function departments()  { return $this->hasMany(Department::class); }
     public function academicYears(){ return $this->hasMany(AcademicYear::class); }

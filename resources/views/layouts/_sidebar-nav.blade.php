@@ -1,25 +1,27 @@
 {{-- Reusable sidebar nav links --}}
 @auth
-@php $role = auth()->user()->role?->slug; @endphp
+@php $role = auth()->user()->isOfficeStaff() ? 'office' : auth()->user()->role?->slug; @endphp
 
 @php
     $navItems = match($role) {
-        'admin' => [
+        'office' => [
             ['route'=>'dashboard',        'icon'=>'dashboard',         'label'=>'Dashboard'],
-            ['route'=>'admin.users',      'icon'=>'group',             'label'=>'Users'],
-            ['route'=>'admin.admissions', 'icon'=>'how_to_reg',        'label'=>'Admissions'],
-            ['route'=>'admin.academic-years','icon'=>'calendar_today', 'label'=>'Academic Years'],
-            ['route'=>'admin.grade-levels','icon'=>'stairs',           'label'=>'Grade Levels'],
-            ['route'=>'admin.departments','icon'=>'domain',            'label'=>'Departments'],
-            ['route'=>'admin.subjects',   'icon'=>'menu_book',         'label'=>'Subjects'],
-            ['route'=>'admin.class-sections','icon'=>'groups',         'label'=>'Class Sections'],
-            ['route'=>'admin.courses',    'icon'=>'co_present',        'label'=>'Courses'],
-            ['route'=>'admin.fee-types',  'icon'=>'receipt',           'label'=>'Fee Types'],
-            ['route'=>'admin.fees',       'icon'=>'account_balance_wallet','label'=>'Fee Management'],
+            ['can'=>'users.manage', 'route'=>'admin.users',      'icon'=>'group',             'label'=>'Users'],
+            ['can'=>'admissions.manage', 'route'=>'admin.admissions', 'icon'=>'how_to_reg',        'label'=>'Admissions'],
+            ['can'=>'academics.manage', 'route'=>'admin.academic-years','icon'=>'calendar_today', 'label'=>'Academic Years'],
+            ['can'=>'academics.manage', 'route'=>'admin.grade-levels','icon'=>'stairs',           'label'=>'Grade Levels'],
+            ['can'=>'academics.manage', 'route'=>'admin.departments','icon'=>'domain',            'label'=>'Departments'],
+            ['can'=>'academics.manage', 'route'=>'admin.subjects',   'icon'=>'menu_book',         'label'=>'Subjects'],
+            ['can'=>'academics.manage', 'route'=>'admin.class-sections','icon'=>'groups',         'label'=>'Class Sections'],
+            ['can'=>'academics.manage', 'route'=>'admin.courses',    'icon'=>'co_present',        'label'=>'Courses'],
+            ['can'=>'fees.manage', 'route'=>'admin.fee-types',  'icon'=>'receipt',           'label'=>'Fee Types'],
+            ['can'=>'fees.view', 'route'=>'admin.fees',       'icon'=>'account_balance_wallet','label'=>'Fee Management'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
             ['route'=>'communications.calendar',     'icon'=>'event',  'label'=>'Calendar'],
             ['route'=>'communications.inbox',        'icon'=>'mail',   'label'=>'Messages'],
-            ['route'=>'admin.institution','icon'=>'settings',          'label'=>'Settings'],
+            ['can'=>'settings.manage', 'route'=>'admin.campuses', 'icon'=>'location_city', 'label'=>'Campuses'],
+            ['role'=>'admin', 'route'=>'admin.roles', 'icon'=>'admin_panel_settings', 'label'=>'Roles'],
+            ['can'=>'settings.manage', 'route'=>'admin.institution','icon'=>'settings',          'label'=>'Settings'],
         ],
         'teacher' => [
             ['route'=>'dashboard',           'icon'=>'dashboard',      'label'=>'Dashboard'],
@@ -56,6 +58,8 @@
 @endphp
 
 @foreach($navItems as $item)
+@continue(isset($item['can']) && auth()->user()->cannot($item['can']))
+@continue(isset($item['role']) && !auth()->user()->hasRole($item['role']))
 @php $isActive = request()->routeIs($item['route'].'*'); @endphp
 <a href="{{ route($item['route']) }}"
    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors

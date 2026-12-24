@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Student extends Model
 {
-    use HasFactory;
+    use BelongsToCampus, HasFactory;
 
     protected $fillable = [
-        'user_id','institution_id','grade_level_id','student_id',
+        'user_id','institution_id','campus_id','grade_level_id','student_id',
         'admission_date','status','blood_group','medical_notes',
     ];
     protected $casts = ['admission_date' => 'date'];

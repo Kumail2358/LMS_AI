@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Admission extends Model
 {
-    use HasFactory;
+    use BelongsToCampus, HasFactory;
 
     protected $fillable = [
-        'institution_id','application_number','full_name','email','phone',
+        'institution_id','campus_id','application_number','full_name','email','phone',
         'date_of_birth','gender','nationality','address',
         'grade_level_id','academic_year_id','previous_school','previous_gpa',
         'guardian_name','guardian_phone','guardian_email','guardian_relation',

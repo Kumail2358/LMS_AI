@@ -78,14 +78,14 @@ class AcademicSetupController extends Controller
         $institutionId = Auth::user()->institution_id;
 
         return view('admin.courses', [
-            'courses' => Course::whereHas('classSection', fn ($q) => $q->where('institution_id', $institutionId))
+            'courses' => Course::whereHas('classSection', fn ($q) => $q->forStaff(Auth::user()))
                 ->with(['subject', 'classSection', 'teacher.user', 'semester'])
                 ->withCount('students')
                 ->latest()
                 ->get(),
             'subjects'      => Subject::where('institution_id', $institutionId)->orderBy('name')->get(),
-            'classSections' => ClassSection::where('institution_id', $institutionId)->with('academicYear')->orderBy('name')->get(),
-            'teachers'      => Teacher::where('institution_id', $institutionId)->with('user')->get()->sortBy('user.name'),
+            'classSections' => ClassSection::forStaff(Auth::user())->with('academicYear')->orderBy('name')->get(),
+            'teachers'      => Teacher::where('institution_id', $institutionId)->workingAt(Auth::user()->campus_id)->with('user')->get()->sortBy('user.name'),
             'semesters'     => Semester::whereHas('academicYear', fn ($q) => $q->where('institution_id', $institutionId))
                 ->with('academicYear')
                 ->orderByDesc('start_date')
@@ -97,13 +97,14 @@ class AcademicSetupController extends Controller
     {
         $data = $request->validate([
             'subject_id'       => ['required', $this->existsInInstitution('subjects')],
-            'class_section_id' => ['required', $this->existsInInstitution('class_sections')],
+            'class_section_id' => ['required', $this->existsInScope('class_sections')],
             'teacher_id'       => ['required', $this->existsInInstitution('teachers')],
             'semester_id'      => 'required|integer',
             'room'             => 'nullable|string|max:50',
         ]);
 
         $section = ClassSection::findOrFail($data['class_section_id']);
+        $this->ensureTeacherWorksAt($data['teacher_id'], $section->campus_id, 'teacher_id');
 
         if (!Semester::where('academic_year_id', $section->academic_year_id)->whereKey($data['semester_id'])->exists()) {
             throw ValidationException::withMessages(['semester_id' => 'Choose a semester from the same academic year as the class section.']);
@@ -128,14 +129,14 @@ class AcademicSetupController extends Controller
 
     public function sectionStudents(ClassSection $classSection)
     {
-        $this->ensureSameInstitution($classSection->institution_id);
+        $this->ensureInScope($classSection);
 
         $enrolledIds = $this->sectionStudentIds($classSection);
 
         return view('admin.section-students', [
             'classSection' => $classSection->load(['gradeLevel', 'academicYear'])->loadCount('courses'),
             'enrolled'     => Student::whereIn('id', $enrolledIds)->with('user')->get()->sortBy('user.name'),
-            'available'    => Student::where('institution_id', $classSection->institution_id)
+            'available'    => Student::where('campus_id', $classSection->campus_id)
                 ->where('status', 'active')
                 ->where('grade_level_id', $classSection->grade_level_id)
                 ->whereNotIn('id', $this->studentIdsInYear($classSection))
@@ -147,11 +148,11 @@ class AcademicSetupController extends Controller
 
     public function enrollStudents(Request $request, ClassSection $classSection)
     {
-        $this->ensureSameInstitution($classSection->institution_id);
+        $this->ensureInScope($classSection);
 
         $data = $request->validate([
             'student_ids'   => 'required|array',
-            'student_ids.*' => ['distinct', $this->existsInInstitution('students')],
+            'student_ids.*' => ['distinct', $this->existsInInstitution('students')->where('campus_id', $classSection->campus_id)],
         ], [
             'student_ids.required' => 'Choose at least one student.',
         ]);
@@ -180,7 +181,7 @@ class AcademicSetupController extends Controller
 
     public function removeStudent(ClassSection $classSection, Student $student)
     {
-        $this->ensureSameInstitution($classSection->institution_id);
+        $this->ensureInScope($classSection);
 
         $this->ensureSameInstitution($student->institution_id);
 

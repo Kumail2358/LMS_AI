@@ -19,8 +19,11 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
+        if ($user->isOfficeStaff()) {
+            return $this->officeDashboard($user);
+        }
+
         return match ($user->role?->slug) {
-            'admin'   => $this->adminDashboard($user),
             'teacher' => $this->teacherDashboard($user),
             'student' => $this->studentDashboard($user),
             'parent'  => $this->parentDashboard($user),
@@ -28,25 +31,26 @@ class DashboardController extends Controller
         };
     }
 
-    // ── Admin Dashboard ────────────────────────────────────────────────────────
+    // ── Office Dashboard ───────────────────────────────────────────────────────
 
-    private function adminDashboard($user)
+    private function officeDashboard($user)
     {
         $institution = $user->institution;
 
         $stats = [
-            'total_students'  => Student::where('institution_id', $institution->id)->count(),
-            'total_teachers'  => Teacher::where('institution_id', $institution->id)->count(),
-            'total_courses'   => Course::whereHas('classSection', fn($q) => $q->where('institution_id', $institution->id))->count(),
-            'pending_invoices'=> Invoice::where('institution_id', $institution->id)->unpaid()->count(),
-            'overdue_invoices'=> Invoice::where('institution_id', $institution->id)->overdue()->count(),
+            'total_students'  => Student::forStaff($user)->count(),
+            'total_teachers'  => Teacher::where('institution_id', $institution->id)->workingAt($user->campus_id)->count(),
+            'total_courses'   => Course::whereHas('classSection', fn($q) => $q->forStaff($user))->count(),
+            'pending_invoices'=> Invoice::forStaff($user)->unpaid()->count(),
+            'overdue_invoices'=> Invoice::forStaff($user)->overdue()->count(),
             'revenue_this_month' => Payment::where('status', 'success')
-                ->whereHas('invoice', fn($q) => $q->where('institution_id', $institution->id))
+                ->whereHas('invoice', fn($q) => $q->forStaff($user))
                 ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])
                 ->sum('amount'),
         ];
 
         $recentAnnouncements = Announcement::where('institution_id', $institution->id)
+            ->forAudience($user->role->slug)
             ->latest()
             ->take(5)
             ->get();
