@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AcademicYear;
+use App\Models\Campus;
+use App\Models\ClassFee;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\Student;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/** Bills every active student of a campus for one month. */
+class ChallanRun
+{
+    /**
+     * Safe to repeat: students who already have a challan for the month are skipped.
+     *
+     * @param int[] $feeTypeIds
+     * @param int[] $gradeLevelIds
+     * @return array{created: int, skipped: int, unpriced: int}
+     */
+    public function create(Campus $campus, Carbon $month, Carbon $dueDate, array $feeTypeIds, array $gradeLevelIds): array
+    {
+        $month  = $month->copy()->startOfMonth();
+        $prices = ClassFee::where('campus_id', $campus->id)->whereIn('fee_type_id', $feeTypeIds)->where('amount', '>', 0)
+            ->with('feeType')->orderBy('fee_type_id')->get()->groupBy('grade_level_id');
+        $year   = AcademicYear::where('institution_id', $campus->institution_id)
+            ->whereDate('start_date', '<=', $month->copy()->endOfMonth())->whereDate('end_date', '>=', $month)->orderByDesc('start_date')->first();
+        $result = ['created' => 0, 'skipped' => 0, 'unpriced' => 0];
+
+        DB::transaction(function () use ($campus, $month, $dueDate, $gradeLevelIds, $prices, $year, &$result) {
+            $billed = Invoice::whereDate('billing_month', $month)->where('institution_id', $campus->institution_id)->pluck('student_id')->flip();
+
+            Student::where('campus_id', $campus->id)->where('status', 'active')->whereIn('grade_level_id', $gradeLevelIds)
+                ->with('optionalFees')
+                ->chunkById(200, function ($students) use ($campus, $month, $dueDate, $prices, $year, $billed, &$result) {
+                    $items = [];
+
+                    foreach ($students as $student) {
+                        $fees = $prices->get($student->grade_level_id, collect())
+                            ->filter(fn (ClassFee $fee) => $fee->feeType->is_mandatory || $student->optionalFees->contains($fee->fee_type_id));
+
+                        if ($billed->has($student->id)) {
+                            $result['skipped']++;
+                            continue;
+                        }
+                        if ($fees->isEmpty()) {
+                            $result['unpriced']++;
+                            continue;
+                        }
+
+                        $amount   = round($fees->sum('amount'), 2);
+                        $discount = round($amount * $student->fee_discount_percent / 100, 2);
+
+                        $invoice = Invoice::create([
+                            'institution_id'   => $campus->institution_id,
+                            'campus_id'        => $campus->id,
+                            'student_id'       => $student->id,
+                            'academic_year_id' => $year?->id,
+                            'billing_month'    => $month,
+                            'amount'           => $amount,
+                            'discount'         => $discount,
+                            'net_amount'       => $amount - $discount,
+                            'due_date'         => $dueDate,
+                            // A full scholarship leaves nothing to collect.
+                            'status'           => $amount > $discount ? 'pending' : 'paid',
+                        ]);
+
+                        foreach ($fees as $fee) {
+                            $items[] = ['invoice_id' => $invoice->id, 'fee_type_id' => $fee->fee_type_id, 'name' => $fee->feeType->name, 'amount' => $fee->amount];
+                        }
+                        $result['created']++;
+                    }
+
+                    InvoiceItem::insert($items);
+                });
+        });
+
+        return $result;
+    }
+}

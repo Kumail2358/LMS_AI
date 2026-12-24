@@ -73,7 +73,8 @@ abstract class SchoolTestCase extends TestCase
         foreach ($xpath->query('.//input[@name] | .//select[@name] | .//textarea[@name] | .//button[@name]', $form) as $field) {
             $name    = $field->getAttribute('name');
             $type    = $field->getAttribute('type');
-            $names[] = $name = str_ends_with($name, '[]') ? substr($name, 0, -2) : $name;
+            $isList  = str_ends_with($name, '[]');
+            $names[] = $name = $isList ? substr($name, 0, -2) : $name;
 
             if ($field->nodeName === 'select') {
                 $option = $xpath->query('.//option[@selected]', $field)->item(0) ?? $xpath->query('.//option', $field)->item(0);
@@ -81,7 +82,9 @@ abstract class SchoolTestCase extends TestCase
             } elseif ($field->nodeName === 'textarea') {
                 $defaults[$name] = $field->textContent;
             } elseif (in_array($type, ['checkbox', 'radio'], true)) {
-                if ($field->hasAttribute('checked')) {
+                if ($field->hasAttribute('checked') && $isList) {
+                    $defaults[$name][] = $field->getAttribute('value');
+                } elseif ($field->hasAttribute('checked')) {
                     $defaults[$name] = $field->getAttribute('value');
                 }
             } elseif (!in_array($type, ['file', 'submit'], true) && $field->nodeName !== 'button') {

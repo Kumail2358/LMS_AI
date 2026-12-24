@@ -15,6 +15,8 @@
             ['can'=>'academics.manage', 'route'=>'admin.subjects',   'icon'=>'menu_book',         'label'=>'Subjects'],
             ['can'=>'academics.manage', 'route'=>'admin.class-sections','icon'=>'groups',         'label'=>'Class Sections'],
             ['can'=>'academics.manage', 'route'=>'admin.courses',    'icon'=>'co_present',        'label'=>'Courses'],
+            ['can'=>'attendance.manage', 'route'=>'attendance', 'icon'=>'fact_check', 'label'=>'Attendance'],
+            ['can'=>'exams.manage', 'route'=>'admin.exams', 'icon'=>'history_edu', 'label'=>'Exams'],
             ['can'=>'fees.manage', 'route'=>'admin.fee-types',  'icon'=>'receipt',           'label'=>'Fee Types'],
             ['can'=>'fees.view', 'route'=>'admin.fees',       'icon'=>'account_balance_wallet','label'=>'Fee Management'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
@@ -27,6 +29,8 @@
         'teacher' => [
             ['route'=>'dashboard',           'icon'=>'dashboard',      'label'=>'Dashboard'],
             ['route'=>'teacher.courses',     'icon'=>'menu_book',      'label'=>'My Courses'],
+            ['route'=>'attendance',          'icon'=>'fact_check',     'label'=>'Class Attendance'],
+            ['route'=>'exams',               'icon'=>'history_edu',    'label'=>'Exams'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
             ['route'=>'communications.calendar',     'icon'=>'event',  'label'=>'Calendar'],
             ['route'=>'communications.inbox',        'icon'=>'mail',   'label'=>'Messages'],
@@ -38,6 +42,7 @@
             ['feature'=>'homework', 'route'=>'student.assignments', 'icon'=>'assignment',     'label'=>'Assignments'],
             ['route'=>'student.attendance',  'icon'=>'fact_check',     'label'=>'Attendance'],
             ['route'=>'student.grades',      'icon'=>'grade',          'label'=>'Grades'],
+            ['route'=>'exams',               'icon'=>'history_edu',    'label'=>'Exams'],
             ['route'=>'fees.index',          'icon'=>'account_balance_wallet','label'=>'Fees'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
             ['route'=>'communications.calendar','icon'=>'event',       'label'=>'Calendar'],
@@ -47,6 +52,7 @@
         'parent' => [
             ['route'=>'dashboard',           'icon'=>'dashboard',      'label'=>'Dashboard'],
             ['route'=>'fees.index',          'icon'=>'account_balance_wallet','label'=>'Fee Management'],
+            ['route'=>'exams',               'icon'=>'history_edu',    'label'=>'Exams'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
             ['route'=>'communications.calendar','icon'=>'event',       'label'=>'Calendar'],
             ['route'=>'communications.inbox','icon'=>'mail',           'label'=>'Messages'],

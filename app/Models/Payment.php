@@ -17,6 +17,11 @@ class Payment extends Model
         'mobile_wallet' => 'Mobile wallet',
     ];
 
+    public function getReceiptNumberAttribute(): string
+    {
+        return 'RCT-' . str_pad($this->id, 6, '0', STR_PAD_LEFT);
+    }
+
     public function getMethodLabelAttribute(): string
     {
         return self::OFFICE_METHODS[$this->gateway] ?? ucfirst($this->gateway ?? 'Payment');

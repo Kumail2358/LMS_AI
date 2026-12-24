@@ -3,13 +3,18 @@
 use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\ChallanController;
+use App\Http\Controllers\Admin\DefaulterController;
+use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\StudentProfileController;
 use App\Http\Controllers\AdmissionController;
+use App\Http\Controllers\ClassRegisterController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
@@ -78,6 +83,25 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/events',                          [CommunicationController::class, 'storeEvent'])->name('events.store');
     });
 
+    // ── Daily class register: class teachers and office staff, checked in the controller ──
+
+    Route::prefix('class-attendance')->group(function () {
+        Route::get('/',                 [ClassRegisterController::class, 'index'])->name('attendance');
+        Route::get('/{section}',        [ClassRegisterController::class, 'show'])->name('attendance.register');
+        Route::post('/{section}',       [ClassRegisterController::class, 'save'])->name('attendance.save');
+        Route::get('/{section}/month',  [ClassRegisterController::class, 'month'])->name('attendance.month');
+    });
+
+    // ── Exams: marks, date sheets and report cards ─────────────────────────────
+
+    Route::prefix('exams')->group(function () {
+        Route::get('/',                                             [ExamController::class, 'index'])->name('exams');
+        Route::get('/{exam}/papers/{paper}/sections/{section}',     [ExamController::class, 'marks'])->name('exams.marks')->withoutScopedBindings();
+        Route::post('/{exam}/papers/{paper}/sections/{section}',    [ExamController::class, 'saveMarks'])->name('exams.marks.save')->withoutScopedBindings();
+        Route::get('/{exam}/sections/{section}/cards',              [ExamController::class, 'sectionCards'])->name('exams.cards');
+        Route::get('/{exam}/students/{student}/card',               [ExamController::class, 'studentCard'])->name('exams.card');
+    });
+
     // ── Student Module ────────────────────────────────────────────────────────
 
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
@@ -117,6 +141,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/',                     [FeeController::class, 'index'])->name('index');
         Route::get('/{student}',            [FeeController::class, 'index'])->name('student');
         Route::get('/invoice/{invoice}',    [FeeController::class, 'showInvoice'])->name('invoice');
+        Route::get('/invoice/{invoice}/print', [FeeController::class, 'printInvoice'])->name('invoice.print');
+        Route::get('/receipt/{payment}',    [FeeController::class, 'receipt'])->name('receipt');
         Route::post('/payment-methods',     [FeeController::class, 'addPaymentMethod'])->name('payment-method.store');
         Route::delete('/payment-methods/{method}', [FeeController::class, 'deletePaymentMethod'])->name('payment-method.delete');
     });
@@ -197,8 +223,21 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/class-sections/{classSection}/students/{student}', [AcademicSetupController::class, 'removeStudent'])->name('class-sections.remove');
         });
 
+        Route::middleware('can:exams.manage')->group(function () {
+            Route::get('/exams',                 [AdminExamController::class, 'index'])->name('exams');
+            Route::post('/exams',                [AdminExamController::class, 'store'])->name('exams.store');
+            Route::put('/exams/grading-scale',   [AdminExamController::class, 'updateScale'])->name('exams.scale');
+            Route::get('/exams/{exam}',          [AdminExamController::class, 'show'])->name('exams.show');
+            Route::put('/exams/{exam}/papers',   [AdminExamController::class, 'updatePapers'])->name('exams.papers');
+            Route::post('/exams/{exam}/publish', [AdminExamController::class, 'publish'])->name('exams.publish');
+            Route::delete('/exams/{exam}',       [AdminExamController::class, 'destroy'])->name('exams.destroy');
+        });
+
         Route::middleware('can:fees.view')->group(function () {
             Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
+            Route::get('/fee-management/defaulters',          [DefaulterController::class, 'index'])->name('fees.defaulters');
+            Route::get('/fee-management/defaulters/download', [DefaulterController::class, 'download'])->name('fees.defaulters.download');
+            Route::get('/fee-management/challans/print',      [ChallanController::class, 'print'])->name('fees.challans.print');
         });
 
         Route::middleware('can:fees.manage')->group(function () {
@@ -206,6 +245,17 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
             Route::get('/fee-management/invoice',  [FeeController::class, 'createInvoiceForm'])->name('fees.invoice.create');
             Route::post('/fee-management/invoice', [FeeController::class, 'createInvoice'])->name('fees.invoice.store');
+            Route::delete('/fee-management/invoice/{invoice}',         [FeeController::class, 'destroyInvoice'])->name('fees.invoice.destroy');
+            Route::delete('/fee-management/invoice/{invoice}/late-fine', [FeeController::class, 'waiveLateFine'])->name('fees.late-fine.waive');
+            Route::get('/fee-management/classes',      [ChallanController::class, 'classFees'])->name('fees.classes');
+            Route::put('/fee-management/classes',      [ChallanController::class, 'updateClassFees'])->name('fees.classes.update');
+            Route::get('/fee-management/challans',     [ChallanController::class, 'index'])->name('fees.challans');
+            Route::post('/fee-management/challans',    [ChallanController::class, 'store'])->name('fees.challans.store');
+            Route::delete('/fee-management/challans',  [ChallanController::class, 'destroy'])->name('fees.challans.destroy');
+            Route::get('/fee-management/settings',     [ChallanController::class, 'settings'])->name('fees.settings');
+            Route::put('/fee-management/settings',     [ChallanController::class, 'updateSettings'])->name('fees.settings.update');
+            Route::post('/fee-management/late-fines',  [ChallanController::class, 'applyLateFines'])->name('fees.late-fines.apply');
+            Route::put('/fee-management/students/{student}', [ChallanController::class, 'updateArrangement'])->name('fees.arrangement');
             Route::post('/fee-management/invoice/{invoice}/payments', [FeeController::class, 'recordPayment'])->name('fees.payment.store');
         });
 
