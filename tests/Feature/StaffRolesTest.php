@@ -60,6 +60,8 @@ class StaffRolesTest extends SchoolTestCase
             ['attendance.manage', ['/class-attendance', '/class-attendance/1', '/class-attendance/1/month']],
             ['staff.manage', ['/admin/staff-attendance', '/admin/staff-attendance/month', '/admin/staff-leave']],
             ['payroll.manage', ['/admin/payroll', '/admin/payroll/salaries', '/admin/payroll/download']],
+            ['expenses.manage', ['/admin/expenses', '/admin/expenses/download']],
+            ['finance.view', ['/admin/finance']],
             ['exams.manage', ['/admin/exams']],
             ['messages.manage', ['/admin/messages']],
             ['fees.view', ['/admin/fee-management', '/admin/fee-management/defaulters', '/fees/{student}']],

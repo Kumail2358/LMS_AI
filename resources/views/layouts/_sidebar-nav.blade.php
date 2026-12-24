@@ -23,6 +23,8 @@
             ['can'=>'fees.manage', 'route'=>'admin.fee-types',  'icon'=>'receipt',           'label'=>'Fee Types'],
             ['can'=>'fees.view', 'route'=>'admin.fees',       'icon'=>'account_balance_wallet','label'=>'Fee Management'],
             ['can'=>'payroll.manage', 'route'=>'admin.payroll', 'icon'=>'payments', 'label'=>'Payroll'],
+            ['can'=>'expenses.manage', 'route'=>'admin.expenses', 'icon'=>'receipt_long', 'label'=>'Expenses'],
+            ['can'=>'finance.view', 'route'=>'admin.finance', 'icon'=>'monitoring', 'label'=>'Income and Expenses'],
             ['can'=>'messages.manage', 'route'=>'admin.messages', 'icon'=>'sms', 'label'=>'Parent Messages'],
             ['route'=>'communications.announcements','icon'=>'campaign','label'=>'Announcements'],
             ['route'=>'communications.calendar',     'icon'=>'event',  'label'=>'Calendar'],

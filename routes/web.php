@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
+use App\Http\Controllers\Admin\ExpenseController;
+use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PromotionController;
@@ -281,6 +283,20 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/payroll/{payslip}',         [PayrollController::class, 'show'])->name('payroll.show');
             Route::put('/payroll/{payslip}',         [PayrollController::class, 'update'])->name('payroll.update');
             Route::post('/payroll/{payslip}/reopen', [PayrollController::class, 'reopen'])->name('payroll.reopen');
+        });
+
+        Route::get('/finance', FinanceReportController::class)->middleware('can:finance.view')->name('finance');
+
+        Route::middleware('can:expenses.manage')->group(function () {
+            Route::get('/expenses',                          [ExpenseController::class, 'index'])->name('expenses');
+            Route::post('/expenses',                         [ExpenseController::class, 'store'])->name('expenses.store');
+            Route::get('/expenses/download',                 [ExpenseController::class, 'download'])->name('expenses.download');
+            Route::post('/expenses/categories',              [ExpenseController::class, 'storeCategory'])->name('expenses.categories.store');
+            Route::put('/expenses/categories/{category}',    [ExpenseController::class, 'updateCategory'])->name('expenses.categories.update');
+            Route::delete('/expenses/categories/{category}', [ExpenseController::class, 'destroyCategory'])->name('expenses.categories.destroy');
+            Route::get('/expenses/{expense}',                [ExpenseController::class, 'show'])->name('expenses.show');
+            Route::get('/expenses/{expense}/bill',           [ExpenseController::class, 'bill'])->name('expenses.bill');
+            Route::post('/expenses/{expense}/cancel',        [ExpenseController::class, 'cancel'])->name('expenses.cancel');
         });
 
         Route::middleware('can:messages.manage')->group(function () {
