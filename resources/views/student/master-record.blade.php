@@ -96,9 +96,11 @@
             @endforelse
         </div>
 
-        {{-- Attendance --}}
+        <x-daily-attendance :student="$student" />
+
+        {{-- Attendance by subject --}}
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-            <h3 class="font-bold text-slate-900 pb-3 border-b border-slate-100 mb-4">Attendance This Semester</h3>
+            <h3 class="font-bold text-slate-900 pb-3 border-b border-slate-100 mb-4">Attendance by Subject This Semester</h3>
             @forelse($attendanceSummary as $row)
             <div class="flex justify-between py-1.5 text-sm">
                 <span class="text-slate-700">{{ $row['course']->subject->name }}</span>

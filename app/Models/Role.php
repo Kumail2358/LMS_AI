@@ -20,6 +20,7 @@ class Role extends Model
         'academics.manage'     => 'Set up years, grades, subjects, sections and courses',
         'students.view'        => 'View student records',
         'students.manage'      => 'Edit student profiles, promote classes and import students',
+        'attendance.manage'    => 'Mark and correct the daily register of every class',
         'records.manage'       => 'Add notes and activities to student records',
         'fees.view'            => 'View invoices and payments',
         'fees.manage'          => 'Create invoices and record payments',

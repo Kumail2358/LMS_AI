@@ -22,6 +22,7 @@ class Student extends Model
     public function enrollments()  { return $this->hasMany(Enrollment::class); }
     public function grades()       { return $this->hasMany(Grade::class); }
     public function submissions()  { return $this->hasMany(Submission::class); }
+    public function dailyAttendance() { return $this->hasMany(DailyAttendance::class); }
     public function attendance()   { return $this->hasMany(Attendance::class); }
     public function invoices()     { return $this->hasMany(Invoice::class); }
     public function guardians()    { return $this->belongsToMany(ParentGuardian::class, 'guardian_student', 'student_id', 'guardian_id')->withPivot('is_primary'); }

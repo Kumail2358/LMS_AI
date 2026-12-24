@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Announcement;
 use App\Models\Assignment;
 use App\Models\Attendance;
+use App\Models\DailyAttendance;
 use App\Models\Course;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -81,9 +82,12 @@ class DashboardController extends Controller
             ->where('status', 'submitted')
             ->count();
 
-        $todayAttendanceTaken = Attendance::whereHas('course', fn($q) => $q->where('teacher_id', $teacher->id))
-            ->whereDate('date', today())
-            ->exists();
+        // A class teacher is asked for the class register, other teachers for their subjects.
+        $ownSections = $teacher->classSections()->whereHas('academicYear', fn($q) => $q->where('is_current', true))->pluck('id');
+
+        $todayAttendanceTaken = $ownSections->isNotEmpty()
+            ? DailyAttendance::whereIn('class_section_id', $ownSections)->whereDate('date', today())->distinct()->count('class_section_id') === $ownSections->count()
+            : Attendance::whereHas('course', fn($q) => $q->where('teacher_id', $teacher->id))->whereDate('date', today())->exists();
 
         $upcomingAssignments = Assignment::where('teacher_id', $teacher->id)
             ->where('due_date', '>=', now())
