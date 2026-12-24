@@ -9,9 +9,9 @@ use App\Models\Course;
 use App\Models\Exam;
 use App\Models\ExamMark;
 use App\Models\GradeLevel;
-use App\Models\Notification;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Services\Messenger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -103,7 +103,7 @@ class ExamController extends Controller
     }
 
     /** Show or hide the date sheet or the results. Families are told when something is shown. */
-    public function publish(Request $request, Exam $exam)
+    public function publish(Request $request, Exam $exam, Messenger $messenger)
     {
         $this->ensureSameInstitution($exam->institution_id);
         $data   = $request->validate(['what' => 'required|in:date_sheet,results', 'show' => 'required|boolean']);
@@ -115,7 +115,7 @@ class ExamController extends Controller
             ->update([$column => $data['show'] ? now() : null]);
 
         if ($changed && $data['show']) {
-            $this->tellFamilies($exam, $label);
+            $this->tellFamilies($messenger, $exam, $label);
         }
 
         return back()->with('success', $label . ($data['show'] ? ' published. Students and parents can see it now.' : ' hidden from students and parents.'));
@@ -172,16 +172,17 @@ class ExamController extends Controller
         }
     }
 
-    private function tellFamilies(Exam $exam, string $label): void
+    private function tellFamilies(Messenger $messenger, Exam $exam, string $label): void
     {
         Student::whereHas('enrollments', fn ($q) => $q->where('status', 'active')->whereIn('class_section_id', $exam->sections()->select('id')))
-            ->with('guardians:id,user_id')
-            ->chunkById(200, function ($students) use ($exam, $label) {
-                $users = $students->pluck('user_id')->merge($students->flatMap(fn ($student) => $student->guardians->pluck('user_id')))->filter()->unique();
-                Notification::insert($users->map(fn ($id) => [
-                    'user_id' => $id, 'type' => 'exam', 'title' => "{$exam->name}: {$label}", 'body' => "{$label} for {$exam->name} can be seen under Exams.",
-                    'created_at' => now(), 'updated_at' => now(),
-                ])->values()->all());
+            ->with(['user', 'guardians.user'])
+            ->chunkById(200, function ($students) use ($exam, $label, $messenger) {
+                $messenger->send(Auth::user()->institution, 'exam', $students->map(fn (Student $student) => [
+                    'student' => $student,
+                    'users'   => $student->guardians->pluck('user')->push($student->user),
+                    'title'   => "{$exam->name}: {$label}",
+                    'body'    => "{$label} for {$exam->name} can now be seen in the app under Exams, for {$student->user->name}.",
+                ]));
             });
     }
 }
