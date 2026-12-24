@@ -5,9 +5,13 @@ namespace App\Providers;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('feature', fn (User $user, string $feature) => $user->institution?->hasFeature($feature)
             ? Response::allow()
             : Response::deny("Your school's plan does not include this feature."));
+
+        // A whole class often signs in from one school connection, so the tight limit is per account.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(10)->by('account:' . Str::lower($request->string('email')) . '|' . $request->ip()),
+            Limit::perMinute(200)->by('address:' . $request->ip()),
+        ]);
 
         // @money($amount) prints an amount in the signed-in user's school currency.
         Blade::directive('money', fn (string $amount) => "<?php echo e(auth()->user()->institution->formatMoney($amount)); ?>");
