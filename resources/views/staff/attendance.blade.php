@@ -1,0 +1,82 @@
+@extends('layouts.app')
+@section('title', 'Staff Attendance')
+
+@section('content')
+@php $colors = ['present' => 'emerald', 'late' => 'amber', 'half_day' => 'violet', 'absent' => 'red', 'leave' => 'blue']; @endphp
+<div class="space-y-6">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+            <h2 class="text-xl font-black text-slate-900">Staff Attendance</h2>
+            <p class="text-sm text-slate-500">{{ $date->format('l, d M Y') }}{{ $isOpen ? '' : ': the school is closed on this day' }}</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+            <form method="GET" class="flex gap-2">
+                <input type="date" name="date" aria-label="Date" value="{{ $date->toDateString() }}" max="{{ today()->toDateString() }}" class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
+                <button type="submit" class="px-5 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5">Open</button>
+            </form>
+            <a href="{{ route('admin.staff-attendance.month', ['month' => $date->format('Y-m')]) }}" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90">Month</a>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ route('admin.staff-attendance.save') }}" class="space-y-5">
+        @csrf
+        <input type="hidden" name="date" value="{{ $date->toDateString() }}">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+            @forelse($staff as $person)
+            @php
+                $day     = $days[$person->id];
+                $record  = $day['record'] ?? null;
+                $leave   = $day['leave'] ?? null;
+                $options = \App\Models\StaffAttendance::STATUSES + ($leave && !$leave->is_half_day ? ['leave' => 'On leave'] : []);
+                $current = old("staff.{$person->id}.status", $day['status'] ?? ($leave ? 'half_day' : 'present'));
+            @endphp
+            <div class="px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div class="flex-1 min-w-40">
+                    <p class="text-sm font-bold text-slate-900">{{ $person->name }}</p>
+                    <p class="text-xs text-slate-500">{{ $person->role->name }}{{ $person->campus ? ', ' . $person->campus->name : '' }}</p>
+                    @if($leave)<p class="text-xs font-bold text-blue-700">{{ $leave->type->name }}: {{ $leave->period }}</p>@endif
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1">
+                    @foreach($options as $status => $label)
+                    <label class="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-{{ $colors[$status] }}-700">
+                        <input type="radio" name="staff[{{ $person->id }}][status]" value="{{ $status }}" @checked($current === $status) class="text-{{ $colors[$status] }}-600 focus:ring-{{ $colors[$status] }}-500">
+                        {{ $label }}
+                    </label>
+                    @endforeach
+                </div>
+                <div class="w-full flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                    <label>In <input type="time" name="staff[{{ $person->id }}][arrived_at]" value="{{ old("staff.{$person->id}.arrived_at", $record?->arrived_at) }}" aria-label="Arrival time of {{ $person->name }}" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></label>
+                    <label>Out <input type="time" name="staff[{{ $person->id }}][left_at]" value="{{ old("staff.{$person->id}.left_at", $record?->left_at) }}" aria-label="Leaving time of {{ $person->name }}" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></label>
+                    <input type="text" name="staff[{{ $person->id }}][remarks]" maxlength="255" placeholder="Note" aria-label="Note for {{ $person->name }}" value="{{ old("staff.{$person->id}.remarks", $record?->remarks) }}"
+                           class="flex-1 min-w-40 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none">
+                </div>
+            </div>
+            @empty
+            <p class="text-center py-10 text-sm text-slate-400">No staff accounts yet. Add them on the Users page.</p>
+            @endforelse
+        </div>
+        @if($staff->isNotEmpty())
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+            <p class="text-xs text-slate-500">Everyone starts as present unless they are on approved leave.
+                @if($school->staff_starts_at) If you enter an arrival time, OmniEdu decides between present and late.@endif</p>
+            <button type="submit" class="px-8 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Attendance</button>
+        </div>
+        @endif
+    </form>
+
+    @if(!auth()->user()->campus_id)
+    <form method="POST" action="{{ route('admin.staff-attendance.hours') }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4 max-w-xl">
+        @csrf @method('PUT')
+        <div>
+            <h3 class="font-bold text-slate-900">Late Rule</h3>
+            <p class="text-xs text-slate-500">Anyone who arrives after the start time plus the extra minutes is late.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <x-field name="staff_starts_at" label="Staff start at" type="time" :value="$school->staff_starts_at" />
+            <x-field name="staff_grace_minutes" label="Extra minutes" type="number" min="0" max="240" :value="$school->staff_grace_minutes" required />
+        </div>
+        <button type="submit" class="px-5 py-2.5 border border-primary text-primary rounded-xl font-bold text-sm hover:bg-primary/5">Save Rule</button>
+    </form>
+    @endif
+</div>
+@endsection

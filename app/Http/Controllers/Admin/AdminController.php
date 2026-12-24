@@ -94,7 +94,7 @@ class AdminController extends Controller
 
         $data = $request->validate([
             'name'          => 'required|string|max:255',
-            'email'         => 'required|email|unique:users,email',
+            'email'         => [$this->needsEmail(Role::find($request->integer('role_id'))) ? 'required' : 'nullable', 'email', 'unique:users,email'],
             'role_id'       => ['required', Rule::in($this->assignableRoles()->modelKeys())],
             'campus_id'     => $this->campusRule(),
             'phone'         => 'nullable|string|max:20',
@@ -121,7 +121,7 @@ class AdminController extends Controller
 
             $user = User::create([
                 'name'           => $data['name'],
-                'email'          => $data['email'],
+                'email'          => $data['email'] ?? null,
                 'phone'          => $data['phone'] ?? null,
                 'gender'         => $data['gender'] ?? null,
                 'date_of_birth'  => $data['date_of_birth'] ?? null,
@@ -171,6 +171,10 @@ class AdminController extends Controller
             return redirect()->route('admin.users')->with('success', "{$user->name} can now sign in with the password you set.");
         }
 
+        if (!$user->email) {
+            return redirect()->route('admin.users')->with('success', "{$user->name} was added. They cannot sign in without an email address.");
+        }
+
         return redirect()->route('admin.users')->with($this->invitationResult($user));
     }
 
@@ -190,8 +194,7 @@ class AdminController extends Controller
 
         $data = $request->validate([
             'name'      => 'required|string|max:255',
-            // Staff sign in with their email. Children and parents may not have one.
-            'email'     => [$user->isStaff() ? 'required' : 'nullable', 'email', Rule::unique('users')->ignore($user)],
+            'email'     => [$user->isStaff() && $this->needsEmail(Role::find($request->integer('role_id')) ?? $user->role) ? 'required' : 'nullable', 'email', Rule::unique('users')->ignore($user)],
             'phone'     => 'nullable|string|max:20',
             'role_id'   => $user->isOfficeStaff() ? ['required', Rule::in($this->officeRolesFor($user)->modelKeys())] : 'prohibited',
             'campus_id' => $user->isParent() ? 'prohibited' : $this->campusRule(),
@@ -275,6 +278,12 @@ class AdminController extends Controller
     private function campusFor(Role $role, ?int $chosen): ?int
     {
         return $role->slug === 'admin' ? null : (Auth::user()->campus_id ?? $chosen);
+    }
+
+    /** New accounts need an email to sign in with, except support staff, whose role can do nothing in the app. */
+    private function needsEmail(?Role $role): bool
+    {
+        return !$role?->isOffice() || $role->grantedPermissions() !== [];
     }
 
     private function invitationResult(User $user): array

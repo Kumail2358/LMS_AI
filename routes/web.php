@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\StaffAttendanceController;
+use App\Http\Controllers\Admin\StaffLeaveController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\StudentProfileController;
 use App\Http\Controllers\AdmissionController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FeeController;
+use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
 use App\Http\Controllers\TeacherController;
@@ -106,6 +109,12 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::get('/timetable', TimetableController::class)->name('timetable');
+
+    // ── A member of staff's own attendance and leave, checked in the controller ──
+
+    Route::get('/my-leave',                       [MyLeaveController::class, 'index'])->name('my-leave');
+    Route::post('/my-leave',                      [MyLeaveController::class, 'store'])->name('my-leave.store');
+    Route::post('/my-leave/{leaveRequest}/cancel', [MyLeaveController::class, 'cancel'])->name('my-leave.cancel');
 
     // ── Student Module ────────────────────────────────────────────────────────
 
@@ -237,6 +246,19 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/timetable/days',               [AdminTimetableController::class, 'updateDays'])->name('timetable.days');
             Route::get('/timetable/teachers/{teacher}', [AdminTimetableController::class, 'teacher'])->name('timetable.teacher');
             Route::put('/timetable/{section}',          [AdminTimetableController::class, 'update'])->name('timetable.update');
+        });
+
+        Route::middleware('can:staff.manage')->group(function () {
+            Route::get('/staff-attendance',          [StaffAttendanceController::class, 'index'])->name('staff-attendance');
+            Route::post('/staff-attendance',         [StaffAttendanceController::class, 'save'])->name('staff-attendance.save');
+            Route::get('/staff-attendance/month',    [StaffAttendanceController::class, 'month'])->name('staff-attendance.month');
+            Route::put('/staff-attendance/hours',    [StaffAttendanceController::class, 'updateHours'])->name('staff-attendance.hours');
+            Route::get('/staff-leave',               [StaffLeaveController::class, 'index'])->name('staff-leave');
+            Route::post('/staff-leave',              [StaffLeaveController::class, 'store'])->name('staff-leave.store');
+            Route::post('/staff-leave/types',        [StaffLeaveController::class, 'storeType'])->name('staff-leave.types.store');
+            Route::put('/staff-leave/types/{type}',    [StaffLeaveController::class, 'updateType'])->name('staff-leave.types.update');
+            Route::delete('/staff-leave/types/{type}', [StaffLeaveController::class, 'destroyType'])->name('staff-leave.types.destroy');
+            Route::post('/staff-leave/{leaveRequest}', [StaffLeaveController::class, 'decide'])->name('staff-leave.decide');
         });
 
         Route::middleware('can:messages.manage')->group(function () {

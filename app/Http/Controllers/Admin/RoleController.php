@@ -62,12 +62,10 @@ class RoleController extends Controller
 
         $data = $request->validate([
             'name'          => ['required', 'string', 'max:100', $nameTaken],
-            'permissions'   => 'required|array',
+            'permissions'   => 'nullable|array',
             'permissions.*' => Rule::in(array_keys(Role::PERMISSIONS)),
-        ], [
-            'permissions.required' => 'Choose at least one permission.',
         ]);
 
-        return ['name' => $data['name'], 'permissions' => Role::withRequired($data['permissions'])];
+        return ['name' => $data['name'], 'permissions' => Role::withRequired($data['permissions'] ?? [])];
     }
 }

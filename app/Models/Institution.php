@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Carbon;
 
 class Institution extends Model
 {
@@ -22,16 +23,17 @@ class Institution extends Model
         ['grade' => 'C', 'min' => 60], ['grade' => 'D', 'min' => 50], ['grade' => 'F', 'min' => 0],
     ];
 
-    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none'];
+    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none', 'staff_grace_minutes' => 0];
 
     // The plan is left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
         'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days','alert_channels',
+        'staff_starts_at','staff_grace_minutes',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer'];
 
     public function hasFeature(string $feature): bool
     {
@@ -77,6 +79,24 @@ class Institution extends Model
         return array_intersect_key(Lesson::DAYS, array_flip($this->school_days ?: [1, 2, 3, 4, 5, 6]));
     }
 
+    /** @return string[] dates the school is open, without weekly days off and holidays from the calendar */
+    public function workingDays(Carbon $from, Carbon $to): array
+    {
+        $holidays = Event::where('institution_id', $this->id)->where('is_holiday', true)->whereIn('audience', ['all', 'teachers'])
+            ->whereDate('starts_at', '<=', $to)->whereDate('ends_at', '>=', $from)->get();
+        $weekdays = $this->schoolDays();
+        $days     = [];
+
+        for ($day = $from->copy()->startOfDay(); $day->lte($to); $day->addDay()) {
+            $isHoliday = $holidays->contains(fn (Event $event) => $day->betweenIncluded($event->starts_at->copy()->startOfDay(), $event->ends_at));
+            if (isset($weekdays[$day->dayOfWeekIso]) && !$isHoliday) {
+                $days[] = $day->toDateString();
+            }
+        }
+
+        return $days;
+    }
+
     /** Format an amount in this institution's currency, e.g. "Rs. 1,500.00". */
     public function formatMoney(float|string|null $amount): string
     {
@@ -92,14 +112,19 @@ class Institution extends Model
 
             // Starting points. The school can change or delete them.
             $institution->roles()->create(['name' => 'Principal', 'permissions' => [
-                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'exams.manage', 'messages.manage', 'records.manage', 'fees.view', 'announcements.manage',
+                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'staff.manage', 'exams.manage', 'messages.manage', 'records.manage', 'fees.view', 'announcements.manage',
             ]]);
             $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage']]);
+
+            $institution->leaveTypes()->create(['name' => 'Casual leave', 'days_per_year' => 10]);
+            $institution->leaveTypes()->create(['name' => 'Sick leave', 'days_per_year' => 8]);
+            $institution->leaveTypes()->create(['name' => 'Unpaid leave', 'is_paid' => false]);
         });
     }
 
     public function campuses()     { return $this->hasMany(Campus::class); }
     public function roles()        { return $this->hasMany(Role::class); }
+    public function leaveTypes()   { return $this->hasMany(LeaveType::class); }
     public function users()        { return $this->hasMany(User::class); }
     public function departments()  { return $this->hasMany(Department::class); }
     public function academicYears(){ return $this->hasMany(AcademicYear::class); }

@@ -24,8 +24,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Email *</label>
-                    <input type="email" name="email" value="{{ old('email') }}"
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Email <span id="email-star">*</span></label>
+                    <input type="email" name="email" id="email-field" value="{{ old('email') }}"
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('email') border-red-400 @enderror"
                            required>
                     @error('email')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
@@ -36,7 +36,7 @@
                     <select name="role_id" id="role-select" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('role_id') border-red-400 @enderror">
                         <option value="">Select role...</option>
                         @foreach($roles as $role)
-                        <option value="{{ $role->id }}" data-role="{{ $role->slug }}" {{ old('role_id') == $role->id ? 'selected' : '' }}>{{ $role->name }}</option>
+                        <option value="{{ $role->id }}" data-role="{{ $role->slug }}" @if($role->isOffice() && !$role->grantedPermissions()) data-email-optional @endif {{ old('role_id') == $role->id ? 'selected' : '' }}>{{ $role->name }}</option>
                         @endforeach
                     </select>
                     @error('role_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
@@ -113,6 +113,9 @@
 const roleSelect = document.getElementById('role-select');
 function showRoleFields() {
     const role = roleSelect.selectedOptions[0]?.dataset.role;
+    const emailOptional = 'emailOptional' in (roleSelect.selectedOptions[0]?.dataset ?? {});
+    document.getElementById('email-field').required = !emailOptional;
+    document.getElementById('email-star').classList.toggle('hidden', emailOptional);
     document.querySelectorAll('[data-for]').forEach(group => {
         const active = group.dataset.for === role;
         group.classList.toggle('hidden', !active);

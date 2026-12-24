@@ -11,7 +11,7 @@
     <form method="POST" action="{{ route('admin.users.update', $user) }}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
         @csrf @method('PUT')
         <x-field name="name" label="Full name" :value="$user->name" required />
-        <x-field name="email" label="Email" type="email" :value="$user->email" :required="$user->isStaff()" />
+        <x-field name="email" label="Email" type="email" :value="$user->email" :required="$user->isStaff() && $user->role->grantedPermissions() !== []" />
         <x-field name="phone" label="Phone" type="tel" :value="$user->phone" />
         @if($user->isOfficeStaff())
         <x-field name="role_id" label="Role" :options="$roles->pluck('name', 'id')" :value="$user->role_id" required />
