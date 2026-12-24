@@ -21,6 +21,7 @@ class Role extends Model
         'students.view'        => 'View student records',
         'students.manage'      => 'Edit student profiles, promote classes and import students',
         'attendance.manage'    => 'Mark and correct the daily register of every class',
+        'exams.manage'         => 'Set up exams, grading and date sheets, correct marks and publish results',
         'records.manage'       => 'Add notes and activities to student records',
         'fees.view'            => 'View invoices and payments',
         'fees.manage'          => 'Create invoices and record payments',

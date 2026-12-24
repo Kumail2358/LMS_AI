@@ -17,16 +17,21 @@ class Institution extends Model
         'homework' => 'standard',
     ];
 
+    private const GRADING_SCALE = [
+        ['grade' => 'A+', 'min' => 90], ['grade' => 'A', 'min' => 80], ['grade' => 'B', 'min' => 70],
+        ['grade' => 'C', 'min' => 60], ['grade' => 'D', 'min' => 50], ['grade' => 'F', 'min' => 0],
+    ];
+
     protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none'];
 
     // The plan is left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
-        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note',
+        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date'];
+    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array'];
 
     public function hasFeature(string $feature): bool
     {
@@ -55,6 +60,17 @@ class Institution extends Model
             . ($this->late_fine_type === 'per_day' && $this->late_fine_max ? ', up to ' . $this->formatMoney($this->late_fine_max) : '') . '.';
     }
 
+    /** The school's grades from best to worst, each with the lowest percentage that earns it. */
+    public function gradingScale(): array
+    {
+        return $this->grading_scale ?: self::GRADING_SCALE;
+    }
+
+    public function gradeFor(float $percent): string
+    {
+        return collect($this->gradingScale())->first(fn (array $row) => $percent >= $row['min'])['grade'];
+    }
+
     /** Format an amount in this institution's currency, e.g. "Rs. 1,500.00". */
     public function formatMoney(float|string|null $amount): string
     {
@@ -70,7 +86,7 @@ class Institution extends Model
 
             // Starting points. The school can change or delete them.
             $institution->roles()->create(['name' => 'Principal', 'permissions' => [
-                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'records.manage', 'fees.view', 'announcements.manage',
+                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'attendance.manage', 'exams.manage', 'records.manage', 'fees.view', 'announcements.manage',
             ]]);
             $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage']]);
         });

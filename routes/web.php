@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\DefaulterController;
+use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\StudentImportController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\ClassRegisterController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentRecordController;
@@ -88,6 +90,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{section}',        [ClassRegisterController::class, 'show'])->name('attendance.register');
         Route::post('/{section}',       [ClassRegisterController::class, 'save'])->name('attendance.save');
         Route::get('/{section}/month',  [ClassRegisterController::class, 'month'])->name('attendance.month');
+    });
+
+    // ── Exams: marks, date sheets and report cards ─────────────────────────────
+
+    Route::prefix('exams')->group(function () {
+        Route::get('/',                                             [ExamController::class, 'index'])->name('exams');
+        Route::get('/{exam}/papers/{paper}/sections/{section}',     [ExamController::class, 'marks'])->name('exams.marks')->withoutScopedBindings();
+        Route::post('/{exam}/papers/{paper}/sections/{section}',    [ExamController::class, 'saveMarks'])->name('exams.marks.save')->withoutScopedBindings();
+        Route::get('/{exam}/sections/{section}/cards',              [ExamController::class, 'sectionCards'])->name('exams.cards');
+        Route::get('/{exam}/students/{student}/card',               [ExamController::class, 'studentCard'])->name('exams.card');
     });
 
     // ── Student Module ────────────────────────────────────────────────────────
@@ -209,6 +221,16 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/class-sections/{classSection}/students',              [AcademicSetupController::class, 'sectionStudents'])->name('class-sections.students');
             Route::post('/class-sections/{classSection}/students',             [AcademicSetupController::class, 'enrollStudents'])->name('class-sections.enroll');
             Route::delete('/class-sections/{classSection}/students/{student}', [AcademicSetupController::class, 'removeStudent'])->name('class-sections.remove');
+        });
+
+        Route::middleware('can:exams.manage')->group(function () {
+            Route::get('/exams',                 [AdminExamController::class, 'index'])->name('exams');
+            Route::post('/exams',                [AdminExamController::class, 'store'])->name('exams.store');
+            Route::put('/exams/grading-scale',   [AdminExamController::class, 'updateScale'])->name('exams.scale');
+            Route::get('/exams/{exam}',          [AdminExamController::class, 'show'])->name('exams.show');
+            Route::put('/exams/{exam}/papers',   [AdminExamController::class, 'updatePapers'])->name('exams.papers');
+            Route::post('/exams/{exam}/publish', [AdminExamController::class, 'publish'])->name('exams.publish');
+            Route::delete('/exams/{exam}',       [AdminExamController::class, 'destroy'])->name('exams.destroy');
         });
 
         Route::middleware('can:fees.view')->group(function () {
