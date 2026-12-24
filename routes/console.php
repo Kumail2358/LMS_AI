@@ -1,12 +1,17 @@
 <?php
 
 use App\Models\Institution;
+use App\Models\Invoice;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('fees:late-fines', function () {
+    $this->info(Invoice::applyLateFines() . ' invoice(s) changed.');
+})->purpose('Bring late fines up to date in every school')->dailyAt('00:30');
 
 // Plans are set by whoever runs the platform, never by a school.
 Artisan::command('school:list', function () {

@@ -9,7 +9,9 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -45,15 +47,73 @@ class FeeController extends Controller
         // Lets a parent switch between their children.
         $siblings = $user->isParent() ? $user->guardian->students()->with('user')->get() : collect();
 
-        return view('fees.index', compact('student', 'invoices', 'siblings'));
+        // Only the office sets discounts and optional fees.
+        $optionalFees = $user->can('fees.manage')
+            ? FeeType::where('institution_id', $student->institution_id)->where('is_mandatory', false)->orderBy('name')->get()
+            : collect();
+
+        return view('fees.index', compact('student', 'invoices', 'siblings', 'optionalFees'));
     }
 
     public function showInvoice(Invoice $invoice)
     {
         $this->authorizeInvoiceAccess($invoice);
-        $invoice->load(['feeType', 'student.user', 'student.gradeLevel', 'payments', 'academicYear', 'semester']);
+        $invoice->load(['feeType', 'items', 'institution', 'student.user', 'student.gradeLevel', 'payments', 'academicYear', 'semester']);
 
         return view('fees.invoice', compact('invoice'));
+    }
+
+    /** The printable challan, with a copy each for the bank, the school and the parent. */
+    public function printInvoice(Invoice $invoice)
+    {
+        $this->authorizeInvoiceAccess($invoice);
+
+        return view('fees.challan-print', Invoice::printData(new Collection([$invoice])));
+    }
+
+    public function receipt(Payment $payment)
+    {
+        $this->authorizeInvoiceAccess($payment->invoice);
+        abort_unless($payment->status === 'success', 404);
+        $payment->load(['invoice.institution', 'invoice.campus', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy']);
+
+        return view('fees.receipt', compact('payment'));
+    }
+
+    /** Delete a bill made by mistake. Once money has been received it has to stay. */
+    public function destroyInvoice(Invoice $invoice)
+    {
+        $this->authorizeInvoiceAccess($invoice);
+
+        $deleted = DB::transaction(function () use ($invoice) {
+            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+
+            return $invoice && !$invoice->payments()->exists() && $invoice->delete();
+        });
+
+        return $deleted
+            ? redirect()->route('admin.fees')->with('success', "Invoice {$invoice->invoice_number} deleted.")
+            : back()->withErrors(['invoice' => 'This invoice has a payment, so it cannot be deleted.']);
+    }
+
+    public function waiveLateFine(Invoice $invoice)
+    {
+        $this->authorizeInvoiceAccess($invoice);
+
+        DB::transaction(function () use ($invoice) {
+            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+            $before  = (float) $invoice->amount - (float) $invoice->discount + (float) $invoice->fine;
+            // Late fine that was already paid is not given back.
+            $fine    = max(0, round($invoice->amountPaid() - $before, 2));
+
+            $invoice->fill(['late_fine' => $fine, 'late_fine_waived' => true, 'net_amount' => $before + $fine]);
+            if ($invoice->amountDue() <= 0) {
+                $invoice->status = 'paid';
+            }
+            $invoice->save();
+        });
+
+        return back()->with('success', 'Late fine removed.');
     }
 
     // ── Payment ────────────────────────────────────────────────────────────────
@@ -76,6 +136,8 @@ class FeeController extends Controller
         DB::transaction(function () use ($invoice, $data) {
             // Lock the invoice so two cashiers cannot record the same balance twice.
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+            // The fine is judged by the day the money came in, not the day it is typed in.
+            $invoice->updateLateFine(Carbon::parse($data['paid_at']));
             $due     = $invoice->amountDue();
 
             if (!in_array($invoice->status, Invoice::UNPAID, true) || $data['amount'] > $due) {
@@ -142,12 +204,14 @@ class FeeController extends Controller
             ->when($request->query('campus_id'), fn ($q, $id) => $q->where('campus_id', $id));
 
         $invoices = Invoice::where($inScope)
-            ->with(['student.user', 'feeType', 'payments'])
+            ->withPaid()
+            ->with(['student.user', 'feeType'])
             ->when($request->query('status'), fn ($q, $status) => match ($status) {
                 'overdue' => $q->overdue(),
                 default   => $q->where('status', $status),
             })
-            ->when($request->query('fee_type_id'), fn ($q, $id) => $q->where('fee_type_id', $id))
+            ->when($request->query('fee_type_id'), fn ($q, $id) => $q->where(fn ($q) => $q
+                ->where('fee_type_id', $id)->orWhereHas('items', fn ($q) => $q->where('fee_type_id', $id))))
             ->when($request->query('search'), fn ($q, $search) => $q->where(fn ($q) => $q
                 ->where('invoice_number', 'like', "%{$search}%")
                 ->orWhereHas('student', fn ($q) => $q

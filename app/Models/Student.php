@@ -12,7 +12,7 @@ class Student extends Model
 
     protected $fillable = [
         'user_id','institution_id','campus_id','grade_level_id','student_id',
-        'admission_date','status','b_form_number','blood_group','medical_notes',
+        'admission_date','status','b_form_number','fee_discount_percent','blood_group','medical_notes',
     ];
     protected $casts = ['admission_date' => 'date'];
 
@@ -29,6 +29,9 @@ class Student extends Model
     public function disciplinaryRecords(){ return $this->hasMany(DisciplinaryRecord::class); }
     public function extracurriculars(){ return $this->hasMany(ExtracurricularActivity::class); }
     public function scholarships() { return $this->belongsToMany(Scholarship::class, 'student_scholarships')->withPivot('awarded_date','expiry_date'); }
+
+    /** Optional fees this student pays, such as transport. */
+    public function optionalFees() { return $this->belongsToMany(FeeType::class); }
 
     public function courses()
     {

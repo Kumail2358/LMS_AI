@@ -47,6 +47,28 @@
 
     <p class="text-sm text-slate-500">Pay at the school office. Payments show here once the office records them.</p>
 
+    @can('fees.manage')
+    <form method="POST" action="{{ route('admin.fees.arrangement', $student) }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+        @csrf @method('PUT')
+        <h3 class="font-bold text-slate-900">Fee Arrangement</h3>
+        <div class="grid sm:grid-cols-2 gap-4 items-start">
+            <x-field name="fee_discount_percent" label="Discount on monthly challans (%)" type="number" min="0" max="100" step="0.01" :value="$student->fee_discount_percent" />
+            <div>
+                <p class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Optional fees this student pays</p>
+                @forelse($optionalFees as $fee)
+                <label class="flex items-center gap-2 text-sm py-1">
+                    <input type="checkbox" name="optional_fee_ids[]" value="{{ $fee->id }}" @checked($student->optionalFees->contains($fee)) class="rounded border-slate-300 text-primary focus:ring-primary">
+                    {{ $fee->name }}
+                </label>
+                @empty
+                <p class="text-sm text-slate-400">No optional fees. To make one, add a fee type with Mandatory unticked.</p>
+                @endforelse
+            </div>
+        </div>
+        <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Arrangement</button>
+    </form>
+    @endcan
+
     {{-- Invoices --}}
     @forelse($invoices as $invoice)
     @php
@@ -62,7 +84,7 @@
                     <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $sbadge }} capitalize">{{ $invoice->display_status }}</span>
                     <span class="text-xs text-slate-400 font-mono">{{ $invoice->invoice_number }}</span>
                 </div>
-                <h3 class="font-bold text-slate-900">{{ $invoice->feeType->name }}</h3>
+                <h3 class="font-bold text-slate-900">{{ $invoice->title }}</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Due {{ $invoice->due_date->format('M d, Y') }} • {{ $invoice->academicYear->name ?? '' }}</p>
             </div>
             <div class="text-right">
