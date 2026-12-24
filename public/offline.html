@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>No internet – OmniEdu</title>
+    <!-- Everything is inside this file, because nothing else can be loaded without a connection. -->
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: #F3F4F6; color: #334155; font-family: Lexend, system-ui, sans-serif; text-align: center; }
+        h1 { font-size: 20px; color: #0f172a; margin: 20px 0 8px; }
+        p { font-size: 14px; line-height: 1.6; margin: 0 0 24px; max-width: 320px; }
+        button { padding: 12px 32px; background: #1A365D; color: #fff; border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+        svg { width: 72px; }
+    </style>
+</head>
+<body>
+    <main>
+        <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#1A365D"/><path fill="#fff" d="M256 124 64 226l192 102 157-83v115h35V226zM133 288v70l123 67 123-67v-70l-123 67z"/></svg>
+        <h1>No internet connection</h1>
+        <p>OmniEdu needs the internet to show your school's information. Check your Wi-Fi or mobile data.</p>
+        <button type="button" onclick="location.reload()">Try Again</button>
+    </main>
+    <script>addEventListener('online', () => location.reload());</script>
+</body>
+</html>

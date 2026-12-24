@@ -35,7 +35,7 @@
     @if($cards->isEmpty())
     <p>There are no report cards for this class.</p>
     @else
-    <button onclick="window.print()">Print or Save as PDF</button>
+    @include('layouts._print-back')<button onclick="window.print()">Print or Save as PDF</button>
     @if($cards->contains('complete', false))<p>{{ $cards->where('complete', false)->count() }} card(s) still have marks missing.</p>@endif
     @endif
 </div>

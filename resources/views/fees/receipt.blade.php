@@ -22,7 +22,7 @@
 </head>
 <body>
 <div class="page">
-    <button onclick="window.print()">Print Receipt</button>
+    @include('layouts._print-back')<button onclick="window.print()">Print Receipt</button>
     <h1>{{ $invoice->institution->name }}</h1>
     <p class="sub">{{ $invoice->campus?->name }}<br><strong>Fee Receipt</strong></p>
     <table>

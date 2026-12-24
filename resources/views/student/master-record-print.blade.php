@@ -30,7 +30,7 @@
 <body>
 <div class="page">
     {{-- Print button (no print) --}}
-    <button onclick="window.print()" class="no-print" style="margin-bottom:16px;padding:8px 20px;background:#1A365D;color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;">
+    @include('layouts._print-back')<button onclick="window.print()" class="no-print" style="margin-bottom:16px;padding:8px 20px;background:#1A365D;color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;">
         Print Record
     </button>
 

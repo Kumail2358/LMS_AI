@@ -1,0 +1,17 @@
+{
+    "id": "/",
+    "name": "OmniEdu",
+    "short_name": "OmniEdu",
+    "description": "School portal for parents, students, teachers and staff.",
+    "lang": "en",
+    "start_url": "dashboard",
+    "scope": "./",
+    "display": "standalone",
+    "theme_color": "#1A365D",
+    "background_color": "#F3F4F6",
+    "icons": [
+        { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}
