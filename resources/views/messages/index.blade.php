@@ -2,11 +2,11 @@
 @section('title', 'Parent Messages')
 
 @section('content')
-@php $colors = ['queued' => 'text-slate-600', 'sending' => 'text-slate-600', 'sent' => 'text-emerald-700', 'failed' => 'text-red-600', 'skipped' => 'text-amber-700']; @endphp
+@php $colors = ['queued' => 'text-slate-600', 'sending' => 'text-slate-600', 'sent' => 'text-emerald-700', 'delivered' => 'text-emerald-700', 'read' => 'text-emerald-700', 'failed' => 'text-red-600', 'skipped' => 'text-amber-700']; @endphp
 <div class="space-y-6">
     <div>
         <h2 class="text-xl font-black text-slate-900">Parent Messages</h2>
-        <p class="text-sm text-slate-500">Every message shows in the app. {{ $channels ? 'It can also go out by ' . strtolower(implode(', ', $channels)) . '.' : 'No email server is connected yet, so nothing is sent outside the app.' }}</p>
+        <p class="text-sm text-slate-500">Every message shows in the app. {{ $channels ? 'It can also go out by ' . implode(' and ', $channels) . '.' : 'Email and WhatsApp are not connected yet, so nothing is sent outside the app.' }}</p>
     </div>
 
     <div class="grid md:grid-cols-3 gap-6 items-start">
@@ -41,7 +41,7 @@
             @csrf @method('PUT')
             <h3 class="font-bold text-slate-900">Automatic Alerts</h3>
             @if(!$channels)
-            <p class="text-sm text-slate-500">These show in the app. Connect an email server to send them outside it too.</p>
+            <p class="text-sm text-slate-500">These show in the app. Connect email or WhatsApp to send them outside it too.</p>
             @else
             <p class="text-xs text-slate-500">These always show in the app. Tick where else to send them.</p>
             @foreach(\App\Services\Messenger::ALERTS as $type => $name)

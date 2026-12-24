@@ -45,7 +45,7 @@ class Messenger
 
                 foreach ($channels as $key => $channel) {
                     $address   = $channel->addressOf($user);
-                    $outside[] = ['institution_id' => $school->id, 'campus_id' => $student->campus_id, 'user_id' => $user->id, 'channel' => $key,
+                    $outside[] = ['institution_id' => $school->id, 'campus_id' => $student->campus_id, 'user_id' => $user->id, 'channel' => $key, 'type' => $type,
                         'address' => $address, 'title' => $title, 'body' => $body, 'status' => $address ? 'queued' : 'skipped'] + $times;
                 }
             }
@@ -81,7 +81,9 @@ class Messenger
 
             try {
                 $channels[$delivery->channel]->send($delivery);
-                $delivery->update(['status' => 'sent', 'sent_at' => now(), 'error' => null, 'send_after' => null]);
+                $delivery->update(['sent_at' => now(), 'error' => null, 'send_after' => null]);
+                // A fast delivery report may already say more than "sent".
+                MessageDelivery::whereKey($delivery->id)->where('status', 'sending')->update(['status' => 'sent']);
                 $sent++;
             } catch (Throwable $problem) {
                 report($problem);

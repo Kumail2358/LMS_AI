@@ -16,4 +16,17 @@ final class Phone
 
         return $digits === '' ? null : (str_starts_with(trim((string) $phone), '+') ? '+' : '') . $digits;
     }
+
+    /** A stored number with its country code, such as +923001234567. Null when the country is unknown. */
+    public static function international(?string $phone): ?string
+    {
+        $phone = (string) self::normalise($phone);
+
+        return match (true) {
+            (bool) preg_match('/^03\d{9}$/', $phone)      => '+92' . substr($phone, 1),
+            (bool) preg_match('/^\+\d{8,15}$/', $phone)   => $phone,
+            (bool) preg_match('/^00[1-9]\d{7,14}$/', $phone) => '+' . substr($phone, 2),
+            default                                       => null,
+        };
+    }
 }
