@@ -1,0 +1,41 @@
+@php $invoice = $payment->invoice; $student = $invoice->student; @endphp
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipt {{ $payment->receipt_number }}</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
+    .page { max-width: 560px; margin: 0 auto; padding: 24px; }
+    button { margin-bottom: 16px; padding: 8px 20px; background: #1A365D; color: #fff; border: 0; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    h1 { font-size: 18px; text-align: center; }
+    .sub { text-align: center; margin: 4px 0 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 7px 8px; border: 1px solid #000; overflow-wrap: anywhere; }
+    td:first-child { width: 40%; }
+    .paid td { font-weight: 700; font-size: 15px; }
+    .foot { margin-top: 16px; font-size: 11px; }
+    @media print { button { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+    <button onclick="window.print()">Print Receipt</button>
+    <h1>{{ $invoice->institution->name }}</h1>
+    <p class="sub">{{ $invoice->campus?->name }}<br><strong>Fee Receipt</strong></p>
+    <table>
+        <tr><td>Receipt no</td><td>{{ $payment->receipt_number }}</td></tr>
+        <tr><td>Date received</td><td>{{ $payment->paid_at->format('d M Y') }}</td></tr>
+        <tr><td>Student</td><td>{{ $student->user->name }} ({{ $student->student_id }})</td></tr>
+        <tr><td>Class</td><td>{{ $student->gradeLevel?->name }}</td></tr>
+        <tr><td>For</td><td>{{ $invoice->title }} ({{ $invoice->invoice_number }})</td></tr>
+        <tr><td>Paid by</td><td>{{ $payment->method_label }}, ref {{ $payment->transaction_id }}</td></tr>
+        <tr class="paid"><td>Amount received</td><td>@money($payment->amount)</td></tr>
+        <tr><td>Still to pay on this bill today</td><td>@money($invoice->amountDue())</td></tr>
+    </table>
+    <p class="foot">Received by {{ $payment->processedBy?->name ?? 'the school office' }}.</p>
+</div>
+</body>
+</html>

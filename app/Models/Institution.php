@@ -17,15 +17,16 @@ class Institution extends Model
         'homework' => 'standard',
     ];
 
-    protected $attributes = ['plan' => 'basic'];
+    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none'];
 
     // The plan is left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
+        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note',
     ];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date'];
 
     public function hasFeature(string $feature): bool
     {
@@ -38,6 +39,20 @@ class Institution extends Model
     public function billableStudentCount(): int
     {
         return Student::where('institution_id', $this->id)->where('status', 'active')->count();
+    }
+
+    /** The late fine rule in words, for challans. Empty when there is none. */
+    public function lateFineText(): ?string
+    {
+        if ($this->late_fine_type === 'none') {
+            return null;
+        }
+
+        $grace = $this->late_fine_grace_days ? " more than {$this->late_fine_grace_days} day(s)" : '';
+
+        return "Late fee if paid{$grace} after the due date: " . $this->formatMoney($this->late_fine_amount)
+            . ($this->late_fine_type === 'per_day' ? ' per day' : '')
+            . ($this->late_fine_type === 'per_day' && $this->late_fine_max ? ', up to ' . $this->formatMoney($this->late_fine_max) : '') . '.';
     }
 
     /** Format an amount in this institution's currency, e.g. "Rs. 1,500.00". */

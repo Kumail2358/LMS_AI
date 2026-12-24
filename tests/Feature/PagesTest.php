@@ -34,6 +34,7 @@ class PagesTest extends SchoolTestCase
                 '/admin/users/create', '/admin/users/{user}/edit', '/admin/roles', '/admin/roles/{role}/edit', '/admin/campuses', '/admin/students', '/admin/students?search=Hamza', '/admin/students/{student}/edit', '/admin/students/import', '/admin/promotion', '/admin/promotion?from={section}', '/admin/academic-years', '/admin/grade-levels', '/admin/departments', '/admin/subjects',
                 '/admin/class-sections', '/admin/class-sections/{section}/students', '/admin/courses', '/admin/fee-types',
                 '/admin/fee-management', '/admin/fee-management?search=Hamza&status=overdue', '/admin/fee-management/invoice',
+                '/admin/fee-management/challans', '/admin/fee-management/challans/print?campus_id={campus}&month=2026-01', '/admin/fee-management/classes', '/admin/fee-management/settings', '/admin/fee-management/defaulters', '/admin/fee-management/defaulters/download',
                 '/records/{student}', '/records/{student}/print', '/fees/{student}'],
             'teacher' => [...$common, '/announcements/create', '/teacher/courses', '/teacher/courses/{course}/students',
                 '/teacher/courses/{course}/attendance', '/teacher/courses/{course}/grades', '/teacher/courses/{course}/assignments',
@@ -58,6 +59,7 @@ class PagesTest extends SchoolTestCase
     {
         $url = strtr($url, [
             '{student}' => Student::first()->id,
+            '{campus}'  => Student::first()->campus_id,
             '{course}'  => Course::first()->id,
             '{user}'    => $this->user('student')->id,
             '{role}'    => Role::where('name', 'Accountant')->value('id'),

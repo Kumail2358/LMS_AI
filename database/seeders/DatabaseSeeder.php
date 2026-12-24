@@ -7,6 +7,7 @@ use App\Models\ClassSection;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Enrollment;
+use App\Models\ClassFee;
 use App\Models\FeeType;
 use App\Models\GradeLevel;
 use App\Models\Institution;
@@ -115,7 +116,11 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        FeeType::firstOrCreate($inSchool + ['name' => 'Tuition Fee'], ['default_amount' => 5000, 'frequency' => 'monthly']);
+        $tuition   = FeeType::firstOrCreate($inSchool + ['name' => 'Tuition Fee'], ['default_amount' => 5000, 'frequency' => 'monthly']);
+        $transport = FeeType::firstOrCreate($inSchool + ['name' => 'Transport Fee'], ['default_amount' => 2000, 'frequency' => 'monthly', 'is_mandatory' => false]);
+        foreach ([[$tuition, 5000], [$transport, 2000]] as [$type, $amount]) {
+            ClassFee::firstOrCreate(['campus_id' => $student->campus_id, 'grade_level_id' => $student->grade_level_id, 'fee_type_id' => $type->id], ['amount' => $amount]);
+        }
 
         $this->command?->table(['Role', 'Email', 'Password'], [
             ['Admin',   'admin@omniedu.edu',   'password'],

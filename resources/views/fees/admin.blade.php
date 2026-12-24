@@ -16,6 +16,13 @@
         @endcan
     </div>
 
+    <div class="flex flex-wrap gap-2">
+        @foreach(['admin.fees.challans' => 'Monthly Challans', 'admin.fees.classes' => 'Class Fees', 'admin.fees.defaulters' => 'Defaulters', 'admin.fees.settings' => 'Late Fines and Challan Note'] as $page => $label)
+        @continue($page !== 'admin.fees.defaulters' && auth()->user()->cannot('fees.manage'))
+        <a href="{{ route($page) }}" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:border-primary hover:text-primary transition-colors">{{ $label }}</a>
+        @endforeach
+    </div>
+
     {{-- Summary tiles --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         @php
@@ -88,7 +95,7 @@
                         <p class="text-xs text-slate-500">{{ $invoice->student->student_id }}</p>
                     </td>
                     <td class="px-5 py-4 text-slate-600 font-mono text-xs hidden md:table-cell">{{ $invoice->invoice_number }}</td>
-                    <td class="px-5 py-4 text-slate-700 hidden md:table-cell">{{ $invoice->feeType->name }}</td>
+                    <td class="px-5 py-4 text-slate-700 hidden md:table-cell">{{ $invoice->title }}</td>
                     <td class="px-5 py-4 text-right font-bold text-slate-900">@money($invoice->net_amount)</td>
                     <td class="px-5 py-4 text-right text-emerald-600 font-bold hidden md:table-cell">@money($invoice->amountPaid())</td>
                     <td class="px-5 py-4">

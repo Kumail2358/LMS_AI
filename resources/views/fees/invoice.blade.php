@@ -11,7 +11,8 @@
         @php
         $sbadge = ['paid'=>'bg-emerald-50 text-emerald-700 border-emerald-200','partial'=>'bg-blue-50 text-blue-700 border-blue-200','pending'=>'bg-amber-50 text-amber-700 border-amber-200','overdue'=>'bg-red-50 text-red-700 border-red-200'][$invoice->display_status] ?? 'bg-slate-100 text-slate-700 border-slate-200';
         @endphp
-        <span class="ml-auto px-3 py-1.5 rounded-full text-xs font-bold border {{ $sbadge }} capitalize">{{ $invoice->display_status }}</span>
+        <a href="{{ route('fees.invoice.print', $invoice) }}" target="_blank" class="ml-auto text-xs text-primary font-bold hover:underline">Print Challan</a>
+        <span class="px-3 py-1.5 rounded-full text-xs font-bold border {{ $sbadge }} capitalize">{{ $invoice->display_status }}</span>
     </div>
 
     {{-- Invoice card --}}
@@ -59,10 +60,12 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @foreach($invoice->lines() as $line)
                         <tr class="border-b border-slate-50">
-                            <td class="py-3 font-medium text-slate-900">{{ $invoice->feeType->name }}</td>
-                            <td class="py-3 text-right text-slate-900">@money($invoice->amount)</td>
+                            <td class="py-3 font-medium text-slate-900">{{ $line['name'] }}</td>
+                            <td class="py-3 text-right text-slate-900">@money($line['amount'])</td>
                         </tr>
+                        @endforeach
                         @if($invoice->discount > 0)
                         <tr class="border-b border-slate-50">
                             <td class="py-3 text-emerald-600">Discount</td>
@@ -73,6 +76,20 @@
                         <tr class="border-b border-slate-50">
                             <td class="py-3 text-red-600">Fine</td>
                             <td class="py-3 text-right text-red-600">@money($invoice->fine)</td>
+                        </tr>
+                        @endif
+                        @if($invoice->late_fine > 0)
+                        <tr class="border-b border-slate-50">
+                            <td class="py-3 text-red-600">
+                                Late fine
+                                @if($invoice->amountDue() > 0 && auth()->user()->can('fees.manage'))
+                                <form method="POST" action="{{ route('admin.fees.late-fine.waive', $invoice) }}" class="inline">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="ml-2 text-xs text-primary font-bold hover:underline">Remove</button>
+                                </form>
+                                @endif
+                            </td>
+                            <td class="py-3 text-right text-red-600">@money($invoice->late_fine)</td>
                         </tr>
                         @endif
                         <tr class="font-bold">
@@ -94,7 +111,12 @@
                             <p class="text-sm font-semibold text-slate-900">{{ $payment->paid_at->format('M d, Y') }}</p>
                             <p class="text-xs text-slate-500">{{ $payment->method_label }} • Ref: {{ $payment->transaction_id }}</p>
                         </div>
-                        <span class="font-bold text-emerald-600">@money($payment->amount)</span>
+                        <div class="text-right">
+                            <span class="font-bold text-emerald-600">@money($payment->amount)</span>
+                            @if($payment->status === 'success')
+                            <a href="{{ route('fees.receipt', $payment) }}" target="_blank" class="block text-xs text-primary font-bold hover:underline">Receipt</a>
+                            @endif
+                        </div>
                     </div>
                     @endforeach
                 </div>
@@ -118,6 +140,13 @@
             @else
             <p class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600">Pay at the school office and quote the invoice number. The payment shows here once the office records it.</p>
             @endif
+            @endif
+
+            @if($invoice->payments->isEmpty() && auth()->user()->can('fees.manage'))
+            <form method="POST" action="{{ route('admin.fees.invoice.destroy', $invoice) }}" onsubmit="return confirm('Delete this invoice?')" class="text-right">
+                @csrf @method('DELETE')
+                <button type="submit" class="text-xs text-red-600 font-bold hover:underline">Delete Invoice</button>
+            </form>
             @endif
         </div>
     </div>

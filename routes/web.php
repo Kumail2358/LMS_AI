@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\ChallanController;
+use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\StudentImportController;
@@ -117,6 +119,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/',                     [FeeController::class, 'index'])->name('index');
         Route::get('/{student}',            [FeeController::class, 'index'])->name('student');
         Route::get('/invoice/{invoice}',    [FeeController::class, 'showInvoice'])->name('invoice');
+        Route::get('/invoice/{invoice}/print', [FeeController::class, 'printInvoice'])->name('invoice.print');
+        Route::get('/receipt/{payment}',    [FeeController::class, 'receipt'])->name('receipt');
         Route::post('/payment-methods',     [FeeController::class, 'addPaymentMethod'])->name('payment-method.store');
         Route::delete('/payment-methods/{method}', [FeeController::class, 'deletePaymentMethod'])->name('payment-method.delete');
     });
@@ -199,6 +203,9 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware('can:fees.view')->group(function () {
             Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
+            Route::get('/fee-management/defaulters',          [DefaulterController::class, 'index'])->name('fees.defaulters');
+            Route::get('/fee-management/defaulters/download', [DefaulterController::class, 'download'])->name('fees.defaulters.download');
+            Route::get('/fee-management/challans/print',      [ChallanController::class, 'print'])->name('fees.challans.print');
         });
 
         Route::middleware('can:fees.manage')->group(function () {
@@ -206,6 +213,17 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
             Route::get('/fee-management/invoice',  [FeeController::class, 'createInvoiceForm'])->name('fees.invoice.create');
             Route::post('/fee-management/invoice', [FeeController::class, 'createInvoice'])->name('fees.invoice.store');
+            Route::delete('/fee-management/invoice/{invoice}',         [FeeController::class, 'destroyInvoice'])->name('fees.invoice.destroy');
+            Route::delete('/fee-management/invoice/{invoice}/late-fine', [FeeController::class, 'waiveLateFine'])->name('fees.late-fine.waive');
+            Route::get('/fee-management/classes',      [ChallanController::class, 'classFees'])->name('fees.classes');
+            Route::put('/fee-management/classes',      [ChallanController::class, 'updateClassFees'])->name('fees.classes.update');
+            Route::get('/fee-management/challans',     [ChallanController::class, 'index'])->name('fees.challans');
+            Route::post('/fee-management/challans',    [ChallanController::class, 'store'])->name('fees.challans.store');
+            Route::delete('/fee-management/challans',  [ChallanController::class, 'destroy'])->name('fees.challans.destroy');
+            Route::get('/fee-management/settings',     [ChallanController::class, 'settings'])->name('fees.settings');
+            Route::put('/fee-management/settings',     [ChallanController::class, 'updateSettings'])->name('fees.settings.update');
+            Route::post('/fee-management/late-fines',  [ChallanController::class, 'applyLateFines'])->name('fees.late-fines.apply');
+            Route::put('/fee-management/students/{student}', [ChallanController::class, 'updateArrangement'])->name('fees.arrangement');
             Route::post('/fee-management/invoice/{invoice}/payments', [FeeController::class, 'recordPayment'])->name('fees.payment.store');
         });
 
