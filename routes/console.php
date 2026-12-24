@@ -1,5 +1,6 @@
 <?php
 
+use App\Messaging\WhatsAppChannel;
 use App\Models\Institution;
 use App\Models\Invoice;
 use App\Services\Messenger;
@@ -17,6 +18,26 @@ Artisan::command('fees:late-fines', function () {
 Artisan::command('messages:send', function (Messenger $messenger) {
     $this->info($messenger->deliver() . ' message(s) sent.');
 })->purpose('Send the emails and other messages that are waiting')->everyMinute()->withoutOverlapping(10);
+
+Artisan::command('whatsapp:templates', function (WhatsAppChannel $whatsApp) {
+    if (!$whatsApp->isConnected() || !config('messaging.whatsapp.account_id')) {
+        $this->error('Set WHATSAPP_TOKEN, WHATSAPP_PHONE_ID and WHATSAPP_ACCOUNT_ID in .env first.');
+
+        return 1;
+    }
+
+    $failed = false;
+    foreach (config('messaging.whatsapp.templates') as $template) {
+        try {
+            $this->info("{$template['name']}: {$whatsApp->submitTemplate($template)}");
+        } catch (Throwable $problem) {
+            $failed = true;
+            $this->error("{$template['name']}: {$problem->getMessage()}");
+        }
+    }
+
+    return $failed ? 1 : 0;
+})->purpose('Send the WhatsApp message texts to Meta for approval');
 
 // Plans are set by whoever runs the platform, never by a school.
 Artisan::command('school:list', function () {

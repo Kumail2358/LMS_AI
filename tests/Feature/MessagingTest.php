@@ -148,6 +148,6 @@ class MessagingTest extends SchoolTestCase
     {
         config(['mail.default' => 'log']);
         $this->signIn('admin');
-        $this->get(route('admin.messages'))->assertOk()->assertSee('No email server is connected yet');
+        $this->get(route('admin.messages'))->assertOk()->assertSee('Email and WhatsApp are not connected yet');
     }
 }

@@ -10,9 +10,9 @@ class MessageDelivery extends Model
 {
     use BelongsToCampus;
 
-    public const STATUSES = ['queued' => 'Waiting', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed', 'skipped' => 'No address'];
+    public const STATUSES = ['queued' => 'Waiting', 'sending' => 'Sending', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Failed', 'skipped' => 'No address'];
 
-    protected $fillable = ['institution_id', 'campus_id', 'user_id', 'channel', 'address', 'title', 'body', 'status', 'attempts', 'error', 'send_after', 'sent_at'];
+    protected $fillable = ['institution_id', 'campus_id', 'user_id', 'channel', 'type', 'address', 'provider_id', 'title', 'body', 'status', 'attempts', 'error', 'send_after', 'sent_at'];
     protected $casts    = ['send_after' => 'datetime', 'sent_at' => 'datetime'];
 
     public function institution() { return $this->belongsTo(Institution::class); }
