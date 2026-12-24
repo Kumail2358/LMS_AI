@@ -9,6 +9,8 @@ class Invoice extends Model
 {
     use HasFactory;
 
+    public const UNPAID = ['pending', 'partial', 'overdue'];
+
     protected $fillable = [
         'institution_id','student_id','fee_type_id','academic_year_id','semester_id',
         'invoice_number','amount','discount','fine','net_amount','due_date','status','notes',
@@ -22,9 +24,26 @@ class Invoice extends Model
     public function semester()     { return $this->belongsTo(Semester::class); }
     public function payments()     { return $this->hasMany(Payment::class); }
 
+    /** Unpaid invoices past their due date, whatever their stored status says. */
+    public function scopeOverdue($query)
+    {
+        return $query->unpaid()->whereDate('due_date', '<', today());
+    }
+
+    public function scopeUnpaid($query)
+    {
+        return $query->whereIn('status', self::UNPAID);
+    }
+
+    /** Status to show people: an unpaid invoice becomes overdue once its due date passes. */
+    public function getDisplayStatusAttribute(): string
+    {
+        return $this->isOverdue() ? 'overdue' : $this->status;
+    }
+
     public function isOverdue(): bool
     {
-        return $this->status !== 'paid' && $this->due_date->isPast();
+        return in_array($this->status, self::UNPAID, true) && $this->due_date->lt(today());
     }
 
     public function amountPaid(): float
@@ -34,7 +53,7 @@ class Invoice extends Model
 
     public function amountDue(): float
     {
-        return (float) ($this->net_amount - $this->amountPaid());
+        return max(0, round((float) $this->net_amount - $this->amountPaid(), 2));
     }
 
     protected static function booted()

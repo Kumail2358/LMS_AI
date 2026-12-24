@@ -24,8 +24,36 @@ class Announcement extends Model
                      ->where(fn($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
-    public function scopeForAudience($query, string $role)
+    /** Limit to what a role may read. Takes a role slug: admin, teacher, student or parent. */
+    public function scopeForAudience($query, ?string $role)
     {
-        return $query->where(fn($q) => $q->where('audience','all')->orWhere('audience',$role));
+        if ($role === 'admin') {
+            return $query;
+        }
+
+        return $query->whereIn('audience', self::audiencesFor($role));
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return $user->isAdmin()
+            || $this->created_by === $user->id
+            || in_array($this->audience, self::audiencesFor($user->role?->slug), true);
+    }
+
+    public function isManageableBy(User $user): bool
+    {
+        return $user->isAdmin() || ($user->isTeacher() && $this->created_by === $user->id);
+    }
+
+    /** Roles are singular ("parent") while audiences are plural ("parents"). */
+    public static function audiencesFor(?string $role): array
+    {
+        return match ($role) {
+            'teacher' => ['all', 'teachers', 'staff'],
+            'student' => ['all', 'students'],
+            'parent'  => ['all', 'parents'],
+            default   => ['all'],
+        };
     }
 }

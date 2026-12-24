@@ -9,6 +9,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password as PasswordBroker;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -75,9 +78,59 @@ class AuthController extends Controller
 
     public function sendResetLink(Request $request)
     {
-        $request->validate(['email' => 'required|email|exists:users,email']);
-        // In a real application use Password::sendResetLink()
+        $request->validate(['email' => 'required|email']);
+
+        PasswordBroker::sendResetLink($request->only('email'));
+
+        // Same answer either way, so this page does not reveal who has an account.
         return back()->with('status', 'If an account with that email exists, a reset link has been sent.');
+    }
+
+    public function showResetForm(Request $request, string $token)
+    {
+        return view('auth.reset-password', [
+            'token'  => $token,
+            'email'  => $request->query('email'),
+            'invite' => $request->routeIs('invitation.accept'),
+        ]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        return $this->setPassword($request, 'users');
+    }
+
+    public function acceptInvitation(Request $request)
+    {
+        return $this->setPassword($request, 'invitations');
+    }
+
+    private function setPassword(Request $request, string $broker)
+    {
+        $credentials = $request->validate([
+            'token'    => 'required',
+            'email'    => 'required|email',
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        $status = PasswordBroker::broker($broker)->reset(
+            $credentials + ['password_confirmation' => $request->input('password_confirmation')],
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password'          => Hash::make($password),
+                    'remember_token'    => Str::random(60),
+                    'email_verified_at' => $user->email_verified_at ?? now(),
+                ])->save();
+            }
+        );
+
+        if ($status !== PasswordBroker::PASSWORD_RESET) {
+            return back()->withInput($request->only('email'))->withErrors([
+                'email' => 'This link is not valid or has expired. Ask for a new one.',
+            ]);
+        }
+
+        return redirect()->route('login')->with('status', 'Your password is set. You can sign in now.');
     }
 
     // ── Profile ────────────────────────────────────────────────────────────────
@@ -93,6 +146,7 @@ class AuthController extends Controller
 
         $data = $request->validate([
             'name'          => 'required|string|max:255',
+            'email'         => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone'         => 'nullable|string|max:20',
             'gender'        => 'nullable|in:male,female,other',
             'date_of_birth' => 'nullable|date',

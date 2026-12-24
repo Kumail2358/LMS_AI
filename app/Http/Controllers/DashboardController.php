@@ -7,7 +7,7 @@ use App\Models\Assignment;
 use App\Models\Attendance;
 use App\Models\Course;
 use App\Models\Invoice;
-use App\Models\Notification;
+use App\Models\Payment;
 use App\Models\Student;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ class DashboardController extends Controller
             'teacher' => $this->teacherDashboard($user),
             'student' => $this->studentDashboard($user),
             'parent'  => $this->parentDashboard($user),
-            default   => redirect()->route('login'),
+            default   => abort(403, 'Your account has no role. Ask your school admin to set one.'),
         };
     }
 
@@ -38,12 +38,12 @@ class DashboardController extends Controller
             'total_students'  => Student::where('institution_id', $institution->id)->count(),
             'total_teachers'  => Teacher::where('institution_id', $institution->id)->count(),
             'total_courses'   => Course::whereHas('classSection', fn($q) => $q->where('institution_id', $institution->id))->count(),
-            'pending_invoices'=> Invoice::where('institution_id', $institution->id)->where('status', 'pending')->count(),
-            'overdue_invoices'=> Invoice::where('institution_id', $institution->id)->where('status', 'overdue')->count(),
-            'revenue_this_month' => Invoice::where('institution_id', $institution->id)
-                ->whereMonth('created_at', now()->month)
-                ->whereHas('payments', fn($q) => $q->where('status','success'))
-                ->sum('net_amount'),
+            'pending_invoices'=> Invoice::where('institution_id', $institution->id)->unpaid()->count(),
+            'overdue_invoices'=> Invoice::where('institution_id', $institution->id)->overdue()->count(),
+            'revenue_this_month' => Payment::where('status', 'success')
+                ->whereHas('invoice', fn($q) => $q->where('institution_id', $institution->id))
+                ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])
+                ->sum('amount'),
         ];
 
         $recentAnnouncements = Announcement::where('institution_id', $institution->id)
@@ -61,11 +61,15 @@ class DashboardController extends Controller
         $teacher = $user->teacher;
 
         if (!$teacher) {
-            return view('dashboard.teacher', ['teacher' => null, 'courses' => collect(), 'pendingSubmissions' => 0, 'todayAttendance' => 0]);
+            return view('dashboard.teacher', [
+                'teacher' => null, 'courses' => collect(), 'pendingSubmissions' => 0, 'todayAttendanceTaken' => false,
+                'upcomingAssignments' => collect(), 'recentAnnouncements' => collect(),
+            ]);
         }
 
         $courses = $teacher->courses()
             ->with(['subject','classSection','semester'])
+            ->withCount(['students as enrollments_count'])
             ->whereHas('semester', fn($q) => $q->where('is_current', true))
             ->get();
 
@@ -103,7 +107,10 @@ class DashboardController extends Controller
         $student = $user->student;
 
         if (!$student) {
-            return view('dashboard.student', ['student' => null, 'courses' => collect()]);
+            return view('dashboard.student', [
+                'student' => null, 'courses' => collect(), 'upcomingDeadlines' => collect(),
+                'pendingInvoices' => collect(), 'semesterProgress' => 0, 'recentAnnouncements' => collect(),
+            ]);
         }
 
         $courses = $student->courses()
@@ -118,7 +125,7 @@ class DashboardController extends Controller
             ->get();
 
         $pendingInvoices = $student->invoices()
-            ->whereIn('status', ['pending', 'overdue'])
+            ->unpaid()
             ->with('feeType')
             ->get();
 
@@ -126,7 +133,7 @@ class DashboardController extends Controller
 
         $recentAnnouncements = Announcement::where('institution_id', $user->institution_id)
             ->published()
-            ->forAudience('students')
+            ->forAudience('student')
             ->latest('published_at')
             ->take(3)
             ->get();
@@ -144,7 +151,7 @@ class DashboardController extends Controller
         $guardian = $user->guardian;
 
         if (!$guardian) {
-            return view('dashboard.parent', ['guardian' => null, 'children' => collect()]);
+            return view('dashboard.parent', ['guardian' => null, 'childrenData' => collect(), 'announcements' => collect()]);
         }
 
         $children = $guardian->students()->with(['gradeLevel', 'user'])->get();
@@ -152,14 +159,14 @@ class DashboardController extends Controller
         $childrenData = $children->map(function (Student $child) {
             return [
                 'student'          => $child,
-                'pending_invoices' => $child->invoices()->whereIn('status',['pending','overdue'])->sum('net_amount'),
+                'pending_invoices' => $child->invoices()->unpaid()->get()->sum(fn($i) => $i->amountDue()),
                 'current_courses'  => $child->courses()->count(),
             ];
         });
 
         $announcements = Announcement::where('institution_id', $user->institution_id)
             ->published()
-            ->forAudience('parents')
+            ->forAudience('parent')
             ->latest('published_at')
             ->take(3)
             ->get();

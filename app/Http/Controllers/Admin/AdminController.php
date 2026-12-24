@@ -21,6 +21,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AdminController extends Controller
 {
@@ -41,9 +43,10 @@ class AdminController extends Controller
             'phone'    => 'nullable|string|max:20',
             'email'    => 'nullable|email|max:255',
             'address'  => 'nullable|string|max:500',
+            'code'     => ['required', 'string', 'max:50', Rule::unique('institutions', 'code')->ignore($institution->id)],
             'website'  => 'nullable|url|max:255',
-            'timezone' => 'nullable|string|max:50',
-            'currency' => 'nullable|string|size:3',
+            'timezone' => 'required|timezone',
+            'currency' => 'required|string|size:3|uppercase',
             'logo'     => 'nullable|image|max:2048',
         ]);
 
@@ -60,7 +63,7 @@ class AdminController extends Controller
     public function users(Request $request)
     {
         $institution  = Auth::user()->institution;
-        $query = User::where('institution_id', $institution->id)->with('role');
+        $query = User::where('institution_id', $institution->id)->with('role', 'student');
 
         if ($role = $request->query('role')) {
             $query->whereHas('role', fn($q) => $q->where('slug', $role));
@@ -79,8 +82,9 @@ class AdminController extends Controller
     {
         $roles       = Role::all();
         $departments = Department::where('institution_id', Auth::user()->institution_id)->get();
-        $gradeLevels = GradeLevel::where('institution_id', Auth::user()->institution_id)->get();
-        return view('admin.user-form', compact('roles','departments','gradeLevels'));
+        $gradeLevels = GradeLevel::where('institution_id', Auth::user()->institution_id)->orderBy('order')->get();
+        $students    = Student::where('institution_id', Auth::user()->institution_id)->with('user', 'gradeLevel')->get()->sortBy('user.name');
+        return view('admin.user-form', compact('roles','departments','gradeLevels','students'));
     }
 
     public function storeUser(Request $request)
@@ -92,22 +96,24 @@ class AdminController extends Controller
             'email'         => 'required|email|unique:users,email',
             'role_id'       => 'required|exists:roles,id',
             'phone'         => 'nullable|string|max:20',
+            'password'      => ['nullable', 'confirmed', Password::defaults()],
+            'is_active'     => 'boolean',
             'gender'        => 'nullable|in:male,female,other',
             'date_of_birth' => 'nullable|date',
             // Teacher specific
-            'department_id'     => 'nullable|exists:departments,id',
-            'employee_id'       => 'nullable|string|max:50',
+            'department_id'     => ['nullable', $this->existsInInstitution('departments')],
+            'employee_id'       => 'nullable|string|max:50|unique:teachers,employee_id',
             'qualification'     => 'nullable|string|max:255',
             'employment_type'   => 'nullable|in:full_time,part_time,contract',
             // Student specific
-            'grade_level_id'    => 'nullable|exists:grade_levels,id',
+            'grade_level_id'    => ['nullable', $this->existsInInstitution('grade_levels')],
             // Parent specific
             'relation'          => 'nullable|string|max:50',
             'student_ids'       => 'nullable|array',
-            'student_ids.*'     => 'exists:students,id',
+            'student_ids.*'     => [$this->existsInInstitution('students')],
         ]);
 
-        DB::transaction(function () use ($data, $institution) {
+        $user = DB::transaction(function () use ($data, $institution, $request) {
             $role = Role::find($data['role_id']);
 
             $user = User::create([
@@ -116,10 +122,10 @@ class AdminController extends Controller
                 'phone'          => $data['phone'] ?? null,
                 'gender'         => $data['gender'] ?? null,
                 'date_of_birth'  => $data['date_of_birth'] ?? null,
-                'password'       => Hash::make(str()->random(12)),
+                'password'       => Hash::make($data['password'] ?? str()->random(40)),
                 'institution_id' => $institution->id,
                 'role_id'        => $role->id,
-                'is_active'      => true,
+                'is_active'      => $request->boolean('is_active'),
             ]);
 
             if ($role->slug === 'teacher') {
@@ -152,16 +158,37 @@ class AdminController extends Controller
                     }
                 }
             }
+
+            return $user;
         });
 
-        return redirect()->route('admin.users')->with('success', 'User created successfully.');
+        if (!empty($data['password'])) {
+            return redirect()->route('admin.users')->with('success', "{$user->name} can now sign in with the password you set.");
+        }
+
+        return redirect()->route('admin.users')->with($this->invitationResult($user));
     }
 
     public function toggleUser(User $user)
     {
-        abort_unless($user->institution_id === Auth::user()->institution_id, 403);
+        $this->ensureSameInstitution($user->institution_id);
+        abort_if($user->is(Auth::user()), 422, 'You cannot deactivate your own account.');
         $user->update(['is_active' => !$user->is_active]);
         return back()->with('success', $user->is_active ? 'User activated.' : 'User deactivated.');
+    }
+
+    public function inviteUser(User $user)
+    {
+        $this->ensureSameInstitution($user->institution_id);
+
+        return back()->with($this->invitationResult($user));
+    }
+
+    private function invitationResult(User $user): array
+    {
+        return $user->sendInvitation()
+            ? ['success' => "Invitation sent to {$user->email}."]
+            : ['error' => "The account for {$user->name} exists, but the invitation email could not be sent. Check the mail settings, then use Send invitation on the Users page."];
     }
 
     // ── Academic Year / Semester ───────────────────────────────────────────────
@@ -196,10 +223,11 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'name'       => 'required|string|max:100',
+            'term'       => 'required|in:first,second,third,summer',
             'start_date' => 'required|date',
             'end_date'   => 'required|date|after:start_date',
             'is_current' => 'boolean',
-            'academic_year_id' => 'required'
+            'academic_year_id' => ['required', $this->existsInInstitution('academic_years')],
         ]);
 
         if (!empty($data['is_current'])) {
@@ -225,7 +253,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'name'          => 'required|string|max:255',
             'code'          => 'nullable|string|max:20',
-            'department_id' => 'nullable|exists:departments,id',
+            'department_id' => ['nullable', $this->existsInInstitution('departments')],
             'credit_hours'  => 'required|integer|min:1',
             'description'   => 'nullable|string',
             'icon'          => 'nullable|string|max:50',
@@ -249,10 +277,10 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'name'             => 'required|string|max:100',
-            'grade_level_id'   => 'required|exists:grade_levels,id',
-            'academic_year_id' => 'required|exists:academic_years,id',
+            'grade_level_id'   => ['required', $this->existsInInstitution('grade_levels')],
+            'academic_year_id' => ['required', $this->existsInInstitution('academic_years')],
             'capacity'         => 'required|integer|min:1',
-            'class_teacher_id' => 'nullable|exists:teachers,id',
+            'class_teacher_id' => ['nullable', $this->existsInInstitution('teachers')],
         ]);
         ClassSection::create(array_merge($data, ['institution_id' => Auth::user()->institution_id]));
         return back()->with('success', 'Class section created.');
@@ -275,6 +303,9 @@ class AdminController extends Controller
             'frequency'      => 'required|in:once,monthly,quarterly,annually,semester',
             'is_mandatory'   => 'boolean',
         ]);
+
+        // An unticked box is not sent, so read it explicitly.
+        $data['is_mandatory'] = $request->boolean('is_mandatory');
 
         FeeType::create(array_merge($data, ['institution_id' => Auth::user()->institution_id]));
         return back()->with('success', 'Fee type created.');

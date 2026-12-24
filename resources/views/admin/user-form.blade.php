@@ -33,20 +33,20 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Role *</label>
-                    <select name="role_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('role_id') border-red-400 @enderror">
+                    <select name="role_id" id="role-select" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('role_id') border-red-400 @enderror">
                         <option value="">Select role...</option>
                         @foreach($roles as $role)
-                        <option value="{{ $role->id }}" {{ old('role_id') == $role->id ? 'selected' : '' }}>{{ $role->name }}</option>
+                        <option value="{{ $role->id }}" data-role="{{ $role->slug }}" {{ old('role_id') == $role->id ? 'selected' : '' }}>{{ $role->name }}</option>
                         @endforeach
                     </select>
                     @error('role_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Password *</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Password</label>
                     <input type="password" name="password"
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('password') border-red-400 @enderror"
-                           required minlength="8">
+                           minlength="8">
                     @error('password')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
@@ -54,13 +54,34 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Confirm Password</label>
                     <input type="password" name="password_confirmation"
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
-                           required minlength="8">
+                           minlength="8">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Phone</label>
                     <input type="tel" name="phone" value="{{ old('phone') }}"
                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-500">Leave the password empty to email the person a link where they choose their own.</p>
+
+            <div data-for="teacher" class="grid grid-cols-2 gap-4">
+                <x-field name="department_id" label="Department" placeholder="None" :options="$departments->pluck('name', 'id')" />
+                <x-field name="employee_id" label="Employee ID" placeholder="Created for you if empty" />
+                <x-field name="qualification" label="Qualification" />
+                <x-field name="employment_type" label="Employment" :options="['full_time' => 'Full time', 'part_time' => 'Part time', 'contract' => 'Contract']" />
+            </div>
+
+            <div data-for="student">
+                <x-field name="grade_level_id" label="Grade level" placeholder="Choose a grade" :options="$gradeLevels->pluck('name', 'id')" />
+            </div>
+
+            <div data-for="parent" class="space-y-4">
+                <x-field name="relation" label="Relation" :options="['father' => 'Father', 'mother' => 'Mother', 'guardian' => 'Guardian']" />
+                <div>
+                    <p class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Children</p>
+                    <x-student-picker :students="$students" />
                 </div>
             </div>
 
@@ -81,4 +102,19 @@
         </form>
     </div>
 </div>
+
+<script>
+// Only show, and only send, the fields that belong to the chosen role.
+const roleSelect = document.getElementById('role-select');
+function showRoleFields() {
+    const role = roleSelect.selectedOptions[0]?.dataset.role;
+    document.querySelectorAll('[data-for]').forEach(group => {
+        const active = group.dataset.for === role;
+        group.classList.toggle('hidden', !active);
+        group.querySelectorAll('input, select').forEach(field => field.disabled = !active);
+    });
+}
+roleSelect.addEventListener('change', showRoleFields);
+showRoleFields();
+</script>
 @endsection

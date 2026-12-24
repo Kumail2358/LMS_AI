@@ -18,9 +18,9 @@
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         @php
         $totals = [
-            'Total Invoiced'  => ['val'=>'$'.number_format($summary['total_invoiced'] ?? 0, 0), 'color'=>'slate'],
-            'Total Collected' => ['val'=>'$'.number_format($summary['total_collected'] ?? 0, 0), 'color'=>'emerald'],
-            'Outstanding'     => ['val'=>'$'.number_format($summary['total_outstanding'] ?? 0, 0), 'color'=>'amber'],
+            'Total Invoiced'  => ['val'=>auth()->user()->institution->formatMoney($summary['total_invoiced']), 'color'=>'slate'],
+            'Total Collected' => ['val'=>auth()->user()->institution->formatMoney($summary['total_collected']), 'color'=>'emerald'],
+            'Outstanding'     => ['val'=>auth()->user()->institution->formatMoney($summary['total_outstanding']), 'color'=>'amber'],
             'Overdue Count'   => ['val'=>$summary['overdue_count'] ?? 0, 'color'=>'red'],
         ];
         @endphp
@@ -70,7 +70,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse($invoices as $invoice)
                 @php
-                $badge = ['paid'=>'bg-emerald-50 text-emerald-700 border-emerald-200','partial'=>'bg-blue-50 text-blue-700 border-blue-200','pending'=>'bg-amber-50 text-amber-700 border-amber-200','overdue'=>'bg-red-50 text-red-700 border-red-200'][$invoice->status] ?? 'bg-slate-100 text-slate-700 border-slate-200';
+                $badge = ['paid'=>'bg-emerald-50 text-emerald-700 border-emerald-200','partial'=>'bg-blue-50 text-blue-700 border-blue-200','pending'=>'bg-amber-50 text-amber-700 border-amber-200','overdue'=>'bg-red-50 text-red-700 border-red-200'][$invoice->display_status] ?? 'bg-slate-100 text-slate-700 border-slate-200';
                 @endphp
                 <tr class="hover:bg-slate-50 transition-colors">
                     <td class="px-5 py-4">
@@ -79,12 +79,12 @@
                     </td>
                     <td class="px-5 py-4 text-slate-600 font-mono text-xs hidden md:table-cell">{{ $invoice->invoice_number }}</td>
                     <td class="px-5 py-4 text-slate-700 hidden md:table-cell">{{ $invoice->feeType->name }}</td>
-                    <td class="px-5 py-4 text-right font-bold text-slate-900">${{ number_format($invoice->net_amount, 2) }}</td>
-                    <td class="px-5 py-4 text-right text-emerald-600 font-bold hidden md:table-cell">${{ number_format($invoice->amountPaid(), 2) }}</td>
+                    <td class="px-5 py-4 text-right font-bold text-slate-900">@money($invoice->net_amount)</td>
+                    <td class="px-5 py-4 text-right text-emerald-600 font-bold hidden md:table-cell">@money($invoice->amountPaid())</td>
                     <td class="px-5 py-4">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $badge }} capitalize">{{ $invoice->status }}</span>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $badge }} capitalize">{{ $invoice->display_status }}</span>
                     </td>
-                    <td class="px-5 py-4 text-slate-500 text-xs hidden md:table-cell {{ $invoice->due_date->isPast() && $invoice->status !== 'paid' ? 'text-red-600 font-bold' : '' }}">
+                    <td class="px-5 py-4 text-slate-500 text-xs hidden md:table-cell {{ $invoice->isOverdue() ? 'text-red-600 font-bold' : '' }}">
                         {{ $invoice->due_date->format('M d, Y') }}
                     </td>
                     <td class="px-5 py-4">

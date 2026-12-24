@@ -21,8 +21,16 @@ class TeacherController extends Controller
         $courses = $teacher->courses()
             ->with(['subject','classSection.gradeLevel','semester'])
             ->whereHas('semester', fn($q) => $q->where('is_current', true))
-            ->withCount('enrollments')
+            ->withCount(['students as enrollments_count', 'assignments'])
             ->get();
+
+        $pending = Submission::where('status', 'submitted')
+            ->whereHas('assignment', fn($q) => $q->whereIn('course_id', $courses->pluck('id')))
+            ->with('assignment:id,course_id')
+            ->get()
+            ->countBy(fn($s) => $s->assignment->course_id);
+
+        $courses->each(fn($c) => $c->pending_submissions = $pending[$c->id] ?? 0);
 
         return view('teacher.courses', compact('teacher', 'courses'));
     }
@@ -37,9 +45,9 @@ class TeacherController extends Controller
             ->get();
 
         $attendanceSummary = Attendance::where('course_id', $course->id)
-            ->selectRaw('student_id, count(*) total, sum(case when status="present" then 1 else 0 end) present')
+            ->get(['student_id', 'status'])
             ->groupBy('student_id')
-            ->pluck(\DB::raw('round(present/total*100)'), 'student_id');
+            ->map(fn($r) => round($r->whereIn('status', ['present', 'late'])->count() / $r->count() * 100));
 
         return view('teacher.course-students', compact('course', 'students', 'attendanceSummary'));
     }
@@ -49,14 +57,15 @@ class TeacherController extends Controller
     public function attendanceForm(Course $course, Request $request)
     {
         $this->authorizeTeacher($course);
-        $date     = $request->date('date', today()->toDateString());
+        $request->validate(['date' => 'nullable|date|before_or_equal:today']);
+        $date     = $request->date('date') ?? today();
         $students = $course->students()->with('user')->get();
 
-        $existing = Attendance::where('course_id', $course->id)
+        $existingAttendance = Attendance::where('course_id', $course->id)
             ->whereDate('date', $date)
             ->pluck('status', 'student_id');
 
-        return view('teacher.attendance', compact('course', 'students', 'date', 'existing'));
+        return view('teacher.attendance', compact('course', 'students', 'date', 'existingAttendance'));
     }
 
     public function saveAttendance(Request $request, Course $course)
@@ -64,21 +73,25 @@ class TeacherController extends Controller
         $this->authorizeTeacher($course);
 
         $request->validate([
-            'date'        => 'required|date',
+            'date'        => 'required|date|before_or_equal:today',
             'attendance'  => 'required|array',
             'attendance.*'=> 'in:present,absent,late,excused',
         ]);
 
-        $date = $request->date;
+        $date     = $request->date('date')->startOfDay();
+        $enrolled = $course->students()->pluck('students.id');
 
         foreach ($request->attendance as $studentId => $status) {
+            if (!$enrolled->contains($studentId)) continue;
+
             Attendance::updateOrCreate(
                 ['course_id' => $course->id, 'student_id' => $studentId, 'date' => $date],
                 ['status' => $status, 'recorded_by' => Auth::id()]
             );
         }
 
-        return back()->with('success', "Attendance saved for {$date}.");
+        return redirect()->route('teacher.attendance', ['course' => $course, 'date' => $date->toDateString()])
+            ->with('success', "Attendance saved for {$date->format('d M Y')}.");
     }
 
     // ── Grades ─────────────────────────────────────────────────────────────────
@@ -90,7 +103,8 @@ class TeacherController extends Controller
 
         $grades = Grade::where('course_id', $course->id)
             ->where('semester_id', $course->semester_id)
-            ->pluck('marks', 'student_id');
+            ->get()
+            ->keyBy('student_id');
 
         return view('teacher.grades', compact('course', 'students', 'grades'));
     }
@@ -104,8 +118,10 @@ class TeacherController extends Controller
             'grades.*' => 'nullable|numeric|min:0|max:100',
         ]);
 
+        $enrolled = $course->students()->pluck('students.id');
+
         foreach ($request->grades as $studentId => $marks) {
-            if ($marks === null) continue;
+            if ($marks === null || !$enrolled->contains($studentId)) continue;
 
             $percentage  = $marks; // assuming out of 100
             $letterGrade = Grade::computeLetterGrade($percentage);
@@ -125,14 +141,15 @@ class TeacherController extends Controller
     public function assignments(Course $course)
     {
         $this->authorizeTeacher($course);
-        $assignments = $course->assignments()->withCount('submissions')->latest()->get();
+        $course->loadCount(['students as enrollments_count']);
+        $assignments = $course->assignments()->with('submissions')->latest()->get();
         return view('teacher.assignments', compact('course', 'assignments'));
     }
 
     public function createAssignment(Course $course)
     {
         $this->authorizeTeacher($course);
-        return view('teacher.assignment-form', compact('course'));
+        return view('teacher.assignment-form', ['course' => $course, 'assignment' => new Assignment()]);
     }
 
     public function storeAssignment(Request $request, Course $course)
@@ -144,10 +161,10 @@ class TeacherController extends Controller
             'description'          => 'nullable|string',
             'type'                 => 'required|in:assignment,quiz,exam,project,lab_report',
             'max_marks'            => 'required|numeric|min:1',
-            'passing_marks'        => 'required|numeric|min:0',
+            'passing_marks'        => 'required|numeric|min:0|lte:max_marks',
             'due_date'             => 'required|date|after:now',
             'allow_late_submission'=> 'boolean',
-            'attachment'           => 'nullable|file|max:10240',
+            'attachment'           => ['nullable', 'file', 'max:10240', self::UPLOAD_MIMES],
         ]);
 
         $data['teacher_id'] = $this->getTeacher()->id;
@@ -177,10 +194,17 @@ class TeacherController extends Controller
             'description'          => 'nullable|string',
             'type'                 => 'required|in:assignment,quiz,exam,project,lab_report',
             'max_marks'            => 'required|numeric|min:1',
-            'passing_marks'        => 'required|numeric|min:0',
+            'passing_marks'        => 'required|numeric|min:0|lte:max_marks',
             'due_date'             => 'required|date',
             'allow_late_submission'=> 'boolean',
+            'attachment'           => ['nullable', 'file', 'max:10240', self::UPLOAD_MIMES],
         ]);
+
+        $data['allow_late_submission'] = $request->boolean('allow_late_submission');
+
+        if ($request->hasFile('attachment')) {
+            $data['attachment'] = $request->file('attachment')->store("assignments/{$course->id}", 'public');
+        }
 
         $assignment->update($data);
         return redirect()->route('teacher.assignments', $course)->with('success', 'Assignment updated.');
@@ -202,9 +226,9 @@ class TeacherController extends Controller
             ->with('student.user')
             ->get();
 
-        $unenrolledCount = $course->enrollments()->count() - $submissions->count();
+        $course->loadCount(['students as enrollments_count']);
 
-        return view('teacher.submissions', compact('course', 'assignment', 'submissions', 'unenrolledCount'));
+        return view('teacher.submissions', compact('course', 'assignment', 'submissions'));
     }
 
     /** Grade a single submission */

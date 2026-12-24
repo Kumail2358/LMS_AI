@@ -21,12 +21,12 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Start Date</label>
-                            <input type="date" name="start_date" value="{{ old('start_date') }}"
+                            <input type="date" name="start_date" required value="{{ old('start_date') }}"
                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">End Date</label>
-                            <input type="date" name="end_date" value="{{ old('end_date') }}"
+                            <input type="date" name="end_date" required value="{{ old('end_date') }}"
                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
@@ -81,14 +81,15 @@
                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
                                placeholder="e.g. First Semester" required>
                     </div>
+                    <x-field name="term" label="Term" :options="['first' => 'First', 'second' => 'Second', 'third' => 'Third', 'summer' => 'Summer']" required />
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Start Date</label>
-                            <input type="date" name="start_date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                            <input type="date" name="start_date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">End Date</label>
-                            <input type="date" name="end_date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                            <input type="date" name="end_date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                         </div>
                     </div>
                     <label class="flex items-center gap-2 cursor-pointer">

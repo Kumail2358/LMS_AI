@@ -24,7 +24,7 @@
             ['label'=>'Courses',         'value'=>$stats['total_courses'],         'icon'=>'menu_book',          'color'=>'emerald'],
             ['label'=>'Pending Invoices','value'=>$stats['pending_invoices'],      'icon'=>'receipt_long',       'color'=>'amber'],
             ['label'=>'Overdue',         'value'=>$stats['overdue_invoices'],      'icon'=>'warning',            'color'=>'red'],
-            ['label'=>'Revenue (Month)', 'value'=>'$'.number_format($stats['revenue_this_month'],0),'icon'=>'payments','color'=>'teal'],
+            ['label'=>'Revenue (Month)', 'value'=>$institution->formatMoney($stats['revenue_this_month']),'icon'=>'payments','color'=>'teal'],
         ];
         $colorMap = ['blue'=>'bg-blue-50 text-blue-600','violet'=>'bg-violet-50 text-violet-600','emerald'=>'bg-emerald-50 text-emerald-600','amber'=>'bg-amber-50 text-amber-600','red'=>'bg-red-50 text-red-600','teal'=>'bg-teal-50 text-teal-600'];
         @endphp

@@ -6,6 +6,7 @@ use App\Models\Admission;
 use App\Models\AdmissionDocument;
 use App\Models\AcademicYear;
 use App\Models\GradeLevel;
+use App\Models\Institution;
 use App\Models\Role;
 use App\Models\Student;
 use App\Models\User;
@@ -14,25 +15,21 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AdmissionController extends Controller
 {
+    private const DOCUMENT_TYPES = ['birth_certificate', 'previous_report_card', 'vaccination_record'];
+
     /**
      * Public admission portal (new application)
      */
     public function create(Request $request)
     {
-        $institution  = null;
-        $gradeLevels  = collect();
-        $academicYears= collect();
+        $institutions = Institution::where('is_active', true)->orderBy('name')->get();
+        $admission    = $this->draftInSession($request);
 
-        if ($institutionId = $request->query('institution')) {
-            $institution   = \App\Models\Institution::find($institutionId);
-            $gradeLevels   = GradeLevel::where('institution_id', $institutionId)->orderBy('order')->get();
-            $academicYears = AcademicYear::where('institution_id', $institutionId)->where('is_current', true)->get();
-        }
-
-        return view('admissions.create', compact('institution', 'gradeLevels', 'academicYears'));
+        return view('admissions.create', compact('institutions', 'admission'));
     }
 
     /**
@@ -41,108 +38,141 @@ class AdmissionController extends Controller
     public function storeStep1(Request $request)
     {
         $data = $request->validate([
-            'institution_id'  => 'required|exists:institutions,id',
+            'institution_id'  => ['required', Rule::exists('institutions', 'id')->where('is_active', true)],
             'full_name'       => 'required|string|max:255',
             'email'           => 'required|email|max:255',
             'phone'           => 'nullable|string|max:20',
-            'date_of_birth'   => 'nullable|date',
+            'date_of_birth'   => 'nullable|date|before:today',
             'gender'          => 'nullable|in:male,female,other',
             'nationality'     => 'nullable|string|max:100',
-            'address'         => 'nullable|string|max:500',
         ]);
 
-        $admissionId = $request->session()->get('admission_id');
+        $admission = $this->draftInSession($request) ?? new Admission(['status' => 'draft']);
 
-        if ($admissionId) {
-            $admission = Admission::findOrFail($admissionId);
-            $admission->update(array_merge($data, ['current_step' => 2]));
-        } else {
-            $admission = Admission::create(array_merge($data, ['status' => 'draft', 'current_step' => 2]));
-            $request->session()->put('admission_id', $admission->id);
+        // Grades and years belong to one school, so a change of school clears them.
+        if ($admission->exists && $admission->institution_id !== (int) $data['institution_id']) {
+            $admission->fill(['grade_level_id' => null, 'academic_year_id' => null]);
         }
 
-        return redirect()->route('admissions.step2', $admission->id);
+        $admission->fill($data + ['current_step' => 2])->save();
+        $request->session()->put('admission_id', $admission->id);
+
+        return redirect()->route('admissions.step2', $admission);
     }
 
     /**
-     * Step 2 – academic information
+     * Step 2 – academic and guardian information
      */
-    public function step2(Admission $admission)
+    public function step2(Request $request, Admission $admission)
     {
+        $this->ensureOwnDraft($request, $admission);
+
         $gradeLevels  = GradeLevel::where('institution_id', $admission->institution_id)->orderBy('order')->get();
-        $academicYears= AcademicYear::where('institution_id', $admission->institution_id)->get();
+        $academicYears= AcademicYear::where('institution_id', $admission->institution_id)->orderByDesc('start_date')->get();
         return view('admissions.step2', compact('admission', 'gradeLevels', 'academicYears'));
     }
 
     public function storeStep2(Request $request, Admission $admission)
     {
+        $this->ensureOwnDraft($request, $admission);
+
+        $inSchool = fn (string $table) => Rule::exists($table, 'id')->where('institution_id', $admission->institution_id);
+
         $data = $request->validate([
-            'grade_level_id'   => 'required|exists:grade_levels,id',
-            'academic_year_id' => 'required|exists:academic_years,id',
+            'grade_level_id'   => ['required', $inSchool('grade_levels')],
+            'academic_year_id' => ['required', $inSchool('academic_years')],
             'previous_school'  => 'nullable|string|max:255',
-            'previous_gpa'     => 'nullable|numeric|min:0|max:10',
+            'address'          => 'nullable|string|max:255',
             'guardian_name'    => 'required|string|max:255',
             'guardian_phone'   => 'required|string|max:20',
-            'guardian_email'   => 'nullable|email|max:255',
+            // Student and guardian each get an account, so they need different emails.
+            'guardian_email'   => ['nullable', 'email', 'max:255', Rule::notIn([$admission->email])],
             'guardian_relation'=> 'required|string|max:50',
+        ], [
+            'guardian_email.not_in' => 'Use a different email from the student. Each of them gets their own account.',
         ]);
 
-        $admission->update(array_merge($data, ['current_step' => 3]));
+        $admission->update($data + ['current_step' => 3]);
 
-        return redirect()->route('admissions.step3', $admission->id);
+        return redirect()->route('admissions.step3', $admission);
     }
 
     /**
      * Step 3 – documents
      */
-    public function step3(Admission $admission)
+    public function step3(Request $request, Admission $admission)
     {
-        $documents = $admission->documents()->get();
-        return view('admissions.step3', compact('admission', 'documents'));
+        $this->ensureOwnDraft($request, $admission);
+
+        if ($admission->current_step < 3) {
+            return redirect()->route('admissions.step2', $admission);
+        }
+
+        $admission->load('gradeLevel');
+        return view('admissions.step3', compact('admission'));
     }
 
     public function storeStep3(Request $request, Admission $admission)
     {
+        $this->ensureOwnDraft($request, $admission);
+        abort_if($admission->current_step < 3, 422, 'Complete step 2 first.');
+
         $request->validate([
-            'documents'          => 'required|array|min:1',
-            'documents.*.type'   => 'required|string',
-            'documents.*.file'   => 'required|file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'documents'   => ['required', 'array:' . implode(',', self::DOCUMENT_TYPES)],
+            'documents.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png',
+            'agree_terms' => 'accepted',
+        ], [
+            'documents.required' => 'Upload at least one document.',
         ]);
 
-        foreach ($request->file('documents') as $doc) {
-            $path = $doc['file']->store("admissions/{$admission->id}", 'public');
-            AdmissionDocument::create([
-                'admission_id'  => $admission->id,
-                'document_type' => $doc['type'],
-                'file_path'     => $path,
-                'original_name' => $doc['file']->getClientOriginalName(),
+        // Kept on the private disk: these are identity papers of children.
+        foreach ($request->file('documents') as $type => $file) {
+            $admission->documents()->create([
+                'document_type' => $type,
+                'file_path'     => $file->store("admissions/{$admission->id}", 'local'),
+                'original_name' => $file->getClientOriginalName(),
             ]);
         }
 
-        $admission->update(['status' => 'submitted', 'current_step' => 3]);
+        $admission->update(['status' => 'submitted']);
 
-        // Clear session
         $request->session()->forget('admission_id');
+        $request->session()->put('submitted_admission_id', $admission->id);
 
-        return redirect()->route('admissions.submitted', $admission->id);
+        return redirect()->route('admissions.submitted', $admission);
     }
 
-    public function submitted(Admission $admission)
+    public function submitted(Request $request, Admission $admission)
     {
+        abort_unless($request->session()->get('submitted_admission_id') === $admission->id, 404);
         return view('admissions.submitted', compact('admission'));
+    }
+
+    private function draftInSession(Request $request): ?Admission
+    {
+        return Admission::where('status', 'draft')->find($request->session()->get('admission_id'));
+    }
+
+    /** Applicants have no account, so the browser session is what ties them to their draft. */
+    private function ensureOwnDraft(Request $request, Admission $admission): void
+    {
+        abort_unless(
+            $request->session()->get('admission_id') === $admission->id && $admission->status === 'draft',
+            404
+        );
     }
 
     // ── Admin Management ───────────────────────────────────────────────────────
 
     public function index(Request $request)
     {
-        abort_unless(Auth::user()->isAdmin(), 403);
-
         $query = Admission::where('institution_id', Auth::user()->institution_id)
             ->with(['gradeLevel', 'academicYear']);
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
+        } else {
+            $query->where('status', '!=', 'draft');
         }
         if ($search = $request->query('search')) {
             $query->where(fn($q) => $q->where('full_name','like',"%{$search}%")->orWhere('email','like',"%{$search}%")->orWhere('application_number','like',"%{$search}%"));
@@ -159,59 +189,102 @@ class AdmissionController extends Controller
 
     public function show(Admission $admission)
     {
-        $this->authorize('view', $admission);
+        $this->ensureSameInstitution($admission->institution_id);
         $admission->load(['gradeLevel','academicYear','documents','reviewedBy']);
         return view('admissions.show', compact('admission'));
     }
 
+    public function downloadDocument(Admission $admission, AdmissionDocument $document)
+    {
+        $this->ensureSameInstitution($admission->institution_id);
+
+        return Storage::disk('local')->download($document->file_path, $document->original_name);
+    }
+
     public function updateStatus(Request $request, Admission $admission)
     {
-        $this->authorize('update', $admission);
+        $this->ensureSameInstitution($admission->institution_id);
+        abort_if(in_array($admission->status, ['draft', 'enrolled'], true), 422, 'This application cannot be reviewed.');
 
         $data = $request->validate([
             'status'  => 'required|in:under_review,accepted,rejected,waitlisted',
             'remarks' => 'nullable|string|max:1000',
         ]);
 
-        $admission->update(array_merge($data, [
-            'reviewed_by' => Auth::id(),
-            'reviewed_at' => now(),
-        ]));
+        $admission->update($data + ['reviewed_by' => Auth::id(), 'reviewed_at' => now()]);
 
-        // If accepted, optionally create student account
-        if ($data['status'] === 'accepted' && $request->boolean('create_account')) {
-            $this->enrollStudent($admission);
-        }
-
-        return back()->with('success', "Application status updated to {$data['status']}.");
+        return back()->with('success', 'Application marked as ' . str_replace('_', ' ', $data['status']) . '.');
     }
 
-    private function enrollStudent(Admission $admission): void
+    /** Create the student account, and the guardian account when an email was given. */
+    public function enroll(Admission $admission)
     {
-        DB::transaction(function () use ($admission) {
-            $role = Role::where('slug', 'student')->first();
+        $this->ensureSameInstitution($admission->institution_id);
+        abort_unless($admission->status === 'accepted', 422, 'Accept the application before enrolling the student.');
 
-            $user = User::create([
-                'name'           => $admission->full_name,
-                'email'          => $admission->email,
-                'phone'          => $admission->phone,
-                'password'       => Hash::make(str()->random(12)),
-                'institution_id' => $admission->institution_id,
-                'role_id'        => $role?->id,
-                'gender'         => $admission->gender,
-                'date_of_birth'  => $admission->date_of_birth,
-                'nationality'    => $admission->nationality,
-            ]);
+        if (User::where('email', $admission->email)->exists()) {
+            return back()->withErrors(['email' => "An account already uses {$admission->email}."]);
+        }
 
-            Student::create([
-                'user_id'        => $user->id,
+        $guardianUser = $admission->guardian_email ? User::where('email', $admission->guardian_email)->first() : null;
+
+        // An existing parent is linked to the new child. Any other account is a clash.
+        if ($guardianUser && !($guardianUser->guardian && $guardianUser->institution_id === $admission->institution_id)) {
+            return back()->withErrors(['guardian_email' => "{$admission->guardian_email} belongs to an account that is not a parent at this school."]);
+        }
+
+        $newUsers = DB::transaction(function () use ($admission, $guardianUser) {
+            $newUsers = [$studentUser = $this->createAccount($admission, 'student', [
+                'name'          => $admission->full_name,
+                'email'         => $admission->email,
+                'phone'         => $admission->phone,
+                'gender'        => $admission->gender,
+                'date_of_birth' => $admission->date_of_birth,
+                'nationality'   => $admission->nationality,
+                'address'       => $admission->address,
+            ])];
+
+            $student = Student::create([
+                'user_id'        => $studentUser->id,
                 'institution_id' => $admission->institution_id,
                 'grade_level_id' => $admission->grade_level_id,
-                'student_id'     => 'STU-' . str_pad($user->id, 6, '0', STR_PAD_LEFT),
+                'student_id'     => 'STU-' . str_pad($studentUser->id, 6, '0', STR_PAD_LEFT),
                 'admission_date' => today(),
             ]);
 
+            if ($admission->guardian_email && !$guardianUser) {
+                $newUsers[] = $guardianUser = $this->createAccount($admission, 'parent', [
+                    'name'  => $admission->guardian_name,
+                    'email' => $admission->guardian_email,
+                    'phone' => $admission->guardian_phone,
+                ]);
+                $guardianUser->guardian()->create([
+                    'relation'        => $admission->guardian_relation,
+                    'emergency_phone' => $admission->guardian_phone,
+                ]);
+            }
+
+            $guardianUser?->guardian()->first()->students()->attach($student->id, ['is_primary' => true]);
+
             $admission->update(['status' => 'enrolled']);
+
+            return $newUsers;
         });
+
+        $sent = collect($newUsers)->map->sendInvitation()->every(fn ($ok) => $ok);
+
+        return back()->with($sent
+            ? ['success' => 'Student enrolled. Invitations were sent by email.']
+            : ['error' => 'Student enrolled, but an invitation email could not be sent. Check the mail settings, then use Send invitation on the Users page.']);
+    }
+
+    private function createAccount(Admission $admission, string $role, array $details): User
+    {
+        return User::create($details + [
+            'password'       => Hash::make(str()->random(40)),
+            'institution_id' => $admission->institution_id,
+            'role_id'        => Role::where('slug', $role)->firstOrFail()->id,
+            'is_active'      => true,
+        ]);
     }
 }

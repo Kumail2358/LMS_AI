@@ -31,7 +31,8 @@ class Student extends Model
 
     public function courses()
     {
-        return $this->belongsToMany(Course::class, 'enrollments')->withPivot('status','enrolled_at');
+        return $this->belongsToMany(Course::class, 'enrollments')->withPivot('status','enrolled_at')
+            ->wherePivot('status', '!=', 'dropped');
     }
 
     public function getNameAttribute(): string { return $this->user->name ?? ''; }

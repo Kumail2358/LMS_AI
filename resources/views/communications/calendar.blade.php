@@ -101,8 +101,8 @@
                     <input type="datetime-local" name="starts_at" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none" required>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">End</label>
-                    <input type="datetime-local" name="ends_at" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">End *</label>
+                    <input type="datetime-local" name="ends_at" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3">

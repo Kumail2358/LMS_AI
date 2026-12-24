@@ -4,14 +4,14 @@
 @section('content')
 <div class="max-w-2xl mx-auto space-y-6">
     <div class="flex items-center gap-4">
-        <a href="{{ route('fees.index') }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors">
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.fees') : route('fees.student', $invoice->student) }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors">
             <span class="material-symbols-outlined" style="font-size:20px">arrow_back</span>
         </a>
         <h2 class="text-xl font-black text-slate-900">Invoice #{{ $invoice->invoice_number }}</h2>
         @php
-        $sbadge = ['paid'=>'bg-emerald-50 text-emerald-700 border-emerald-200','partial'=>'bg-blue-50 text-blue-700 border-blue-200','pending'=>'bg-amber-50 text-amber-700 border-amber-200','overdue'=>'bg-red-50 text-red-700 border-red-200'][$invoice->status] ?? 'bg-slate-100 text-slate-700 border-slate-200';
+        $sbadge = ['paid'=>'bg-emerald-50 text-emerald-700 border-emerald-200','partial'=>'bg-blue-50 text-blue-700 border-blue-200','pending'=>'bg-amber-50 text-amber-700 border-amber-200','overdue'=>'bg-red-50 text-red-700 border-red-200'][$invoice->display_status] ?? 'bg-slate-100 text-slate-700 border-slate-200';
         @endphp
-        <span class="ml-auto px-3 py-1.5 rounded-full text-xs font-bold border {{ $sbadge }} capitalize">{{ $invoice->status }}</span>
+        <span class="ml-auto px-3 py-1.5 rounded-full text-xs font-bold border {{ $sbadge }} capitalize">{{ $invoice->display_status }}</span>
     </div>
 
     {{-- Invoice card --}}
@@ -25,7 +25,7 @@
                 </div>
                 <div class="text-right">
                     <p class="text-white/60 text-xs uppercase font-bold tracking-wider">Amount Due</p>
-                    <p class="text-2xl font-black mt-1">${{ number_format($invoice->amountDue(), 2) }}</p>
+                    <p class="text-2xl font-black mt-1">@money($invoice->amountDue())</p>
                 </div>
             </div>
         </div>
@@ -61,17 +61,23 @@
                     <tbody>
                         <tr class="border-b border-slate-50">
                             <td class="py-3 font-medium text-slate-900">{{ $invoice->feeType->name }}</td>
-                            <td class="py-3 text-right text-slate-900">${{ number_format($invoice->amount, 2) }}</td>
+                            <td class="py-3 text-right text-slate-900">@money($invoice->amount)</td>
                         </tr>
-                        @if($invoice->discount_amount > 0)
+                        @if($invoice->discount > 0)
                         <tr class="border-b border-slate-50">
-                            <td class="py-3 text-emerald-600">Discount {{ $invoice->discount_type === 'scholarship' ? '(Scholarship)' : '' }}</td>
-                            <td class="py-3 text-right text-emerald-600">-${{ number_format($invoice->discount_amount, 2) }}</td>
+                            <td class="py-3 text-emerald-600">Discount</td>
+                            <td class="py-3 text-right text-emerald-600">-@money($invoice->discount)</td>
+                        </tr>
+                        @endif
+                        @if($invoice->fine > 0)
+                        <tr class="border-b border-slate-50">
+                            <td class="py-3 text-red-600">Fine</td>
+                            <td class="py-3 text-right text-red-600">@money($invoice->fine)</td>
                         </tr>
                         @endif
                         <tr class="font-bold">
                             <td class="py-3">Net Total</td>
-                            <td class="py-3 text-right">${{ number_format($invoice->net_amount, 2) }}</td>
+                            <td class="py-3 text-right">@money($invoice->net_amount)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -85,44 +91,33 @@
                     @foreach($invoice->payments as $payment)
                     <div class="flex items-center justify-between py-2 border-b border-slate-50">
                         <div>
-                            <p class="text-sm font-semibold text-slate-900">{{ $payment->created_at->format('M d, Y') }}</p>
-                            <p class="text-xs text-slate-500">{{ $payment->paymentMethod?->name ?? ucfirst($payment->payment_method_type ?? 'payment') }} • Ref: {{ $payment->reference_number }}</p>
+                            <p class="text-sm font-semibold text-slate-900">{{ $payment->paid_at->format('M d, Y') }}</p>
+                            <p class="text-xs text-slate-500">{{ $payment->method_label }} • Ref: {{ $payment->transaction_id }}</p>
                         </div>
-                        <span class="font-bold text-emerald-600">${{ number_format($payment->amount, 2) }}</span>
+                        <span class="font-bold text-emerald-600">@money($payment->amount)</span>
                     </div>
                     @endforeach
                 </div>
             </div>
             @endif
 
-            {{-- Pay section --}}
-            @if($invoice->amountDue() > 0)
-            <div class="bg-slate-50 rounded-xl p-4">
-                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Make Payment</p>
-                <form method="POST" action="{{ route('fees.pay.process', $invoice) }}" class="space-y-3">
-                    @csrf
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Amount</label>
-                            <input type="number" name="amount" value="{{ $invoice->amountDue() }}" step="0.01" max="{{ $invoice->amountDue() }}"
-                                   class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Payment Method</label>
-                            <select name="payment_method_id" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                                <option value="">Select method...</option>
-                                @foreach($paymentMethods as $pm)
-                                <option value="{{ $pm->id }}">{{ $pm->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
-                        <span class="material-symbols-outlined" style="font-size:18px">payments</span>
-                        Pay ${{ number_format($invoice->amountDue(), 2) }}
-                    </button>
-                </form>
-            </div>
+            {{-- Record payment (school office only) --}}
+            @if($invoice->amountDue() > 0 && $invoice->status !== 'waived')
+            @if(auth()->user()->isAdmin())
+            <form method="POST" action="{{ route('admin.fees.payment.store', $invoice) }}" class="bg-slate-50 rounded-xl p-4 space-y-3">
+                @csrf
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Record a Payment</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <x-field name="amount" label="Amount received" type="number" step="0.01" min="0.01" :max="$invoice->amountDue()" :value="$invoice->amountDue()" required />
+                    <x-field name="method" label="Paid by" :options="\App\Models\Payment::OFFICE_METHODS" required />
+                    <x-field name="paid_at" label="Date received" type="date" :max="today()->toDateString()" :value="today()->toDateString()" required />
+                    <x-field name="transaction_id" label="Reference number" placeholder="Bank or wallet reference" />
+                </div>
+                <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">Record Payment</button>
+            </form>
+            @else
+            <p class="bg-slate-50 rounded-xl p-4 text-sm text-slate-600">Pay at the school office and quote the invoice number. The payment shows here once the office records it.</p>
+            @endif
             @endif
         </div>
     </div>

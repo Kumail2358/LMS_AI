@@ -56,15 +56,15 @@
                 <td><strong>Grade Level:</strong> {{ $student->gradeLevel?->name ?? '—' }}</td>
             </tr>
             <tr>
-                <td><strong>Date of Birth:</strong> {{ $student->date_of_birth?->format('M d, Y') ?? '—' }}</td>
-                <td><strong>Gender:</strong> {{ ucfirst($student->gender ?? '—') }}</td>
+                <td><strong>Date of Birth:</strong> {{ $student->user->date_of_birth?->format('M d, Y') ?? '—' }}</td>
+                <td><strong>Gender:</strong> {{ ucfirst($student->user->gender ?? '—') }}</td>
             </tr>
             <tr>
-                <td><strong>Blood Type:</strong> {{ $student->studentRecord?->blood_type ?? '—' }}</td>
-                <td><strong>Nationality:</strong> {{ $student->studentRecord?->nationality ?? '—' }}</td>
+                <td><strong>Blood Group:</strong> {{ $student->blood_group ?? '—' }}</td>
+                <td><strong>Nationality:</strong> {{ $student->user->nationality ?? '—' }}</td>
             </tr>
             <tr>
-                <td colspan="2"><strong>Address:</strong> {{ $student->studentRecord?->address ?? '—' }}</td>
+                <td colspan="2"><strong>Address:</strong> {{ $student->user->address ?? '—' }}</td>
             </tr>
         </table>
     </div>
@@ -77,32 +77,27 @@
                 <tr>
                     <th>Course</th>
                     <th>Teacher</th>
-                    @foreach($gradingPeriods as $gp)<th>{{ $gp }}</th>@endforeach
-                    <th>Average</th>
+                    <th>Semester</th>
+                    <th>Marks</th>
                     <th>Grade</th>
                 </tr>
             </thead>
             <tbody>
-            @foreach($courseGrades as $item)
-            @php
-            $avg = $item['average'];
-            $letter = $avg !== null ? \App\Models\Grade::computeLetterGrade($avg) : '—';
-            @endphp
+            @forelse($gradesHistory->flatten(1) as $grade)
             <tr>
-                <td>{{ $item['course']->subject->name }}</td>
-                <td>{{ $item['course']->teacher->user->name ?? '—' }}</td>
-                @foreach($gradingPeriods as $gp)
-                @php $g = collect($item['grades'])->firstWhere('grading_period', $gp); @endphp
-                <td>{{ $g ? number_format($g->score, 0).'%' : '—' }}</td>
-                @endforeach
-                <td>{{ $avg !== null ? number_format($avg,1).'%' : '—' }}</td>
-                <td><strong>{{ $letter }}</strong></td>
+                <td>{{ $grade->course->subject->name }}</td>
+                <td>{{ $grade->course->teacher->user->name ?? '—' }}</td>
+                <td>{{ $grade->semester->name }}</td>
+                <td>{{ number_format($grade->marks, 1) }}%</td>
+                <td><strong>{{ $grade->letter_grade }}</strong></td>
             </tr>
-            @endforeach
-            @if(isset($gpa))
+            @empty
+            <tr><td colspan="5">No marks recorded.</td></tr>
+            @endforelse
+            @if($gpa !== null)
             <tr>
-                <td colspan="{{ 2 + count($gradingPeriods) }}" style="text-align:right"><strong>Semester GPA:</strong></td>
-                <td colspan="2"><strong>{{ number_format($gpa, 2) }}</strong></td>
+                <td colspan="4" style="text-align:right"><strong>Overall GPA:</strong></td>
+                <td><strong>{{ number_format($gpa, 2) }}</strong></td>
             </tr>
             @endif
             </tbody>
@@ -110,15 +105,15 @@
     </div>
 
     {{-- Disciplinary --}}
-    @if($student->disciplinaryRecords->count() > 0)
+    @if($disciplinary->count() > 0)
     <div class="section">
         <div class="section-title">Disciplinary Records</div>
         <table>
             <thead><tr><th>Date</th><th>Type</th><th>Description</th></tr></thead>
             <tbody>
-            @foreach($student->disciplinaryRecords as $dr)
+            @foreach($disciplinary as $dr)
             <tr>
-                <td>{{ $dr->date->format('M d, Y') }}</td>
+                <td>{{ $dr->incident_date->format('M d, Y') }}</td>
                 <td><span class="badge badge-red">{{ ucfirst(str_replace('_',' ',$dr->type)) }}</span></td>
                 <td>{{ $dr->description }}</td>
             </tr>
@@ -129,18 +124,18 @@
     @endif
 
     {{-- Extracurricular --}}
-    @if($student->extracurricularActivities->count() > 0)
+    @if($extracurricular->count() > 0)
     <div class="section">
         <div class="section-title">Extracurricular Activities</div>
         <table>
             <thead><tr><th>Activity</th><th>Category</th><th>Role</th><th>Year</th><th>Achievement</th></tr></thead>
             <tbody>
-            @foreach($student->extracurricularActivities as $ea)
+            @foreach($extracurricular as $ea)
             <tr>
                 <td>{{ $ea->activity_name }}</td>
                 <td>{{ ucfirst($ea->category) }}</td>
                 <td>{{ $ea->role ?? '—' }}</td>
-                <td>{{ $ea->year }}</td>
+                <td>{{ $ea->start_date->format('Y') }}</td>
                 <td>{{ $ea->achievement ?? '—' }}</td>
             </tr>
             @endforeach

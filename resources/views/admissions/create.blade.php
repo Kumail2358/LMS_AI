@@ -19,82 +19,16 @@
         <div class="flex-1 h-2 bg-slate-200 rounded-full"></div>
     </div>
 
-    <form method="POST" action="{{ route('apply.step1.store') }}" class="space-y-5">
+    <form method="POST" action="{{ route('admissions.step1') }}" class="space-y-5">
         @csrf
-        <input type="hidden" name="institution_id" value="{{ request('institution_id', $institutions->first()?->id) }}">
-
-        {{-- Institution --}}
-        <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Institution</label>
-            <select name="institution_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none">
-                @foreach($institutions as $inst)
-                <option value="{{ $inst->id }}" {{ old('institution_id', session('admission.institution_id')) == $inst->id ? 'selected' : '' }}>{{ $inst->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        {{-- Name row --}}
+        <x-field name="institution_id" label="School" :options="$institutions->pluck('name', 'id')" :value="$admission?->institution_id ?? request('institution')" required />
+        <x-field name="full_name" label="Student's full name" :value="$admission?->full_name" required />
+        <x-field name="email" label="Student's email" type="email" :value="$admission?->email" placeholder="you@email.com" required />
         <div class="grid grid-cols-2 gap-4">
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">First Name</label>
-                <input type="text" name="first_name" value="{{ old('first_name') }}"
-                       class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none @error('first_name') border-red-400 @enderror"
-                       placeholder="First name" required>
-                @error('first_name')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Last Name</label>
-                <input type="text" name="last_name" value="{{ old('last_name') }}"
-                       class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none @error('last_name') border-red-400 @enderror"
-                       placeholder="Last name" required>
-                @error('last_name')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-        </div>
-
-        {{-- Email --}}
-        <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Email Address</label>
-            <input type="email" name="email" value="{{ old('email') }}"
-                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none @error('email') border-red-400 @enderror"
-                   placeholder="you@email.com" required>
-            @error('email')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-        </div>
-
-        {{-- Phone & DOB --}}
-        <div class="grid grid-cols-2 gap-4">
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Phone</label>
-                <input type="tel" name="phone" value="{{ old('phone') }}"
-                       class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
-                       placeholder="+1 234 567 8900">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Date of Birth</label>
-                <input type="date" name="date_of_birth" value="{{ old('date_of_birth') }}"
-                       class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-            </div>
-        </div>
-
-        {{-- Gender & Grade --}}
-        <div class="grid grid-cols-2 gap-4">
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Gender</label>
-                <select name="gender" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                    <option value="">Select...</option>
-                    <option value="male" {{ old('gender')=='male'?'selected':'' }}>Male</option>
-                    <option value="female" {{ old('gender')=='female'?'selected':'' }}>Female</option>
-                    <option value="other" {{ old('gender')=='other'?'selected':'' }}>Other</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Applying for Grade</label>
-                <select name="grade_level_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
-                    <option value="">Select grade...</option>
-                    @foreach($gradeLevels as $grade)
-                    <option value="{{ $grade->id }}" {{ old('grade_level_id') == $grade->id ? 'selected' : '' }}>{{ $grade->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <x-field name="phone" label="Phone" type="tel" :value="$admission?->phone" placeholder="0300 1234567" />
+            <x-field name="date_of_birth" label="Date of birth" type="date" :value="$admission?->date_of_birth?->toDateString()" />
+            <x-field name="gender" label="Gender" placeholder="Select..." :options="['male' => 'Male', 'female' => 'Female', 'other' => 'Other']" :value="$admission?->gender" />
+            <x-field name="nationality" label="Nationality" :value="$admission?->nationality" />
         </div>
 
         <button type="submit"

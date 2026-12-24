@@ -5,7 +5,7 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-xl font-black text-slate-900">My Courses</h2>
-        <p class="text-sm text-slate-500">{{ $semester?->name ?? 'Current Semester' }}</p>
+        <p class="text-sm text-slate-500">{{ $courses->first()?->semester->name ?? 'Current Semester' }}</p>
     </div>
 
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">

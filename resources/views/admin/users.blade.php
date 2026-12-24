@@ -69,6 +69,20 @@
                     <td class="px-5 py-4 text-slate-500 text-xs hidden md:table-cell">{{ $user->created_at->format('M d, Y') }}</td>
                     <td class="px-5 py-4">
                         <div class="flex items-center gap-1">
+                            @if($user->student)
+                            <a href="{{ route('records.show', $user->student) }}" title="Student record"
+                               class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined" style="font-size:16px">folder_shared</span>
+                            </a>
+                            @endif
+                            <form method="POST" action="{{ route('admin.users.invite', $user) }}">
+                                @csrf
+                                <button type="submit" title="Send invitation"
+                                        class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-primary transition-colors">
+                                    <span class="material-symbols-outlined" style="font-size:16px">forward_to_inbox</span>
+                                </button>
+                            </form>
+                            @if(!$user->is(auth()->user()))
                             <form method="POST" action="{{ route('admin.users.toggle', $user) }}">
                                 @csrf @method('PATCH')
                                 <button type="submit" title="{{ $user->is_active ? 'Deactivate' : 'Activate' }}"
@@ -76,6 +90,7 @@
                                     <span class="material-symbols-outlined" style="font-size:16px">{{ $user->is_active ? 'block' : 'check_circle' }}</span>
                                 </button>
                             </form>
+                            @endif
                         </div>
                     </td>
                 </tr>

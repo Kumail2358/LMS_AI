@@ -5,12 +5,6 @@
 <div class="max-w-2xl mx-auto space-y-4">
     <div class="flex items-center justify-between">
         <h2 class="text-xl font-black text-slate-900">Notifications</h2>
-        @if($notifications->where('read_at', null)->count() > 0)
-        <form method="POST" action="{{ route('communications.notifications.read-all') }}">
-            @csrf
-            <button type="submit" class="text-xs text-primary font-bold hover:underline">Mark all read</button>
-        </form>
-        @endif
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -28,7 +22,7 @@
             </div>
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-bold text-slate-900 {{ $isUnread ? 'text-primary' : '' }}">{{ $notif->title }}</p>
-                <p class="text-xs text-slate-600 mt-0.5">{{ $notif->message }}</p>
+                <p class="text-xs text-slate-600 mt-0.5">{{ $notif->body }}</p>
                 <p class="text-[10px] text-slate-400 mt-1">{{ $notif->created_at->diffForHumans() }}</p>
             </div>
             @if($isUnread)

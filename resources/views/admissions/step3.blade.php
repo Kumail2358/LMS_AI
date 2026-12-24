@@ -18,22 +18,19 @@
     </div>
 
     {{-- Summary box --}}
-    @if(session('admission'))
-    @php $adm = session('admission'); @endphp
     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1">
         <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Application Summary</p>
-        <p class="text-sm font-bold text-slate-900">{{ $adm['first_name'] ?? '' }} {{ $adm['last_name'] ?? '' }}</p>
-        <p class="text-xs text-slate-600">{{ $adm['email'] ?? '' }}</p>
-        <p class="text-xs text-slate-600">Grade: {{ $adm['grade_level_id'] ?? 'N/A' }}</p>
+        <p class="text-sm font-bold text-slate-900">{{ $admission->full_name }}</p>
+        <p class="text-xs text-slate-600">{{ $admission->email }}</p>
+        <p class="text-xs text-slate-600">Grade: {{ $admission->gradeLevel?->name }}</p>
     </div>
-    @endif
 
-    <form method="POST" action="{{ route('apply.step3.store') }}" enctype="multipart/form-data" class="space-y-5">
+    <form method="POST" action="{{ route('admissions.step3.post', $admission) }}" enctype="multipart/form-data" class="space-y-5">
         @csrf
 
         {{-- Document uploads --}}
         <div class="space-y-3">
-            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Required Documents</p>
+            <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Documents (upload at least one)</p>
 
             @php
             $docs = [
@@ -45,7 +42,8 @@
 
             @foreach($docs as $doc)
             <label class="block border-2 border-dashed border-slate-200 rounded-xl p-4 cursor-pointer hover:border-primary transition-colors group">
-                <input type="file" name="documents[{{ $doc['key'] }}]" class="hidden" accept=".pdf,.jpg,.jpeg,.png">
+                <input type="file" name="documents[{{ $doc['key'] }}]" class="hidden" accept=".pdf,.jpg,.jpeg,.png"
+                       onchange="this.parentElement.querySelector('[data-file-name]').textContent = this.files[0]?.name ?? 'Upload'">
                 <div class="flex items-center gap-3">
                     <div class="size-9 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                         <span class="material-symbols-outlined text-primary" style="font-size:18px">description</span>
@@ -54,29 +52,10 @@
                         <p class="text-sm font-bold text-slate-900">{{ $doc['label'] }}</p>
                         <p class="text-xs text-slate-500">PDF, JPG or PNG (max 5MB)</p>
                     </div>
-                    <span class="ml-auto text-xs font-bold text-primary">Upload</span>
+                    <span data-file-name class="ml-auto text-xs font-bold text-primary truncate max-w-32">Upload</span>
                 </div>
             </label>
             @endforeach
-        </div>
-
-        {{-- Create account section --}}
-        <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-4">
-            <p class="text-xs font-bold text-primary uppercase tracking-wider">Create Portal Account</p>
-
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Password</label>
-                <input type="password" name="password"
-                       class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none @error('password') border-red-400 @enderror"
-                       placeholder="Create a password (min 8 chars)" required>
-                @error('password')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Confirm Password</label>
-                <input type="password" name="password_confirmation"
-                       class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
-                       placeholder="Repeat your password" required>
-            </div>
         </div>
 
         {{-- Terms --}}
@@ -86,7 +65,7 @@
         </label>
 
         <div class="flex gap-3">
-            <a href="{{ route('apply.step2', ['institution_id' => session('admission.institution_id')]) }}"
+            <a href="{{ route('admissions.step2', $admission) }}"
                class="flex-1 py-3.5 border border-primary text-primary rounded-xl font-bold text-sm text-center hover:bg-primary/5 transition-colors">
                 Back
             </a>

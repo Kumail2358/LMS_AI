@@ -9,6 +9,7 @@ class Attendance extends Model
 {
     use HasFactory;
 
+    protected $table    = 'attendance';
     protected $fillable = ['student_id','course_id','date','status','remarks','recorded_by'];
     protected $casts    = ['date' => 'date'];
 

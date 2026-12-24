@@ -36,7 +36,7 @@
                 </div>
                 <div class="bg-{{ $data['pending_invoices'] > 0 ? 'amber' : 'emerald' }}-50 rounded-lg p-3 text-center">
                     <p class="text-xs text-{{ $data['pending_invoices'] > 0 ? 'amber' : 'emerald' }}-600">Outstanding</p>
-                    <p class="text-lg font-bold text-{{ $data['pending_invoices'] > 0 ? 'amber' : 'emerald' }}-700">${{ number_format($data['pending_invoices'],0) }}</p>
+                    <p class="text-lg font-bold text-{{ $data['pending_invoices'] > 0 ? 'amber' : 'emerald' }}-700">@money($data['pending_invoices'])</p>
                 </div>
             </div>
 

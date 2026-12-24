@@ -16,12 +16,6 @@
             </div>
         </div>
         <div class="flex gap-2">
-            @can('update', $student)
-            <button onclick="document.getElementById('editModal').classList.remove('hidden')"
-                    class="flex items-center gap-2 px-4 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5 transition-colors">
-                <span class="material-symbols-outlined" style="font-size:16px">edit</span> Edit
-            </button>
-            @endcan
             <a href="{{ route('records.print', $student) }}" target="_blank"
                class="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
                 <span class="material-symbols-outlined" style="font-size:16px">print</span> Print
@@ -37,15 +31,15 @@
                 Personal Information
             </h3>
             @php
+            $guardian = $student->guardians->sortByDesc('pivot.is_primary')->first();
             $fields = [
-                'Date of Birth'     => $student->date_of_birth?->format('M d, Y') ?? '—',
-                'Gender'            => ucfirst($student->gender ?? '—'),
-                'Blood Type'        => $student->studentRecord?->blood_type ?? '—',
-                'Nationality'       => $student->studentRecord?->nationality ?? '—',
-                'Religion'          => $student->studentRecord?->religion ?? '—',
-                'Address'           => $student->studentRecord?->address ?? '—',
-                'Emergency Contact' => $student->studentRecord?->emergency_contact ?? '—',
-                'Emergency Phone'   => $student->studentRecord?->emergency_phone ?? '—',
+                'Date of Birth'     => $student->user->date_of_birth?->format('M d, Y') ?? '—',
+                'Gender'            => ucfirst($student->user->gender ?? '—'),
+                'Blood Group'       => $student->blood_group ?? '—',
+                'Nationality'       => $student->user->nationality ?? '—',
+                'Address'           => $student->user->address ?? '—',
+                'Guardian'          => $guardian?->name ?? '—',
+                'Emergency Phone'   => $guardian?->emergency_phone ?? $guardian?->user->phone ?? '—',
             ];
             @endphp
             @foreach($fields as $label => $value)
@@ -64,12 +58,12 @@
             </h3>
             @php
             $afields = [
-                'Enrolled Since'     => $student->created_at->format('M d, Y'),
+                'Enrolled Since'     => ($student->admission_date ?? $student->created_at)->format('M d, Y'),
                 'Grade Level'        => $student->gradeLevel?->name ?? '—',
-                'Section'            => $student->classSection?->name ?? '—',
-                'Current GPA'        => $gpa !== null ? number_format($gpa,2) : '—',
-                'Previous School'    => $student->studentRecord?->previous_school ?? '—',
-                'Medical Conditions' => $student->studentRecord?->medical_conditions ?? 'None',
+                'Section'            => $classSection?->name ?? '—',
+                'Overall GPA'        => $gpa !== null ? number_format($gpa, 2) : '—',
+                'Class Rank'         => $currentRecord?->class_rank ?? '—',
+                'Medical Notes'      => $student->medical_notes ?? 'None',
             ];
             @endphp
             @foreach($afields as $label => $value)
@@ -80,6 +74,35 @@
             @endforeach
         </div>
 
+        {{-- Marks --}}
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 pb-3 border-b border-slate-100 mb-4">Marks</h3>
+            @forelse($gradesHistory as $semesterName => $grades)
+            <p class="text-xs font-bold text-slate-500 uppercase mt-2 mb-1">{{ $semesterName }}</p>
+            @foreach($grades as $grade)
+            <div class="flex justify-between py-1.5 text-sm">
+                <span class="text-slate-700">{{ $grade->course->subject->name }}</span>
+                <span class="font-bold text-slate-900">{{ number_format($grade->marks, 1) }}% ({{ $grade->letter_grade }})</span>
+            </div>
+            @endforeach
+            @empty
+            <p class="text-sm text-slate-400 text-center py-3">No marks recorded.</p>
+            @endforelse
+        </div>
+
+        {{-- Attendance --}}
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 pb-3 border-b border-slate-100 mb-4">Attendance This Semester</h3>
+            @forelse($attendanceSummary as $row)
+            <div class="flex justify-between py-1.5 text-sm">
+                <span class="text-slate-700">{{ $row['course']->subject->name }}</span>
+                <span class="font-bold text-slate-900">{{ $row['total'] ? $row['present'].' of '.$row['total'].' days ('.$row['rate'].'%)' : 'Not marked yet' }}</span>
+            </div>
+            @empty
+            <p class="text-sm text-slate-400 text-center py-3">No courses this semester.</p>
+            @endforelse
+        </div>
+
         {{-- Disciplinary records --}}
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
@@ -87,18 +110,18 @@
                     <span class="material-symbols-outlined text-primary" style="font-size:18px">gavel</span>
                     Disciplinary Records
                 </h3>
-                @can('update', $student)
+                @if($canEdit)
                 <button onclick="document.getElementById('discModal').classList.remove('hidden')"
                         class="text-xs text-primary font-bold hover:underline flex items-center gap-1">
                     <span class="material-symbols-outlined" style="font-size:12px">add</span> Add
                 </button>
-                @endcan
+                @endif
             </div>
-            @forelse($student->disciplinaryRecords as $dr)
+            @forelse($disciplinary as $dr)
             <div class="p-3 rounded-lg bg-red-50 border border-red-100 mb-2">
                 <div class="flex justify-between text-xs mb-1">
                     <span class="font-bold text-red-700 capitalize">{{ str_replace('_',' ',$dr->type) }}</span>
-                    <span class="text-red-500">{{ $dr->date->format('M d, Y') }}</span>
+                    <span class="text-red-500">{{ $dr->incident_date->format('M d, Y') }}</span>
                 </div>
                 <p class="text-sm text-red-800">{{ $dr->description }}</p>
             </div>
@@ -114,21 +137,21 @@
                     <span class="material-symbols-outlined text-primary" style="font-size:18px">sports</span>
                     Extracurricular Activities
                 </h3>
-                @can('update', $student)
+                @if($canEdit)
                 <button onclick="document.getElementById('extraModal').classList.remove('hidden')"
                         class="text-xs text-primary font-bold hover:underline flex items-center gap-1">
                     <span class="material-symbols-outlined" style="font-size:12px">add</span> Add
                 </button>
-                @endcan
+                @endif
             </div>
-            @forelse($student->extracurricularActivities as $ea)
+            @forelse($extracurricular as $ea)
             <div class="flex items-center gap-3 p-3 rounded-lg border border-slate-100 mb-2">
                 <div class="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
                     <span class="material-symbols-outlined text-primary" style="font-size:15px">emoji_events</span>
                 </div>
                 <div>
                     <p class="text-sm font-bold text-slate-900">{{ $ea->activity_name }}</p>
-                    <p class="text-xs text-slate-500">{{ ucfirst($ea->category) }} • {{ $ea->role ?? '' }} • {{ $ea->year }}</p>
+                    <p class="text-xs text-slate-500">{{ ucfirst($ea->category) }} • {{ $ea->role ?? '' }} • {{ $ea->start_date->format('Y') }}</p>
                 </div>
                 @if($ea->achievement)
                 <span class="ml-auto text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">{{ $ea->achievement }}</span>
@@ -141,6 +164,7 @@
     </div>
 </div>
 
+@if($canEdit)
 {{-- Add Disciplinary Modal --}}
 <div id="discModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
@@ -150,7 +174,7 @@
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
-        <form method="POST" action="{{ route('records.disciplinary', $student) }}" class="space-y-4">
+        <form method="POST" action="{{ route('records.admin.disciplinary.store', $student) }}" class="space-y-4">
             @csrf
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">Type</label>
@@ -162,12 +186,16 @@
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">Date</label>
-                <input type="date" name="date" value="{{ date('Y-m-d') }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                <input type="date" name="incident_date" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">Description</label>
                 <textarea name="description" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none resize-none" required></textarea>
             </div>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="is_visible_to_parent" value="1" checked class="rounded border-slate-300 text-primary focus:ring-primary">
+                <span class="text-sm text-slate-700">Show to the student and parents</span>
+            </label>
             <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm">Save Record</button>
         </form>
     </div>
@@ -182,7 +210,7 @@
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
-        <form method="POST" action="{{ route('records.extracurricular', $student) }}" class="space-y-4">
+        <form method="POST" action="{{ route('records.admin.extracurricular.store', $student) }}" class="space-y-4">
             @csrf
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">Activity Name</label>
@@ -198,8 +226,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">Year</label>
-                    <input type="number" name="year" value="{{ date('Y') }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase">Start Date</label>
+                    <input type="date" name="start_date" value="{{ today()->toDateString() }}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
                 </div>
             </div>
             <div>
@@ -214,4 +242,5 @@
         </form>
     </div>
 </div>
+@endif
 @endsection
