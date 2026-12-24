@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\StaffAttendance;
+use App\Models\StaffScan;
 use App\Services\StaffRegister;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -28,6 +29,7 @@ class StaffAttendanceController extends Controller
             'school' => $school,
             'staff'  => $staff,
             'days'   => $this->register->days($school, $staff->modelKeys(), $date, $date)->map(fn ($days) => $days->first()),
+            'scans'  => StaffScan::whereIn('user_id', $staff->modelKeys())->whereDate('scanned_at', $date)->orderBy('scanned_at')->get()->groupBy('user_id'),
             'isOpen' => (bool) $school->workingDays($date, $date),
         ]);
     }

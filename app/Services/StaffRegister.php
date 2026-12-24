@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Institution;
 use App\Models\LeaveRequest;
 use App\Models\StaffAttendance;
+use App\Models\StaffScan;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -79,12 +80,58 @@ class StaffRegister
                 $record = $existing[$userId] ?? new StaffAttendance(['user_id' => $userId, 'date' => $date]);
                 $times  = $row['status'] === 'absent' ? ['arrived_at' => null, 'left_at' => null] : ['arrived_at' => $row['arrived_at'] ?? null, 'left_at' => $row['left_at'] ?? null];
                 $record->fill([
-                    'status'      => $this->statusFor($manager->institution, $row['status'], $times['arrived_at']),
-                    'remarks'     => $row['remarks'] ?? null,
-                    'recorded_by' => $manager->id,
-                ] + $times)->save();
+                    'status'  => $this->statusFor($manager->institution, $row['status'], $times['arrived_at']),
+                    'remarks' => $row['remarks'] ?? null,
+                ] + $times);
+                // The page saves everyone at once. A row nobody touched stays as the device or a colleague left it.
+                if ($record->isDirty()) {
+                    $record->fill(['recorded_by' => $manager->id])->save();
+                }
             }
         });
+    }
+
+    /**
+     * Fill in a day from the person's scans: the first is when they arrived, the last is when they left.
+     * Which button they pressed is ignored, because people forget. What the office typed stays.
+     *
+     * @param int[] $newScanIds scans that were not counted before
+     */
+    public function applyScans(User $person, Carbon $date, array $newScanIds): void
+    {
+        $scans  = StaffScan::where('user_id', $person->id)->whereDate('scanned_at', $date)->orderBy('scanned_at')->get();
+        $before = $this->scanTimes($scans->except($newScanIds));
+        $now    = $this->scanTimes($scans);
+        $record = StaffAttendance::where('user_id', $person->id)->whereDate('date', $date)->first()
+            ?? new StaffAttendance(['user_id' => $person->id, 'date' => $date, 'status' => 'present']);
+
+        if ($record->status === 'absent') {
+            // Marked absent in the morning, then came in. A mark made after the scan is a decision, and stays.
+            if ($scans->last()->scanned_at->lte($record->updated_at)) {
+                return;
+            }
+            $record->status = 'present';
+        }
+
+        foreach ($now as $field => $time) {
+            // A time that differs from what the scans gave before was typed by the office.
+            if ($record->$field === null || $record->$field === $before[$field]) {
+                $record->$field = $time;
+            }
+        }
+        if ($record->isDirty('arrived_at') || !$record->exists) {
+            $record->status = $this->statusFor($person->institution, $record->status, $record->arrived_at);
+        }
+        $record->save();
+    }
+
+    /** @return array{arrived_at: ?string, left_at: ?string} */
+    private function scanTimes(Collection $scans): array
+    {
+        [$first, $last] = [$scans->first()?->scanned_at, $scans->last()?->scanned_at];
+
+        // Scanning twice at the door in the morning is not leaving.
+        return ['arrived_at' => $first?->format('H:i'), 'left_at' => $first && $first->diffInMinutes($last) >= 30 ? $last->format('H:i') : null];
     }
 
     /** With an arrival time and a start time, the clock decides between present and late. */

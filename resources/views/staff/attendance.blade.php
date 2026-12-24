@@ -14,6 +14,7 @@
                 <input type="date" name="date" aria-label="Date" value="{{ $date->toDateString() }}" max="{{ today()->toDateString() }}" class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
                 <button type="submit" class="px-5 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5">Open</button>
             </form>
+            <a href="{{ route('admin.staff-devices') }}" class="px-5 py-2.5 border border-slate-200 bg-white text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50">Devices</a>
             <a href="{{ route('admin.staff-attendance.month', ['month' => $date->format('Y-m')]) }}" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90">Month</a>
         </div>
     </div>
@@ -28,12 +29,14 @@
                 $record  = $day['record'] ?? null;
                 $leave   = $day['leave'] ?? null;
                 $options = \App\Models\StaffAttendance::STATUSES + ($leave && !$leave->is_half_day ? ['leave' => 'On leave'] : []);
-                $current = old("staff.{$person->id}.status", $day['status'] ?? ($leave ? 'half_day' : 'present'));
+                $current = old("staff.{$person->id}.status", $day['status'] ?? ($leave ? 'half_day' : ($person->device_number ? 'absent' : 'present')));
             @endphp
             <div class="px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div class="flex-1 min-w-40">
                     <p class="text-sm font-bold text-slate-900">{{ $person->name }}</p>
                     <p class="text-xs text-slate-500">{{ $person->role->name }}{{ $person->campus ? ', ' . $person->campus->name : '' }}</p>
+                    @if(isset($scans[$person->id]))<p class="text-xs text-slate-500">Scans: {{ $scans[$person->id]->map(fn ($scan) => $scan->scanned_at->format('H:i'))->unique()->implode(', ') }}</p>
+                    @elseif($person->device_number)<p class="text-xs text-slate-500">No scans</p>@endif
                     @if($leave)<p class="text-xs font-bold text-blue-700">{{ $leave->type->name }}: {{ $leave->period }}</p>@endif
                 </div>
                 <div class="flex flex-wrap gap-x-4 gap-y-1">
@@ -57,7 +60,7 @@
         </div>
         @if($staff->isNotEmpty())
         <div class="flex items-center justify-between gap-4 flex-wrap">
-            <p class="text-xs text-slate-500">Everyone starts as present unless they are on approved leave.
+            <p class="text-xs text-slate-500">Everyone starts as present unless they are on approved leave. People with a device number start as absent until they scan.
                 @if($school->staff_starts_at) If you enter an arrival time, OmniEdu decides between present and late.@endif</p>
             <button type="submit" class="px-8 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Attendance</button>
         </div>
