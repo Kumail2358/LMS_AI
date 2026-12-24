@@ -27,6 +27,8 @@ class Role extends Model
         'records.manage'       => 'Add notes and activities to student records',
         'fees.view'            => 'View invoices and payments',
         'fees.manage'          => 'Create invoices and record payments',
+        'expenses.manage'      => 'Write and cancel expense vouchers',
+        'finance.view'         => 'See the income and expense report, with the total paid in salaries',
         'messages.manage'      => 'Send messages to parents, choose how alerts go out and see the delivery log',
         'announcements.manage' => 'Post announcements and events',
         'users.manage'         => 'Create and manage teacher, student, parent and office accounts',
