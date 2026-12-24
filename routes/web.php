@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\AiUsageController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CertificateTemplateController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SalaryController;
+use App\Http\Controllers\Admin\SchoolReportController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
 use App\Http\Controllers\Admin\StaffDeviceController;
 use App\Http\Controllers\Admin\StaffLeaveController;
@@ -34,6 +36,7 @@ use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
 use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\QuestionDraftController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\StudentController;
@@ -157,6 +160,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/',                 [QuestionBankController::class, 'show'])->name('show');
             Route::post('/',                [QuestionBankController::class, 'store'])->name('store');
             Route::get('/new',              [QuestionBankController::class, 'create'])->name('create');
+            Route::middleware("can:feature,'ai-questions'")->group(function () {
+                Route::get('/drafts',                   [QuestionDraftController::class, 'index'])->name('drafts');
+                Route::post('/drafts',                  [QuestionDraftController::class, 'store'])->middleware('throttle:ai')->name('drafts.store');
+                Route::get('/drafts/{draft}',           [QuestionDraftController::class, 'edit'])->name('drafts.edit');
+                Route::put('/drafts/{draft}',           [QuestionDraftController::class, 'update'])->name('drafts.update');
+                Route::post('/drafts/{draft}/approve',  [QuestionDraftController::class, 'approve'])->name('drafts.approve');
+                Route::delete('/drafts/{draft}',        [QuestionDraftController::class, 'destroy'])->name('drafts.destroy');
+            });
             Route::get('/{question}/edit',  [QuestionBankController::class, 'edit'])->name('edit');
             Route::put('/{question}',       [QuestionBankController::class, 'update'])->name('update');
             Route::delete('/{question}',    [QuestionBankController::class, 'destroy'])->name('destroy');
@@ -281,6 +292,7 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/fee-management/online/settings', [OnlinePaymentController::class, 'updateSettings'])->name('fees.online.settings');
             Route::get('/institution',    [AdminController::class, 'institutionSettings'])->name('institution');
             Route::put('/institution',    [AdminController::class, 'updateInstitution'])->name('institution.update');
+            Route::put('/institution/ai', [AdminController::class, 'updateAiLimit'])->middleware("can:feature,'ai-reports'")->name('institution.ai');
             Route::get('/campuses',          [CampusController::class, 'index'])->name('campuses');
             Route::post('/campuses',         [CampusController::class, 'store'])->name('campuses.store');
             Route::put('/campuses/{campus}', [CampusController::class, 'update'])->name('campuses.update');
@@ -360,6 +372,12 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::get('/finance', FinanceReportController::class)->middleware('can:finance.view')->name('finance');
+
+        Route::middleware("can:feature,'ai-reports'")->group(function () {
+            Route::get('/reports',  [SchoolReportController::class, 'show'])->middleware('can:reports.view')->name('reports');
+            Route::post('/reports', [SchoolReportController::class, 'write'])->middleware(['can:reports.view', 'throttle:ai'])->name('reports.write');
+            Route::get('/ai-usage', AiUsageController::class)->middleware('can:settings.manage')->name('ai-usage');
+        });
 
         Route::middleware('can:expenses.manage')->group(function () {
             Route::get('/expenses',                          [ExpenseController::class, 'index'])->name('expenses');

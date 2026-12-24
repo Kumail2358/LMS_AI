@@ -106,10 +106,11 @@ Artisan::command('school:create', function () {
 
 // Plans are set by whoever runs the platform, never by a school.
 Artisan::command('school:list', function () {
-    $this->table(['Code', 'School', 'Plan', 'Billable students'], Institution::orderBy('name')->get()->map(fn (Institution $school) => [
+    $this->table(['Code', 'School', 'Plan', 'Billable students', 'AI this month'], Institution::orderBy('name')->get()->map(fn (Institution $school) => [
         $school->code, $school->name, Institution::PLANS[$school->plan], $school->billableStudentCount(),
+        sprintf('$%.2f of $%.2f', $school->aiUsed(), $school->aiLimit()),
     ]));
-})->purpose('List schools with their plan and the number of students to bill for');
+})->purpose('List schools with their plan, the number of students to bill for and what their AI cost');
 
 Artisan::command('school:plan {code : The school code} {plan : basic, standard or premium}', function (string $code, string $plan) {
     $school = Institution::where('code', $code)->first();
@@ -123,3 +124,17 @@ Artisan::command('school:plan {code : The school code} {plan : basic, standard o
     $school->forceFill(['plan' => $plan])->save();
     $this->info("{$school->name} is now on " . Institution::PLANS[$plan] . '.');
 })->purpose('Change the plan of a school');
+
+// The platform pays for the AI, so a school chooses its own limit only up to this.
+Artisan::command('school:ai-max {code : The school code} {rupees : Rupees a month for each student, 0 to stop AI, or "usual"}', function (string $code, string $rupees) {
+    $school = Institution::where('code', $code)->first();
+
+    if (!$school || ($rupees !== 'usual' && (!is_numeric($rupees) || $rupees < 0 || $rupees > 100000))) {
+        $this->error($school ? 'The maximum must be a number from 0 to 100000, or "usual".' : "No school has the code {$code}.");
+
+        return 1;
+    }
+
+    $school->forceFill(['ai_max_rupees_per_student' => $rupees === 'usual' ? null : $rupees])->save();
+    $this->info(sprintf('%s can choose up to Rs. %s for each student. Its limit is now Rs. %s.', $school->name, $school->aiMaxRupeesPerStudent(), $school->aiRupeesPerStudent()));
+})->purpose('Change the highest AI limit a school can choose');
