@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\MessageController;
+use App\Http\Controllers\Admin\OnlinePaymentController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
@@ -215,6 +216,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::middleware('can:settings.manage')->group(function () {
+            Route::put('/fee-management/online/settings', [OnlinePaymentController::class, 'updateSettings'])->name('fees.online.settings');
             Route::get('/institution',    [AdminController::class, 'institutionSettings'])->name('institution');
             Route::put('/institution',    [AdminController::class, 'updateInstitution'])->name('institution.update');
             Route::get('/campuses',          [CampusController::class, 'index'])->name('campuses');
@@ -339,6 +341,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
             Route::get('/fee-management/defaulters',          [DefaulterController::class, 'index'])->name('fees.defaulters');
             Route::get('/fee-management/defaulters/download', [DefaulterController::class, 'download'])->name('fees.defaulters.download');
+            Route::get('/fee-management/online',              [OnlinePaymentController::class, 'index'])->name('fees.online');
             Route::get('/fee-management/challans/print',      [ChallanController::class, 'print'])->name('fees.challans.print');
         });
 
@@ -355,6 +358,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/fee-management/challans',    [ChallanController::class, 'store'])->name('fees.challans.store');
             Route::delete('/fee-management/challans',  [ChallanController::class, 'destroy'])->name('fees.challans.destroy');
             Route::get('/fee-management/settings',     [ChallanController::class, 'settings'])->name('fees.settings');
+            Route::post('/fee-management/online/{onlinePayment}', [OnlinePaymentController::class, 'handle'])->name('fees.online.handle');
             Route::put('/fee-management/settings',     [ChallanController::class, 'updateSettings'])->name('fees.settings.update');
             Route::post('/fee-management/late-fines',  [ChallanController::class, 'applyLateFines'])->name('fees.late-fines.apply');
             Route::put('/fee-management/students/{student}', [ChallanController::class, 'updateArrangement'])->name('fees.arrangement');

@@ -45,6 +45,7 @@
         <p class="sub">{{ $invoice->campus?->name }}<br><strong>Fee Challan: {{ $copy }}</strong></p>
         <table class="info">
             <tr><td>Challan no</td><td><strong>{{ $invoice->invoice_number }}</strong></td></tr>
+            @if($invoice->oneBillNumber() && $invoice->amountDue() > 0)<tr><td>1BILL no</td><td><strong>{{ $invoice->oneBillNumber() }}</strong></td></tr>@endif
             <tr><td>Student</td><td><strong>{{ $student->user->name }}</strong></td></tr>
             <tr><td>Admission no</td><td>{{ $student->student_id }}</td></tr>
             <tr><td>Parent</td><td>{{ $student->guardians->sortByDesc('pivot.is_primary')->first()?->user->name }}</td></tr>
@@ -66,6 +67,7 @@
             <tr class="total"><td>Total payable</td><td>@money($invoice->amountDue() + $owed)</td></tr>
             @endif
         </table>
+        @if($invoice->oneBillNumber() && $invoice->amountDue() > 0)<p class="note">To pay from your phone, open your bank or wallet app, choose 1BILL and enter the 1BILL number. It pays this challan only.</p>@endif
         @if($invoice->institution->lateFineText())<p class="note">{{ $invoice->institution->lateFineText() }}</p>@endif
         @if($invoice->institution->challan_note)<p class="note">{{ $invoice->institution->challan_note }}</p>@endif
         <div class="sign"><span>Depositor</span><span>Cashier</span></div>

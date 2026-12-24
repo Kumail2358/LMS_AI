@@ -33,13 +33,21 @@ class Institution extends Model
         'staff_starts_at','staff_grace_minutes','payroll_days','payroll_lates_per_day',
     ];
 
-    protected $casts = ['is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer'];
+    protected $hidden = ['onebill_secret'];
+
+    protected $casts = ['onebill_secret' => 'encrypted', 'is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer'];
 
     public function hasFeature(string $feature): bool
     {
         $plans = array_keys(self::PLANS);
 
         return array_search($this->plan, $plans, true) >= array_search(self::FEATURES[$feature] ?? 'basic', $plans, true);
+    }
+
+    /** Parents can pay this school's challans in their bank or wallet app. */
+    public function takesOneBill(): bool
+    {
+        return $this->onebill_prefix && $this->onebill_secret;
     }
 
     /** The number a school is billed for. Alumni, withdrawn and suspended students do not count. */
