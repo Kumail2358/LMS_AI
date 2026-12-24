@@ -21,6 +21,7 @@ class Institution extends Model
         'quizzes'  => 'standard',
         'ai-reports' => 'standard',
         'ai-questions' => 'premium',
+        'ai-lessons'   => 'premium',
     ];
 
     private const GRADING_SCALE = [

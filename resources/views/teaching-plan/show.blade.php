@@ -3,6 +3,7 @@
 
 @section('content')
 @php
+$lessons    = $course->classSection->gradeLevel && $course->semester->is_current && auth()->user()->can('feature', 'ai-lessons') ? [$course->subject, $course->classSection->gradeLevel] : null;
 $grade      = $course->classSection->gradeLevel;
 $plannedIds = $errors->any() ? array_map('intval', old('planned', [])) : ($plan?->topics->modelKeys() ?? []);
 $coveredIds = $errors->any() ? array_map('intval', old('covered', [])) : $covered->keys()->all();
@@ -20,7 +21,8 @@ $weekLink   = 'px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm f
                 <p class="text-sm text-slate-500">Week of {{ $week->format('d M Y') }}{{ $week->eq($monday) ? ' (this week)' : '' }}, {{ $course->teacher->name }}</p>
             </div>
         </div>
-        <div class="flex gap-2">
+        <div class="flex gap-2 flex-wrap">
+            @if($lessons)<a href="{{ route('lesson-plans', $lessons) }}" class="{{ $weekLink }}">AI Lessons</a>@endif
             @if($previous->lt($week))<a href="{{ route('teaching-plan.show', ['course' => $course, 'week' => $previous->toDateString()]) }}" class="{{ $weekLink }}">Previous Week</a>@endif
             @if($next->gt($week))<a href="{{ route('teaching-plan.show', ['course' => $course, 'week' => $next->toDateString()]) }}" class="{{ $weekLink }}">Next Week</a>@endif
         </div>
@@ -48,6 +50,7 @@ $weekLink   = 'px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm f
                                 @if($topic->chapter)<span class="block text-xs text-slate-500">{{ $topic->chapter }}</span>@endif
                                 <span class="font-bold text-slate-900">{{ $topic->title }}</span>
                                 @if($other->isNotEmpty())<span class="block text-xs text-slate-500">Planned for {{ $other->map->format('d M')->implode(', ') }}</span>@endif
+                                @if($lessons)<a href="{{ route('lesson-plans', [...$lessons, 'syllabus_topic_id' => $topic->id]) }}" class="block text-xs text-primary font-bold hover:underline">Write lesson with AI</a>@endif
                                 @if($late)<span class="block text-xs font-bold text-red-600">Not covered in time</span>@endif
                             </td>
                             <td class="px-3 py-3 text-center"><input type="checkbox" name="planned[]" value="{{ $topic->id }}" aria-label="Plan {{ $topic->title }} this week" @checked(in_array($topic->id, $plannedIds, true)) class="size-5 rounded border-slate-300 text-primary focus:ring-primary"></td>

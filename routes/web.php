@@ -33,6 +33,7 @@ use App\Http\Controllers\DiaryController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\LessonPlanController;
 use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
 use App\Http\Controllers\QuestionBankController;
@@ -148,6 +149,17 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/',                                   [TeachingPlanController::class, 'index'])->name('teaching-plan');
         Route::get('/syllabus/{subject}/{gradeLevel}',    [SyllabusController::class, 'edit'])->name('teaching-plan.syllabus')->withoutScopedBindings();
         Route::put('/syllabus/{subject}/{gradeLevel}',    [SyllabusController::class, 'update'])->name('teaching-plan.syllabus.update')->withoutScopedBindings();
+
+        Route::middleware("can:feature,'ai-lessons'")->prefix('lessons/{subject}/{gradeLevel}')->whereNumber('lesson')->group(function () {
+            Route::get('/',                [LessonPlanController::class, 'index'])->name('lesson-plans');
+            Route::post('/',               [LessonPlanController::class, 'store'])->middleware('throttle:ai')->name('lesson-plans.store');
+            Route::get('/{lesson}',        [LessonPlanController::class, 'edit'])->name('lesson-plans.edit');
+            Route::put('/{lesson}',        [LessonPlanController::class, 'update'])->name('lesson-plans.update');
+            Route::delete('/{lesson}',     [LessonPlanController::class, 'destroy'])->name('lesson-plans.destroy');
+            Route::get('/{lesson}/print',  [LessonPlanController::class, 'print'])->name('lesson-plans.print');
+            Route::get('/{lesson}/slides', [LessonPlanController::class, 'slides'])->name('lesson-plans.slides');
+        });
+
         Route::get('/{course}',                           [TeachingPlanController::class, 'show'])->name('teaching-plan.show');
         Route::put('/{course}',                           [TeachingPlanController::class, 'update'])->name('teaching-plan.update');
     });
