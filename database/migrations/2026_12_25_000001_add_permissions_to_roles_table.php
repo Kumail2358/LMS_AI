@@ -17,7 +17,7 @@ return new class extends Migration {
 
         // Schools created later get these from Institution::booted().
         $roles = [
-            'Principal'  => ['admissions.manage', 'academics.manage', 'students.view', 'records.manage', 'fees.view', 'announcements.manage'],
+            'Principal'  => ['admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'records.manage', 'fees.view', 'announcements.manage'],
             'Accountant' => ['fees.view', 'fees.manage'],
         ];
         foreach (DB::table('institutions')->pluck('id') as $institutionId) {

@@ -190,7 +190,8 @@ class AdminController extends Controller
 
         $data = $request->validate([
             'name'      => 'required|string|max:255',
-            'email'     => ['required', 'email', Rule::unique('users')->ignore($user)],
+            // Staff sign in with their email. Children and parents may not have one.
+            'email'     => [$user->isStaff() ? 'required' : 'nullable', 'email', Rule::unique('users')->ignore($user)],
             'phone'     => 'nullable|string|max:20',
             'role_id'   => $user->isOfficeStaff() ? ['required', Rule::in($this->officeRolesFor($user)->modelKeys())] : 'prohibited',
             'campus_id' => $user->isParent() ? 'prohibited' : $this->campusRule(),
@@ -227,6 +228,10 @@ class AdminController extends Controller
     public function inviteUser(User $user)
     {
         $this->ensureCanManage($user);
+
+        if (!$user->email) {
+            return back()->with('error', "{$user->name} has no email address. Add one first.");
+        }
 
         return back()->with($this->invitationResult($user));
     }

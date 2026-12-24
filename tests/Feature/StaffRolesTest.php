@@ -55,7 +55,8 @@ class StaffRolesTest extends SchoolTestCase
         return [
             ['admissions.manage', ['/admin/admissions']],
             ['academics.manage', ['/admin/academic-years', '/admin/grade-levels', '/admin/departments', '/admin/subjects', '/admin/class-sections', '/admin/courses']],
-            ['students.view', ['/records/{student}', '/records/{student}/print']],
+            ['students.manage', ['/admin/students/{student}/edit', '/admin/students/import', '/admin/promotion']],
+            ['students.view', ['/admin/students', '/records/{student}', '/records/{student}/print']],
             ['fees.view', ['/admin/fee-management', '/fees/{student}']],
             ['fees.manage', ['/admin/fee-types', '/admin/fee-management/invoice']],
             ['announcements.manage', ['/announcements/create']],

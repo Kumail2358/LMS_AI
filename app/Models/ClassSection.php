@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCampus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class ClassSection extends Model
 {
@@ -18,4 +20,48 @@ class ClassSection extends Model
     public function classTeacher() { return $this->belongsTo(Teacher::class, 'class_teacher_id'); }
     public function courses()      { return $this->hasMany(Course::class); }
     public function enrollments()  { return $this->hasMany(Enrollment::class); }
+
+    public function activeStudentIds(): Collection
+    {
+        return $this->enrollments()->where('status', 'active')->distinct()->pluck('student_id');
+    }
+
+    /** Students already placed in any section of the same academic year. */
+    public function studentIdsInYear(): Collection
+    {
+        return Enrollment::where('status', 'active')
+            ->whereHas('classSection', fn ($q) => $q->where('academic_year_id', $this->academic_year_id))
+            ->distinct()
+            ->pluck('student_id');
+    }
+
+    /** Give students a place here, in every course the section takes. Call it inside a transaction. */
+    public function addStudents(Collection $studentIds): void
+    {
+        // Locked so two people adding students at once cannot overfill the section.
+        self::whereKey($this->id)->lockForUpdate()->first();
+
+        $courseIds = $this->courses()->pluck('id');
+
+        if ($courseIds->isEmpty()) {
+            throw ValidationException::withMessages(['student_ids' => 'Add a course to this class section first.']);
+        }
+        if ($this->activeStudentIds()->count() + $studentIds->count() > $this->capacity) {
+            throw ValidationException::withMessages(['student_ids' => "This section holds {$this->capacity} students."]);
+        }
+
+        $this->enrol($studentIds, $courseIds);
+    }
+
+    public function enrol(Collection $studentIds, Collection $courseIds): void
+    {
+        foreach ($studentIds as $studentId) {
+            foreach ($courseIds as $courseId) {
+                Enrollment::updateOrCreate(
+                    ['student_id' => $studentId, 'course_id' => $courseId],
+                    ['class_section_id' => $this->id, 'status' => 'active', 'enrolled_at' => today()]
+                );
+            }
+        }
+    }
 }

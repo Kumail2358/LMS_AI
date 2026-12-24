@@ -19,6 +19,7 @@ class Role extends Model
         'admissions.manage'    => 'Review applications and enrol students',
         'academics.manage'     => 'Set up years, grades, subjects, sections and courses',
         'students.view'        => 'View student records',
+        'students.manage'      => 'Edit student profiles, promote classes and import students',
         'records.manage'       => 'Add notes and activities to student records',
         'fees.view'            => 'View invoices and payments',
         'fees.manage'          => 'Create invoices and record payments',
@@ -28,7 +29,7 @@ class Role extends Model
     ];
 
     /** Permissions that make no sense without another one. */
-    private const REQUIRES = ['records.manage' => 'students.view', 'fees.manage' => 'fees.view'];
+    private const REQUIRES = ['students.manage' => 'students.view', 'records.manage' => 'students.view', 'fees.manage' => 'fees.view'];
 
     private const TEACHER_PERMISSIONS = ['students.view', 'records.manage', 'announcements.manage'];
 

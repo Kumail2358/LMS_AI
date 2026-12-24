@@ -3,7 +3,10 @@
 use App\Http\Controllers\Admin\AcademicSetupController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\StudentImportController;
+use App\Http\Controllers\Admin\StudentProfileController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\DashboardController;
@@ -141,6 +144,20 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('/admissions/{admission}/status',[AdmissionController::class, 'updateStatus'])->name('admissions.status');
             Route::post('/admissions/{admission}/enroll', [AdmissionController::class, 'enroll'])->name('admissions.enroll');
             Route::get('/admissions/{admission}/documents/{document}', [AdmissionController::class, 'downloadDocument'])->scopeBindings()->name('admissions.document');
+        });
+
+        Route::get('/students', [StudentProfileController::class, 'index'])->middleware('can:students.view')->name('students');
+
+        Route::middleware('can:students.manage')->group(function () {
+            Route::get('/students/import',           [StudentImportController::class, 'create'])->name('students.import');
+            Route::post('/students/import',          [StudentImportController::class, 'store'])->name('students.import.store');
+            Route::get('/students/import/template',  [StudentImportController::class, 'template'])->name('students.import.template');
+            Route::get('/students/{student}/edit',   [StudentProfileController::class, 'edit'])->name('students.edit');
+            Route::put('/students/{student}',        [StudentProfileController::class, 'update'])->name('students.update');
+            Route::post('/students/{student}/guardians', [StudentProfileController::class, 'addGuardian'])->name('students.guardians.store');
+            Route::delete('/students/{student}/guardians/{guardian}', [StudentProfileController::class, 'removeGuardian'])->name('students.guardians.destroy');
+            Route::get('/promotion',                 [PromotionController::class, 'show'])->name('promotion');
+            Route::post('/promotion/{classSection}', [PromotionController::class, 'store'])->name('promotion.store');
         });
 
         Route::middleware('can:settings.manage')->group(function () {

@@ -55,7 +55,7 @@ class Institution extends Model
 
             // Starting points. The school can change or delete them.
             $institution->roles()->create(['name' => 'Principal', 'permissions' => [
-                'admissions.manage', 'academics.manage', 'students.view', 'records.manage', 'fees.view', 'announcements.manage',
+                'admissions.manage', 'academics.manage', 'students.view', 'students.manage', 'records.manage', 'fees.view', 'announcements.manage',
             ]]);
             $institution->roles()->create(['name' => 'Accountant', 'permissions' => ['fees.view', 'fees.manage']]);
         });

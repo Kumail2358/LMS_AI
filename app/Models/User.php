@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Notifications\AccountInvitation;
+use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -31,6 +33,12 @@ class User extends Authenticatable
             'is_active'         => 'boolean',
             'password'          => 'hashed',
         ];
+    }
+
+    /** Stored one way, so the same number is always recognised. */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => Phone::normalise($value));
     }
 
     // ── Relationships ──────────────────────────────────────────────────────────
@@ -87,7 +95,7 @@ class User extends Authenticatable
     public function sendInvitation(): bool
     {
         // The "log" mailer accepts messages but never delivers them.
-        if (config('mail.default') === 'log') {
+        if (!$this->email || config('mail.default') === 'log') {
             return false;
         }
 

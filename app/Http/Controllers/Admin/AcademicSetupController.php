@@ -6,14 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassSection;
 use App\Models\Course;
 use App\Models\Department;
-use App\Models\Enrollment;
 use App\Models\GradeLevel;
 use App\Models\Semester;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -115,11 +113,11 @@ class AcademicSetupController extends Controller
         }
 
         DB::transaction(function () use ($data, $section) {
-            $studentIds = $this->sectionStudentIds($section);
+            $studentIds = $section->activeStudentIds();
             $course     = Course::create($data);
 
             // Students already in the section take its new course as well.
-            $this->enrollInCourses($section, collect([$course->id]), $studentIds);
+            $section->enrol($studentIds, collect([$course->id]));
         });
 
         return back()->with('success', 'Course created.');
@@ -131,7 +129,7 @@ class AcademicSetupController extends Controller
     {
         $this->ensureInScope($classSection);
 
-        $enrolledIds = $this->sectionStudentIds($classSection);
+        $enrolledIds = $classSection->activeStudentIds();
 
         return view('admin.section-students', [
             'classSection' => $classSection->load(['gradeLevel', 'academicYear'])->loadCount('courses'),
@@ -139,7 +137,7 @@ class AcademicSetupController extends Controller
             'available'    => Student::where('campus_id', $classSection->campus_id)
                 ->where('status', 'active')
                 ->where('grade_level_id', $classSection->grade_level_id)
-                ->whereNotIn('id', $this->studentIdsInYear($classSection))
+                ->whereNotIn('id', $classSection->studentIdsInYear())
                 ->with('user')
                 ->get()
                 ->sortBy('user.name'),
@@ -158,20 +156,8 @@ class AcademicSetupController extends Controller
         ]);
 
         $count = DB::transaction(function () use ($classSection, $data) {
-            ClassSection::whereKey($classSection->id)->lockForUpdate()->first();
-
-            $courseIds = $classSection->courses()->pluck('id');
-            if ($courseIds->isEmpty()) {
-                throw ValidationException::withMessages(['student_ids' => 'Add a course to this class section first.']);
-            }
-
-            $new = collect($data['student_ids'])->map(fn ($id) => (int) $id)->diff($this->studentIdsInYear($classSection));
-
-            if ($this->sectionStudentIds($classSection)->count() + $new->count() > $classSection->capacity) {
-                throw ValidationException::withMessages(['student_ids' => "This section holds {$classSection->capacity} students."]);
-            }
-
-            $this->enrollInCourses($classSection, $courseIds, $new);
+            $new = collect($data['student_ids'])->map(fn ($id) => (int) $id)->diff($classSection->studentIdsInYear());
+            $classSection->addStudents($new);
 
             return $new->count();
         });
@@ -192,32 +178,6 @@ class AcademicSetupController extends Controller
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
-
-    private function sectionStudentIds(ClassSection $section): Collection
-    {
-        return $section->enrollments()->where('status', 'active')->distinct()->pluck('student_id');
-    }
-
-    /** Students already placed in any section of the same academic year. */
-    private function studentIdsInYear(ClassSection $section): Collection
-    {
-        return Enrollment::where('status', 'active')
-            ->whereHas('classSection', fn ($q) => $q->where('academic_year_id', $section->academic_year_id))
-            ->distinct()
-            ->pluck('student_id');
-    }
-
-    private function enrollInCourses(ClassSection $section, Collection $courseIds, Collection $studentIds): void
-    {
-        foreach ($studentIds as $studentId) {
-            foreach ($courseIds as $courseId) {
-                Enrollment::updateOrCreate(
-                    ['student_id' => $studentId, 'course_id' => $courseId],
-                    ['class_section_id' => $section->id, 'status' => 'active', 'enrolled_at' => today()]
-                );
-            }
-        }
-    }
 
     private function uniqueInInstitution(string $table)
     {
