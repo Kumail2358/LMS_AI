@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Ai\ClaudeProvider;
+use App\Ai\Provider;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -20,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(Provider::class, fn () => new ClaudeProvider());
     }
 
     /**
@@ -37,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('feature', fn (User $user, string $feature) => $user->institution?->hasFeature($feature)
             ? Response::allow()
             : Response::deny("Your school's plan does not include this feature."));
+
+        // Each press costs money, and an answer takes a while.
+        RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(5)->by($request->user()->id));
 
         // A whole class often signs in from one school connection, so the tight limit is per account.
         RateLimiter::for('login', fn (Request $request) => [
