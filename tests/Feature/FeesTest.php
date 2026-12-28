@@ -9,6 +9,7 @@ use App\Models\GradeLevel;
 use App\Models\Institution;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Role;
 use App\Models\Student;
 use App\Models\User;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -365,5 +366,28 @@ class FeesTest extends SchoolTestCase
 
         $set(['automatic' => 0]);
         $this->assertNull($school->fresh()->next_challans_on);
+    }
+
+    public function test_the_students_page_shows_dues_and_marks_past_due_students(): void
+    {
+        $admin = $this->signIn('admin');
+        $page  = route('admin.students');
+        $this->get($page)->assertOk()->assertSee('Total Dues')->assertSee('Rs. 0.00')->assertDontSee('bg-red-50 hover:bg-red-100');
+
+        // Owed but not late yet.
+        $this->bill(today()->toDateString(), ['net_amount' => 700]);
+        $this->get($page)->assertSee('Rs. 700.00')->assertDontSee('bg-red-50 hover:bg-red-100');
+
+        // Part of a late bill is paid, and a paid bill does not count.
+        $this->pay($this->bill(today()->subDays(5)->toDateString()), ['amount' => 400])->assertSessionHasNoErrors();
+        $this->bill(today()->subDays(5)->toDateString(), ['status' => 'paid']);
+        $this->pupil();
+        $html = $this->get($page)->assertSee('Rs. 1,300.00')->assertSee('Rs. 600.00 past due')->getContent();
+        $this->assertSame(1, substr_count($html, 'bg-red-50 hover:bg-red-100'));
+
+        // Staff who may not see fees see neither the amount nor the colour.
+        $role = Role::create(['name' => 'Front desk', 'institution_id' => $admin->institution_id, 'permissions' => ['students.view']]);
+        $this->actingAs(User::factory()->create(['institution_id' => $admin->institution_id, 'role_id' => $role->id]));
+        $this->get($page)->assertOk()->assertDontSee('Total Dues')->assertDontSee('1,300.00')->assertDontSee('bg-red-50 hover:bg-red-100');
     }
 }
