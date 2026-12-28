@@ -92,7 +92,7 @@
                 @endphp
                 <tr class="hover:bg-slate-50 transition-colors">
                     <td class="px-5 py-4">
-                        <p class="font-bold text-slate-900">{{ $invoice->student->user->name }}</p>
+                        <a href="{{ route('fees.student', $invoice->student) }}" class="font-bold text-slate-900 hover:text-primary">{{ $invoice->student->user->name }}</a>
                         <p class="text-xs text-slate-500">{{ $invoice->student->student_id }}</p>
                     </td>
                     <td class="px-5 py-4 text-slate-600 font-mono text-xs hidden md:table-cell">{{ $invoice->invoice_number }}</td>

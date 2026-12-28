@@ -13,8 +13,36 @@
         </div>
     </div>
 
+    @if(!auth()->user()->campus_id)
+    <form method="POST" action="{{ route('admin.fees.challans.automatic') }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        @csrf @method('PUT')
+        <div>
+            <h3 class="font-bold text-slate-900">Collect Fees Month by Month</h3>
+            <p class="text-sm text-slate-500">
+                @if($school->next_challans_on)
+                On. The challans for {{ $school->next_challans_on->format('F Y') }} will be created on {{ $school->next_challans_on->format('M d, Y') }}, in every campus and class.
+                @else
+                Off. Turn this on to have every student's challan created each month without anyone doing it by hand.
+                @endif
+            </p>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-4">
+            <x-field name="automatic" label="Create challans" :options="['0' => 'By hand', '1' => 'Automatically every month']" :value="$school->next_challans_on ? '1' : '0'" required />
+            <x-field name="challan_day" label="Day of the month (1 to 28)" type="number" min="1" max="28" :value="$school->next_challans_on?->day ?? 1" required />
+            <x-field name="challan_due_days" label="Days families have to pay" type="number" min="1" max="60" :value="$school->challan_due_days" required />
+        </div>
+        @php $monthly = $feeTypes->where('frequency', 'monthly'); @endphp
+        <p class="text-xs {{ $monthly->isEmpty() ? 'text-red-600' : 'text-slate-500' }}">
+            {{ $monthly->isEmpty() ? 'No fee is set to Monthly yet, so there is nothing to bill.' : 'Includes the monthly fees: ' . $monthly->pluck('name')->join(', ') . '.' }}
+            Change how often a fee is charged under <a href="{{ route('admin.fee-types') }}" class="text-primary font-bold">Fee Types</a>.
+        </p>
+        <button type="submit" class="px-6 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save</button>
+    </form>
+    @endif
+
     <form method="POST" action="{{ route('admin.fees.challans.store') }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
         @csrf
+        <h3 class="font-bold text-slate-900">Create One Month by Hand</h3>
         <div class="grid sm:grid-cols-3 gap-4">
             <x-campus-field :campuses="$campuses" />
             <x-field name="month" label="Month" type="month" :value="today()->format('Y-m')" required />

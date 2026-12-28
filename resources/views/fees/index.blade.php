@@ -45,7 +45,15 @@
         </div>
     </div>
 
+    @if(session('receipt'))
+    <a href="{{ route('fees.receipt', session('receipt')) }}" target="_blank" class="inline-block text-sm text-primary font-bold hover:underline">Print the receipt for this payment</a>
+    @endif
+
+    @if($unpaid->isNotEmpty())
+    @include('fees._collect')
+    @elsecannot('fees.manage')
     <p class="text-sm text-slate-500">Pay at the school office. Payments show here once the office records them.</p>
+    @endif
 
     @can('fees.manage')
     <form method="POST" action="{{ route('admin.fees.arrangement', $student) }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">

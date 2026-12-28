@@ -9,6 +9,7 @@ use App\Models\GradeLevel;
 use App\Models\Institution;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Role;
 use App\Models\Student;
 use App\Models\User;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -243,5 +244,150 @@ class FeesTest extends SchoolTestCase
         $mistake = $this->bill(today()->toDateString());
         $this->submitForm(route('fees.invoice', $mistake), route('admin.fees.invoice.destroy', $mistake))->assertSessionHasNoErrors();
         $this->assertModelMissing($mistake);
+    }
+
+    private function collect(Student $student, array $invoices, array $input = [])
+    {
+        return $this->submitForm(route('fees.student', $student), route('admin.fees.group-payment.store', $student),
+            ['invoice_ids' => collect($invoices)->pluck('id')->all()] + $input);
+    }
+
+    public function test_several_vouchers_are_paid_together_oldest_first(): void
+    {
+        $this->signIn('admin');
+        $student = Student::first();
+        // Billed late, so its due date is after February's, but January still comes first.
+        $january  = $this->bill(today()->addDays(9)->toDateString(), ['billing_month' => '2026-01-01', 'fee_type_id' => null]);
+        $february = $this->bill(today()->addDays(5)->toDateString(), ['billing_month' => '2026-02-01', 'fee_type_id' => null]);
+        $march    = $this->bill(today()->addDays(7)->toDateString(), ['billing_month' => '2026-03-01', 'fee_type_id' => null]);
+
+        $this->get(route('fees.student', $student))->assertSeeInOrder(['Collect Payment', 'Pay all (Rs. 3,000.00)', 'January 2026 Fees', 'February 2026 Fees', 'March 2026 Fees']);
+
+        $this->collect($student, [], ['amount' => 1000])->assertSessionHasErrors('invoice_ids');
+        $this->collect($student, [$january, $march], ['amount' => 2000])->assertSessionHasErrors('invoice_ids');
+        $this->collect($student, [$january, $february], ['amount' => 2000.01])->assertSessionHasErrors('amount');
+        $this->assertSame(0, Payment::count());
+
+        $this->collect($student, [$february, $january], ['amount' => 1600, 'transaction_id' => 'SLIP-9'])->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Payment of Rs. 1,600.00 recorded. It did not cover 1 of the chosen voucher(s) in full.');
+        $this->assertSame(['paid', 'partial', 'pending'], [$january->fresh()->status, $february->fresh()->status, $march->fresh()->status]);
+        $this->assertSame(['SLIP-9', 'SLIP-9/2'], Payment::orderBy('id')->pluck('transaction_id')->all());
+
+        // The first voucher is gone from the list, so an old page cannot pay it again.
+        $this->post(route('admin.fees.group-payment.store', $student), ['invoice_ids' => [$january->id, $february->id], 'amount' => 400, 'method' => 'cash', 'paid_at' => today()->toDateString()])->assertSessionHasErrors('invoice_ids');
+        $this->collect($student, [$february, $march], ['amount' => 1400, 'transaction_id' => 'SLIP-9'])->assertSessionHasErrors('transaction_id');
+        $this->collect($student, [$february, $march], ['amount' => 1400, 'transaction_id' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(0, Invoice::unpaid()->count());
+        $this->assertEquals(3000, Payment::sum('amount'));
+
+        // Either payment opens the one receipt.
+        foreach (Payment::orderBy('id')->take(2)->get() as $payment) {
+            $this->get(route('fees.receipt', $payment))->assertOk()->assertSee(Payment::orderBy('id')->first()->receipt_number)
+                ->assertSeeInOrder(['January 2026 Fees', '1,000.00', 'February 2026 Fees', '600.00', 'Amount received', '1,600.00']);
+        }
+        $this->get(route('fees.student', $student))->assertDontSee('Collect Payment');
+    }
+
+    public function test_a_group_payment_is_judged_by_the_day_it_came_in(): void
+    {
+        $this->signIn('admin');
+        $this->fineRule(['late_fine_type' => 'per_day', 'late_fine_amount' => 50]);
+        $bills = [$this->bill(today()->subDays(10)->toDateString()), $this->bill(today()->subDays(4)->toDateString())];
+        Invoice::applyLateFines();
+        $student = Student::first();
+
+        $this->get(route('fees.student', $student))->assertSee('Pay all (Rs. 2,700.00)');
+        $input = ['paid_at' => today()->subDays(4)->toDateString()];
+        $this->collect($student, $bills, $input + ['amount' => 2700])->assertSessionHasErrors('amount');
+        $this->assertEquals(2700, Invoice::sum('net_amount'));
+        $this->collect($student, $bills, $input + ['amount' => 2300])->assertSessionHasNoErrors();
+        $this->assertSame(['paid', 'paid'], Invoice::pluck('status')->all());
+        $this->assertEquals([300, 0], Invoice::orderBy('id')->pluck('late_fine')->map(fn ($fine) => (float) $fine)->all());
+    }
+
+    public function test_only_the_fee_office_of_the_campus_takes_group_payments(): void
+    {
+        $student = Student::first();
+        $data    = ['invoice_ids' => [$this->bill(today()->toDateString())->id], 'amount' => 1000, 'method' => 'cash', 'paid_at' => today()->toDateString()];
+
+        foreach (['parent', 'student', 'teacher'] as $role) {
+            $this->signIn($role);
+            $this->post(route('admin.fees.group-payment.store', $student), $data)->assertForbidden();
+        }
+        $this->signIn('parent');
+        $this->get(route('fees.index'))->assertOk()->assertDontSee('Collect Payment');
+
+        $admin = $this->signIn('admin');
+        $admin->update(['campus_id' => Campus::create(['institution_id' => $admin->institution_id, 'name' => 'Gulshan'])->id]);
+        $this->post(route('admin.fees.group-payment.store', $student), $data)->assertForbidden();
+        $this->put(route('admin.fees.challans.automatic'), ['automatic' => 0, 'challan_day' => 1, 'challan_due_days' => 10])->assertForbidden();
+
+        // Another student's voucher cannot be slipped in.
+        $admin->update(['campus_id' => null]);
+        $this->post(route('admin.fees.group-payment.store', $this->pupil()), $data)->assertSessionHasErrors('invoice_ids');
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_challans_are_made_every_month_once_turned_on(): void
+    {
+        $this->travelTo('2027-01-20 10:00');
+        $this->signIn('admin');
+        $school  = Institution::first();
+        $student = Student::first();
+        $set     = fn (array $input) => $this->submitForm(route('admin.fees.challans'), route('admin.fees.challans.automatic'), $input)->assertSessionHasNoErrors();
+        $night   = function (string $date, int $created) {
+            $this->travelTo("{$date} 00:45");
+            $this->artisan('fees:monthly-challans')->expectsOutput("{$created} challan(s) created.")->assertSuccessful();
+        };
+
+        $night('2027-01-20', 0);
+
+        // The 5th has passed, so it starts next month.
+        $set(['automatic' => 1, 'challan_day' => 5, 'challan_due_days' => 7]);
+        $this->assertSame('2027-02-05', $school->fresh()->next_challans_on->toDateString());
+        $night('2027-02-04', 0);
+        $night('2027-02-05', 1);
+        $night('2027-02-06', 0);
+        $bill = Invoice::sole();
+        $this->assertSame(['2027-02-01', '2027-02-12'], [$bill->billing_month->toDateString(), $bill->due_date->toDateString()]);
+
+        // Months missed while the server was off are made up, and a month made by hand is not billed twice.
+        $this->travelTo('2027-03-01 10:00');
+        $this->runMonth('2027-03')->assertSessionHas('success');
+        $night('2027-04-06', 1);
+        $this->assertSame(['2027-02', '2027-03', '2027-04'], $student->invoices()->orderBy('billing_month')->get()->map(fn ($invoice) => $invoice->billing_month->format('Y-m'))->all());
+
+        // Only fees charged monthly are included.
+        foreach (FeeType::all() as $type) {
+            $this->submitForm(route('admin.fee-types'), route('admin.fee-types.update', $type), ['frequency' => 'annually'])->assertSessionHasNoErrors();
+        }
+        $this->get(route('admin.fees.challans'))->assertSee('No fee is set to Monthly yet');
+        $night('2027-05-05', 0);
+
+        $set(['automatic' => 0]);
+        $this->assertNull($school->fresh()->next_challans_on);
+    }
+
+    public function test_the_students_page_shows_dues_and_marks_past_due_students(): void
+    {
+        $admin = $this->signIn('admin');
+        $page  = route('admin.students');
+        $this->get($page)->assertOk()->assertSee('Total Dues')->assertSee('Rs. 0.00')->assertDontSee('bg-red-50 hover:bg-red-100');
+
+        // Owed but not late yet.
+        $this->bill(today()->toDateString(), ['net_amount' => 700]);
+        $this->get($page)->assertSee('Rs. 700.00')->assertDontSee('bg-red-50 hover:bg-red-100');
+
+        // Part of a late bill is paid, and a paid bill does not count.
+        $this->pay($this->bill(today()->subDays(5)->toDateString()), ['amount' => 400])->assertSessionHasNoErrors();
+        $this->bill(today()->subDays(5)->toDateString(), ['status' => 'paid']);
+        $this->pupil();
+        $html = $this->get($page)->assertSee('Rs. 1,300.00')->assertSee('Rs. 600.00 past due')->getContent();
+        $this->assertSame(1, substr_count($html, 'bg-red-50 hover:bg-red-100'));
+
+        // Staff who may not see fees see neither the amount nor the colour.
+        $role = Role::create(['name' => 'Front desk', 'institution_id' => $admin->institution_id, 'permissions' => ['students.view']]);
+        $this->actingAs(User::factory()->create(['institution_id' => $admin->institution_id, 'role_id' => $role->id]));
+        $this->get($page)->assertOk()->assertDontSee('Total Dues')->assertDontSee('1,300.00')->assertDontSee('bg-red-50 hover:bg-red-100');
     }
 }

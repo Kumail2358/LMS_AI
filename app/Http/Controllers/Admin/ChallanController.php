@@ -10,6 +10,7 @@ use App\Models\GradeLevel;
 use App\Models\Invoice;
 use App\Models\Student;
 use App\Services\ChallanRun;
+use App\Services\MonthlyChallans;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -77,6 +78,7 @@ class ChallanController extends Controller
             ->get();
 
         return view('fees.challans', [
+            'school'      => Auth::user()->institution,
             'runs'        => $runs,
             'campuses'    => $this->campuses(),
             'gradeLevels' => $this->gradeLevels(),
@@ -110,6 +112,32 @@ class ChallanController extends Controller
             . ($result['unpriced'] ? " {$result['unpriced']} student(s) were left out because their class has no amount for these fees." : '');
 
         return back()->with($result['created'] ? 'success' : 'error', $message);
+    }
+
+    /** Whether challans are made by themselves every month. This is for the whole school, not one campus. */
+    public function updateAutomatic(Request $request)
+    {
+        abort_if(Auth::user()->campus_id, 403);
+
+        $data = $request->validate([
+            'automatic'        => 'required|boolean',
+            'challan_day'      => 'required|integer|min:1|max:28',
+            'challan_due_days' => 'required|integer|min:1|max:60',
+        ]);
+
+        $school = Auth::user()->institution;
+        $next   = $school->next_challans_on;
+
+        if (!$data['automatic']) {
+            $next = null;
+        } elseif ($next?->day !== (int) $data['challan_day']) {
+            $next = MonthlyChallans::nextDate((int) $data['challan_day']);
+        }
+        $school->update(['next_challans_on' => $next, 'challan_due_days' => $data['challan_due_days']]);
+
+        return back()->with('success', $next
+            ? "Challans will be created every month. The next ones, for {$next->format('F Y')}, are created on {$next->format('M d, Y')}."
+            : 'Challans are no longer created automatically.');
     }
 
     /** Undo a run that was wrong. Anything with a payment stays. */

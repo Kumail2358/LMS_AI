@@ -444,6 +444,7 @@ Route::middleware(['auth'])->group(function () {
         Route::middleware('can:fees.manage')->group(function () {
             Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
             Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
+            Route::put('/fee-types/{feeType}',    [AdminController::class, 'updateFeeType'])->name('fee-types.update');
             Route::get('/fee-management/invoice',  [FeeController::class, 'createInvoiceForm'])->name('fees.invoice.create');
             Route::post('/fee-management/invoice', [FeeController::class, 'createInvoice'])->name('fees.invoice.store');
             Route::delete('/fee-management/invoice/{invoice}',         [FeeController::class, 'destroyInvoice'])->name('fees.invoice.destroy');
@@ -452,6 +453,7 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/fee-management/classes',      [ChallanController::class, 'updateClassFees'])->name('fees.classes.update');
             Route::get('/fee-management/challans',     [ChallanController::class, 'index'])->name('fees.challans');
             Route::post('/fee-management/challans',    [ChallanController::class, 'store'])->name('fees.challans.store');
+            Route::put('/fee-management/challans/automatic', [ChallanController::class, 'updateAutomatic'])->name('fees.challans.automatic');
             Route::delete('/fee-management/challans',  [ChallanController::class, 'destroy'])->name('fees.challans.destroy');
             Route::get('/fee-management/settings',     [ChallanController::class, 'settings'])->name('fees.settings');
             Route::post('/fee-management/online/{onlinePayment}', [OnlinePaymentController::class, 'handle'])->name('fees.online.handle');
@@ -459,6 +461,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/fee-management/late-fines',  [ChallanController::class, 'applyLateFines'])->name('fees.late-fines.apply');
             Route::put('/fee-management/students/{student}', [ChallanController::class, 'updateArrangement'])->name('fees.arrangement');
             Route::post('/fee-management/invoice/{invoice}/payments', [FeeController::class, 'recordPayment'])->name('fees.payment.store');
+            Route::post('/fee-management/students/{student}/payments', [FeeController::class, 'recordGroupPayment'])->name('fees.group-payment.store');
         });
 
         // Only an admin decides what other people may do.

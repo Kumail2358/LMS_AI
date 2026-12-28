@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -17,6 +18,14 @@ class Payment extends Model
         'mobile_wallet' => 'Mobile wallet',
     ];
 
+    /** Every payment on the same receipt: this one, and those of the other bills that were paid with it. */
+    public function onReceipt(): Collection
+    {
+        return $this->group_id
+            ? self::where('group_id', $this->group_id)->where('status', 'success')->orderBy('id')->get()
+            : new Collection([$this]);
+    }
+
     public function getReceiptNumberAttribute(): string
     {
         return 'RCT-' . str_pad($this->id, 6, '0', STR_PAD_LEFT);
@@ -28,7 +37,7 @@ class Payment extends Model
     }
 
     protected $fillable = [
-        'invoice_id','payment_method_id','processed_by','transaction_id',
+        'invoice_id','group_id','payment_method_id','processed_by','transaction_id',
         'amount','currency','status','gateway','gateway_response','paid_at','receipt',
     ];
     protected $casts = ['paid_at' => 'datetime', 'gateway_response' => 'array', 'amount' => 'decimal:2'];

@@ -29,19 +29,19 @@ class Institution extends Model
         ['grade' => 'C', 'min' => 60], ['grade' => 'D', 'min' => 50], ['grade' => 'F', 'min' => 0],
     ];
 
-    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none', 'staff_grace_minutes' => 0, 'payroll_days' => 30, 'payroll_lates_per_day' => 0];
+    protected $attributes = ['plan' => 'basic', 'late_fine_type' => 'none', 'challan_due_days' => 10, 'staff_grace_minutes' => 0, 'payroll_days' => 30, 'payroll_lates_per_day' => 0];
 
     // The plan and the AI maximum are left out on purpose: a school must not be able to change its own.
     protected $fillable = [
         'name','code','logo','address','city','country',
         'phone','email','website','timezone','currency','is_active',
-        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','grading_scale','school_days','alert_channels',
+        'late_fine_type','late_fine_amount','late_fine_max','late_fine_grace_days','late_fine_from','challan_note','next_challans_on','challan_due_days','grading_scale','school_days','alert_channels',
         'staff_starts_at','staff_grace_minutes','payroll_days','payroll_lates_per_day','ai_rupees_per_student',
     ];
 
     protected $hidden = ['onebill_secret'];
 
-    protected $casts = ['onebill_secret' => 'encrypted', 'is_active' => 'boolean', 'late_fine_from' => 'date', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer',
+    protected $casts = ['onebill_secret' => 'encrypted', 'is_active' => 'boolean', 'late_fine_from' => 'date', 'next_challans_on' => 'date', 'challan_due_days' => 'integer', 'grading_scale' => 'array', 'school_days' => 'array', 'alert_channels' => 'array', 'staff_grace_minutes' => 'integer', 'payroll_days' => 'integer', 'payroll_lates_per_day' => 'integer',
         'ai_rupees_per_student' => 'float', 'ai_max_rupees_per_student' => 'float'];
 
     public function hasFeature(string $feature): bool

@@ -20,6 +20,8 @@ class StudentProfileController extends Controller
     {
         $students = Student::forStaff(Auth::user())
             ->with(['user', 'gradeLevel', 'campus', 'guardians.user'])
+            // What each student owes, for staff who may see fees.
+            ->when(Auth::user()->can('fees.view'), fn ($q) => $q->with(['invoices' => fn ($q) => $q->unpaid()->withPaid()]))
             ->where('status', $request->query('status') ?: 'active')
             ->when($request->query('grade_level_id'), fn ($q, $id) => $q->where('grade_level_id', $id))
             ->when($request->query('campus_id'), fn ($q, $id) => $q->where('campus_id', $id))
