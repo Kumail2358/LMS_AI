@@ -390,4 +390,41 @@ class FeesTest extends SchoolTestCase
         $this->actingAs(User::factory()->create(['institution_id' => $admin->institution_id, 'role_id' => $role->id]));
         $this->get($page)->assertOk()->assertDontSee('Total Dues')->assertDontSee('1,300.00')->assertDontSee('bg-red-50 hover:bg-red-100');
     }
+
+    public function test_the_students_page_sorts_by_any_column_across_pages(): void
+    {
+        $admin = $this->signIn('admin');
+        $first = Student::first();
+        $first->user->update(['name' => 'Mid Student']);
+        $low = $this->pupil(['grade_level_id' => GradeLevel::orderBy('order')->first()->id]);
+        $low->user->update(['name' => 'Zed Student']);
+        $top = $this->pupil(['grade_level_id' => GradeLevel::orderByDesc('order')->first()->id]);
+        $top->user->update(['name' => 'Abe Student']);
+
+        // The bigger bill is mostly paid, so its student owes less.
+        $this->pay($this->bill(today()->toDateString()), ['amount' => 900])->assertSessionHasNoErrors();
+        $this->bill(today()->toDateString(), ['student_id' => $low->id, 'net_amount' => 500]);
+
+        $order = fn (string $sort, string $direction) => $this->get(route('admin.students', compact('sort', 'direction')))->assertOk()
+            ->viewData('students')->pluck('id')->all();
+        $this->assertSame([$top->id, $first->id, $low->id], $order('name', 'asc'));
+        $this->assertSame([$low->id, $first->id, $top->id], $order('name', 'desc'));
+        $this->assertSame([$low->id, $first->id, $top->id], $order('grade', 'asc'));
+        $this->assertSame([$low->id, $first->id, $top->id], $order('dues', 'desc'));
+        $this->assertSame($first->id, $order('parent', 'desc')[0]);
+        $this->assertSame([$top->id, $low->id, $first->id], $order('password', 'desc'));
+
+        // More than one page: the highest dues come first on page 1, and links and filters keep the order.
+        for ($i = 0; $i < 25; $i++) {
+            $this->pupil();
+        }
+        $page = $this->get(route('admin.students', ['sort' => 'dues', 'direction' => 'desc', 'search' => 'e']))->assertOk();
+        $this->assertSame($low->id, $page->viewData('students')->first()->id);
+        $page->assertSee('aria-sort="descending"', false)->assertSee('<input type="hidden" name="sort" value="dues">', false)->assertSee('sort=dues&amp;direction=asc&amp;search=e', false);
+
+        // Staff who may not see fees cannot learn who owes the most from the order.
+        $role = Role::create(['name' => 'Front desk', 'institution_id' => $admin->institution_id, 'permissions' => ['students.view']]);
+        $this->actingAs(User::factory()->create(['institution_id' => $admin->institution_id, 'role_id' => $role->id]));
+        $this->assertSame($order('', ''), $order('dues', 'desc'));
+    }
 }

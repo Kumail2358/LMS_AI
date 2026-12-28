@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\GradeLevel;
+use App\Models\Invoice;
 use App\Models\ParentGuardian;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\FamilyService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +32,7 @@ class StudentProfileController extends Controller
                 ->where('student_id', 'like', "%{$search}%")
                 ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"))
                 ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))))
+            ->tap(fn ($q) => $this->sort($q, (string) $request->query('sort'), $request->query('direction') === 'desc' ? 'desc' : 'asc'))
             ->latest('id')
             ->paginate(25);
 
@@ -37,6 +41,28 @@ class StudentProfileController extends Controller
             'gradeLevels' => $this->gradeLevels(),
             'campuses'    => $this->campuses(),
         ]);
+    }
+
+    /** Sorted in the database, so the order runs across every page of the list. */
+    private function sort(Builder $students, string $column, string $direction): void
+    {
+        $by = match ($column) {
+            'name'   => User::select('name')->whereColumn('users.id', 'students.user_id'),
+            'grade'  => GradeLevel::select('order')->whereColumn('grade_levels.id', 'students.grade_level_id'),
+            'parent' => User::select('users.name')
+                ->join('parents_guardians', 'parents_guardians.user_id', '=', 'users.id')
+                ->join('guardian_student', 'guardian_student.guardian_id', '=', 'parents_guardians.id')
+                ->whereColumn('guardian_student.student_id', 'students.id')
+                ->orderByDesc('guardian_student.is_primary')->orderBy('parents_guardians.id')->limit(1),
+            // Only for staff who may see fees: the order alone would tell who owes the most.
+            'dues'   => Auth::user()->can('fees.view') ? Invoice::unpaid()->whereColumn('invoices.student_id', 'students.id')
+                ->selectRaw("coalesce(sum(net_amount - coalesce((select sum(payments.amount) from payments where payments.invoice_id = invoices.id and payments.status = 'success'), 0)), 0)") : null,
+            default  => null,
+        };
+
+        if ($by) {
+            $students->orderBy($by, $direction);
+        }
     }
 
     public function edit(Student $student)

@@ -19,6 +19,9 @@
     </div>
 
     <form method="GET" class="flex flex-wrap gap-3 bg-white rounded-xl border border-slate-200 p-4">
+        @foreach(request()->only('sort', 'direction') as $name => $value)
+        @if(is_string($value))<input type="hidden" name="{{ $name }}" value="{{ $value }}">@endif
+        @endforeach
         <input type="text" name="search" value="{{ request('search') }}" class="flex-1 min-w-40 {{ $select }}" placeholder="Student, admission no, parent name or phone...">
         <select name="grade_level_id" aria-label="Grade" class="{{ $select }}">
             <option value="">All Grades</option>
@@ -45,7 +48,13 @@
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold text-slate-500 uppercase">
-                <tr><th class="px-5 py-3.5">Student</th><th class="px-5 py-3.5">Grade</th><th class="px-5 py-3.5">Parent</th>@can('fees.view')<th class="px-5 py-3.5 text-right">Total Dues</th>@endcan<th class="px-5 py-3.5"></th></tr>
+                <tr>
+                    <x-sort-heading column="name" label="Student" />
+                    <x-sort-heading column="grade" label="Grade" />
+                    <x-sort-heading column="parent" label="Parent" />
+                    @can('fees.view')<x-sort-heading column="dues" label="Total Dues" first="desc" class="text-right" />@endcan
+                    <th class="px-5 py-3.5"></th>
+                </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse($students as $student)
