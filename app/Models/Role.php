@@ -30,6 +30,7 @@ class Role extends Model
         'fees.manage'          => 'Create invoices and record payments',
         'expenses.manage'      => 'Write and cancel expense vouchers',
         'finance.view'         => 'See the income and expense report, with the total paid in salaries',
+        'reports.view'         => 'See the monthly school report, and have AI write its summary',
         'messages.manage'      => 'Send messages to parents, choose how alerts go out and see the delivery log',
         'announcements.manage' => 'Post announcements and events',
         'users.manage'         => 'Create and manage teacher, student, parent and office accounts',
