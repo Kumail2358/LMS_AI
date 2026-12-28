@@ -1,5 +1,10 @@
 @extends('layouts.app')
-@section('title', $question->exists ? 'Edit Question' : 'Add Question')
+@php
+$isDraft = $question instanceof \App\Models\QuestionDraft;
+$title   = $isDraft ? 'Check Question' : ($question->exists ? 'Edit Question' : 'Add Question');
+$bank    = [$subject, $gradeLevel];
+@endphp
+@section('title', $title)
 
 @section('content')
 @php
@@ -10,16 +15,16 @@ $right   = array_map('intval', $errors->any() ? old('right', []) : ($isTyped ? [
 @endphp
 <div class="max-w-2xl mx-auto space-y-6">
     <div class="flex items-center gap-4">
-        <a href="{{ route('question-bank.show', [$subject, $gradeLevel]) }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors" aria-label="Back to the questions">
+        <a href="{{ route($isDraft ? 'question-bank.drafts' : 'question-bank.show', $bank) }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors" aria-label="Back to the questions">
             <span class="material-symbols-outlined" style="font-size:20px">arrow_back</span>
         </a>
         <div>
-            <h2 class="text-xl font-black text-slate-900">{{ $question->exists ? 'Edit Question' : 'Add Question' }}</h2>
+            <h2 class="text-xl font-black text-slate-900">{{ $title }}</h2>
             <p class="text-sm text-slate-500">{{ $subject->name }}, {{ $gradeLevel->name }}</p>
         </div>
     </div>
 
-    <form method="POST" action="{{ $question->exists ? route('question-bank.update', [$subject, $gradeLevel, $question]) : route('question-bank.store', [$subject, $gradeLevel]) }}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+    <form method="POST" action="{{ match (true) { $isDraft => route('question-bank.drafts.update', [...$bank, $question]), $question->exists => route('question-bank.update', [...$bank, $question]), default => route('question-bank.store', $bank) } }}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
         <div>
             @csrf
             @if($question->exists) @method('PUT') @endif
@@ -62,7 +67,7 @@ $right   = array_map('intval', $errors->any() ? old('right', []) : ($isTyped ? [
             <textarea id="explanation" name="explanation" dir="auto" rows="2" maxlength="5000" placeholder="Shown with the right answer after the quiz closes" class="{{ $area }}">{{ old('explanation', $question->explanation) }}</textarea>
         </div>
 
-        <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">Save Question</button>
+        <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">{{ $isDraft ? 'Save and Approve' : 'Save Question' }}</button>
     </form>
 </div>
 <script>

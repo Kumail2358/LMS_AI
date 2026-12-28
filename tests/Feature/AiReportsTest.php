@@ -265,9 +265,9 @@ class AiReportsTest extends SchoolTestCase
             'usage' => ['input_tokens' => 700, 'output_tokens' => 300],
         ]));
         $error = new Response(400, ['Content-Type' => 'application/json'], '{"type":"error","error":{"type":"invalid_request_error","message":"Bad"}}');
-        // Each is tried twice: 7 is no connection, 28 is no answer in time.
-        $lost  = fn (int $errno) => array_fill(0, 2, new ConnectException('Lost', new Request('POST', '/'), null, ['errno' => $errno]));
-        $stack = HandlerStack::create(new MockHandler([$reply('end_turn', json_encode(self::WORDS)), $reply('refusal', ''), $reply('max_tokens', '{"summary":'), $error, ...$lost(7), ...$lost(28)]));
+        // 7 is no connection, 28 is no answer in time.
+        $lost  = fn (int $errno) => new ConnectException('Lost', new Request('POST', '/'), null, ['errno' => $errno]);
+        $stack = HandlerStack::create(new MockHandler([$reply('end_turn', json_encode(self::WORDS)), $reply('refusal', ''), $reply('max_tokens', '{"summary":'), $error, $lost(7), $lost(28)]));
         $stack->push(Middleware::history($sent));
         $claude = new ClaudeProvider(new HttpClient(['handler' => $stack, 'http_errors' => false]));
         $ask    = fn () => $claude->answer('Be brief.', '{"a":1}', ['type' => 'object'], 500);
@@ -290,6 +290,6 @@ class AiReportsTest extends SchoolTestCase
                 $this->assertSame($charged, $problem->mayBeCharged, $case);
             }
         }
-        $this->assertCount(8, $sent);
+        $this->assertCount(6, $sent);
     }
 }

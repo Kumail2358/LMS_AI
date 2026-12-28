@@ -20,6 +20,7 @@ class Institution extends Model
         'teaching-plan' => 'standard',
         'quizzes'  => 'standard',
         'ai-reports' => 'standard',
+        'ai-questions' => 'premium',
     ];
 
     private const GRADING_SCALE = [
