@@ -66,6 +66,12 @@ class Invoice extends Model
         return $query->withSum(['payments as paid_total' => fn ($q) => $q->where('status', 'success')], 'amount');
     }
 
+    /** Oldest first, by the month a bill is for, because a past month may be billed late. */
+    public static function inPayingOrder(EloquentCollection $invoices): EloquentCollection
+    {
+        return $invoices->sortBy(fn (self $invoice) => [($invoice->billing_month ?? $invoice->due_date)->format('Y-m'), $invoice->due_date->format('Y-m-d'), $invoice->id])->values();
+    }
+
     /** What the bill is for: "January 2027 Fees", or the name of its one fee. */
     public function getTitleAttribute(): string
     {

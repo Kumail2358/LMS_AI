@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Student;
+use App\Services\GroupPayment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -51,8 +52,11 @@ class FeeController extends Controller
         $optionalFees = $user->can('fees.manage')
             ? FeeType::where('institution_id', $student->institution_id)->where('is_mandatory', false)->orderBy('name')->get()
             : collect();
+        $unpaid = $user->can('fees.manage')
+            ? Invoice::inPayingOrder($invoices->whereIn('status', Invoice::UNPAID))
+            : collect();
 
-        return view('fees.index', compact('student', 'invoices', 'siblings', 'optionalFees'));
+        return view('fees.index', compact('student', 'invoices', 'siblings', 'optionalFees', 'unpaid'));
     }
 
     public function showInvoice(Invoice $invoice)
@@ -75,9 +79,9 @@ class FeeController extends Controller
     {
         $this->authorizeInvoiceAccess($payment->invoice);
         abort_unless($payment->status === 'success', 404);
-        $payment->load(['invoice.institution', 'invoice.campus', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy']);
+        $payments = $payment->onReceipt()->load(['invoice.institution', 'invoice.campus', 'invoice.feeType', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy']);
 
-        return view('fees.receipt', compact('payment'));
+        return view('fees.receipt', compact('payments'));
     }
 
     /** Delete a bill made by mistake. Once money has been received it has to stay. */
@@ -160,6 +164,30 @@ class FeeController extends Controller
         });
 
         return back()->with('success', 'Payment of ' . $invoice->institution->formatMoney($data['amount']) . ' recorded.');
+    }
+
+    /** One amount for several of a student's unpaid bills, oldest first. Needs fees.manage, like recordPayment. */
+    public function recordGroupPayment(Request $request, Student $student, GroupPayment $payment)
+    {
+        $this->ensureInScope($student);
+
+        $data = $request->validate([
+            'invoice_ids'    => 'required|array',
+            'invoice_ids.*'  => 'integer|distinct',
+            'amount'         => 'required|numeric|decimal:0,2|min:0.01',
+            'method'         => ['required', Rule::in(array_keys(Payment::OFFICE_METHODS))],
+            'transaction_id' => 'nullable|string|max:100|unique:payments,transaction_id',
+            'paid_at'        => 'required|date|before_or_equal:today',
+        ], ['invoice_ids.required' => 'Tick at least one voucher.']);
+
+        $payments = $payment->record($student, array_map('intval', $data['invoice_ids']), (float) $data['amount'], $data['method'],
+            $data['transaction_id'] ?? null, Carbon::parse($data['paid_at']), Auth::user());
+        $unpaid   = Invoice::whereKey($data['invoice_ids'])->unpaid()->count();
+
+        return back()
+            ->with('success', 'Payment of ' . $student->institution->formatMoney($data['amount']) . ' recorded.'
+                . ($unpaid ? " It did not cover {$unpaid} of the chosen voucher(s) in full." : ''))
+            ->with('receipt', $payments->first()->id);
     }
 
     // ── Payment Methods ────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\Role;
 use App\Services\HomeworkReminders;
 use App\Services\Messenger;
+use App\Services\MonthlyChallans;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,10 @@ Artisan::command('inspire', function () {
 Artisan::command('fees:late-fines', function () {
     $this->info(Invoice::applyLateFines() . ' invoice(s) changed.');
 })->purpose('Bring late fines up to date in every school')->dailyAt('00:30');
+
+Artisan::command('fees:monthly-challans', function (MonthlyChallans $challans) {
+    $this->info($challans->createDue() . ' challan(s) created.');
+})->purpose('Create this month\'s challans in schools that have them made automatically')->dailyAt('00:45');
 
 // After school, so families hear about it with the evening still ahead.
 Artisan::command('homework:remind', function (HomeworkReminders $reminders) {

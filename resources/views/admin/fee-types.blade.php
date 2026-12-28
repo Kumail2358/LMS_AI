@@ -71,6 +71,15 @@
                     </div>
                     <p class="text-xs text-slate-500">@money($ft->default_amount) • {{ $ft->frequency === 'once' ? 'One time' : ucfirst($ft->frequency) }}</p>
                 </div>
+                <form method="POST" action="{{ route('admin.fee-types.update', $ft) }}" class="flex items-center gap-2">
+                    @csrf @method('PUT')
+                    <select name="frequency" aria-label="How often {{ $ft->name }} is charged" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
+                        @foreach(['monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'semester' => 'Per semester', 'annually' => 'Yearly', 'once' => 'One time'] as $f => $frequencyLabel)
+                        <option value="{{ $f }}" @selected($ft->frequency === $f)>{{ $frequencyLabel }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="text-xs text-primary font-bold hover:underline">Save</button>
+                </form>
             </div>
             @empty
             <p class="text-sm text-slate-400 text-center py-8">No fee types added yet.</p>

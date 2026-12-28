@@ -415,4 +415,14 @@ class AdminController extends Controller
         FeeType::create(array_merge($data, ['institution_id' => Auth::user()->institution_id]));
         return back()->with('success', 'Fee type created.');
     }
+
+    /** Monthly fees are the ones that go on the automatic challans. */
+    public function updateFeeType(Request $request, FeeType $feeType)
+    {
+        $this->ensureSameInstitution($feeType->institution_id);
+
+        $feeType->update($request->validate(['frequency' => 'required|in:once,monthly,quarterly,annually,semester']));
+
+        return back()->with('success', "{$feeType->name} saved.");
+    }
 }

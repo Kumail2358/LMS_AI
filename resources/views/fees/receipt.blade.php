@@ -1,4 +1,4 @@
-@php $invoice = $payment->invoice; $student = $invoice->student; @endphp
+@php $payment = $payments->first(); $invoice = $payment->invoice; $student = $invoice->student; @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,10 +30,17 @@
         <tr><td>Date received</td><td>{{ $payment->paid_at->format('d M Y') }}</td></tr>
         <tr><td>Student</td><td>{{ $student->user->name }} ({{ $student->student_id }})</td></tr>
         <tr><td>Class</td><td>{{ $student->gradeLevel?->name }}</td></tr>
+        @if($payments->count() === 1)
         <tr><td>For</td><td>{{ $invoice->title }} ({{ $invoice->invoice_number }})</td></tr>
+        @endif
         <tr><td>Paid by</td><td>{{ $payment->method_label }}, ref {{ $payment->transaction_id }}</td></tr>
-        <tr class="paid"><td>Amount received</td><td>@money($payment->amount)</td></tr>
-        <tr><td>Still to pay on this bill today</td><td>@money($invoice->amountDue())</td></tr>
+        @if($payments->count() > 1)
+        @foreach($payments as $part)
+        <tr><td>{{ $part->invoice->title }}<br>{{ $part->invoice->invoice_number }}</td><td>@money($part->amount)</td></tr>
+        @endforeach
+        @endif
+        <tr class="paid"><td>Amount received</td><td>@money($payments->sum('amount'))</td></tr>
+        <tr><td>Still to pay on {{ $payments->count() > 1 ? 'these bills' : 'this bill' }} today</td><td>@money($payments->sum(fn ($part) => $part->invoice->amountDue()))</td></tr>
     </table>
     <p class="foot">Received by {{ $payment->processedBy?->name ?? 'the school office' }}.</p>
 </div>

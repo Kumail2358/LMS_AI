@@ -128,7 +128,10 @@
             @if(auth()->user()->can('fees.manage'))
             <form method="POST" action="{{ route('admin.fees.payment.store', $invoice) }}" class="bg-slate-50 rounded-xl p-4 space-y-3">
                 @csrf
-                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Record a Payment</p>
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Record a Payment</p>
+                    <a href="{{ route('fees.student', $invoice->student) }}#collect" class="text-xs text-primary font-bold hover:underline">Pay several vouchers together</a>
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                     <x-field name="amount" label="Amount received" type="number" step="0.01" min="0.01" :max="$invoice->amountDue()" :value="$invoice->amountDue()" required />
                     <x-field name="method" label="Paid by" :options="\App\Models\Payment::OFFICE_METHODS" required />
