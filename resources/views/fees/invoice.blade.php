@@ -100,6 +100,8 @@
                 </table>
             </div>
 
+            @include('fees._stamp')
+
             {{-- Payment history --}}
             @if($invoice->payments->count() > 0)
             <div>

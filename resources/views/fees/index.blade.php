@@ -81,6 +81,10 @@
     @include('fees._student-scholarships')
     @endif
 
+    @if($months->isNotEmpty())
+    @include('fees._months')
+    @endif
+
     {{-- Invoices --}}
     @forelse($invoices as $invoice)
     @php

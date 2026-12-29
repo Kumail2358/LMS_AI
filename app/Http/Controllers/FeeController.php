@@ -46,6 +46,11 @@ class FeeController extends Controller
             ->orderBy('due_date')
             ->get();
 
+        // Newest month first, and each month's payments in the order they came in.
+        $months = $invoices->sortBy(fn (Invoice $invoice) => $invoice->month()->format('Y-m-d'))
+            ->groupBy(fn (Invoice $invoice) => $invoice->month()->format('Y-m'))
+            ->reverse();
+
         // Lets a parent switch between their children.
         $siblings = $user->isParent() ? $user->guardian->students()->with('user')->get() : collect();
 
@@ -62,7 +67,7 @@ class FeeController extends Controller
             ? Scholarship::where('institution_id', $student->institution_id)->where('is_active', true)->orderBy('name')->get()
             : collect();
 
-        return view('fees.index', compact('student', 'invoices', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships'));
+        return view('fees.index', compact('student', 'invoices', 'months', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships'));
     }
 
     public function showInvoice(Invoice $invoice)
@@ -85,7 +90,7 @@ class FeeController extends Controller
     {
         $this->authorizeInvoiceAccess($payment->invoice);
         abort_unless($payment->status === 'success', 404);
-        $payments = $payment->onReceipt()->load(['invoice.institution', 'invoice.campus', 'invoice.feeType', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy']);
+        $payments = $payment->onReceipt()->load(['invoice.institution', 'invoice.campus', 'invoice.feeType', 'invoice.payments', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy']);
 
         return view('fees.receipt', compact('payments'));
     }
@@ -184,7 +189,12 @@ class FeeController extends Controller
             'method'         => ['required', Rule::in(array_keys(Payment::OFFICE_METHODS))],
             'transaction_id' => 'nullable|string|max:100|unique:payments,transaction_id',
             'paid_at'        => 'required|date|before_or_equal:today',
-        ], ['invoice_ids.required' => 'Tick at least one voucher.']);
+            // The notes handed over at the checkout, only to work out the change.
+            'tendered'       => 'exclude_unless:method,cash|nullable|numeric|decimal:0,2|gte:amount',
+        ], [
+            'invoice_ids.required' => 'Tick at least one voucher.',
+            'tendered.gte'         => 'The cash given is less than the amount to pay now.',
+        ]);
 
         $payments = $payment->record($student, array_map('intval', $data['invoice_ids']), (float) $data['amount'], $data['method'],
             $data['transaction_id'] ?? null, Carbon::parse($data['paid_at']), Auth::user());
@@ -193,7 +203,8 @@ class FeeController extends Controller
         return back()
             ->with('success', 'Payment of ' . $student->institution->formatMoney($data['amount']) . ' recorded.'
                 . ($unpaid ? " It did not cover {$unpaid} of the chosen voucher(s) in full." : ''))
-            ->with('receipt', $payments->first()->id);
+            ->with('receipt', $payments->first()->id)
+            ->with('change', isset($data['tendered']) ? round($data['tendered'] - $data['amount'], 2) : null);
     }
 
     // ── Payment Methods ────────────────────────────────────────────────────────

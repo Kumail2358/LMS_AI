@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CertificateTemplateController;
 use App\Http\Controllers\Admin\ChallanController;
+use App\Http\Controllers\Admin\CheckoutController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\ExpenseController;
@@ -443,6 +444,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::middleware('can:fees.manage')->group(function () {
+            Route::get('/fee-checkout',           CheckoutController::class)->name('fee-checkout');
             Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
             Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
             Route::put('/fee-types/{feeType}',    [AdminController::class, 'updateFeeType'])->name('fee-types.update');

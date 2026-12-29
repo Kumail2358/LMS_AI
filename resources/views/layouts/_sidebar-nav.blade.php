@@ -25,6 +25,7 @@
             ['can'=>'academics.manage', 'feature'=>'diary', 'route'=>'diary', 'icon'=>'auto_stories', 'label'=>'Class Diary'],
             ['can'=>'academics.manage', 'route'=>'admin.timetable', 'icon'=>'calendar_view_week', 'label'=>'Timetable'],
             ['can'=>'exams.manage', 'route'=>'admin.exams', 'icon'=>'history_edu', 'label'=>'Exams'],
+            ['can'=>'fees.manage', 'route'=>'admin.fee-checkout', 'icon'=>'point_of_sale', 'label'=>'Fee Checkout'],
             ['can'=>'fees.manage', 'route'=>'admin.fee-types',  'icon'=>'receipt',           'label'=>'Fee Types'],
             ['can'=>'fees.view', 'route'=>'admin.fees',       'icon'=>'account_balance_wallet','label'=>'Fee Management'],
             ['can'=>'payroll.manage', 'route'=>'admin.payroll', 'icon'=>'payments', 'label'=>'Payroll'],

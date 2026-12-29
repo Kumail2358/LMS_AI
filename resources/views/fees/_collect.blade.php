@@ -5,7 +5,7 @@
     <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
             <h3 class="font-bold text-slate-900">Collect Payment</h3>
-            <p class="text-sm text-slate-500">Vouchers are paid oldest first. Ticking one also ticks every voucher before it.</p>
+            <p class="text-sm text-slate-500">Vouchers are paid oldest first. Ticking one also ticks every voucher before it. <a href="{{ route('admin.fee-checkout', ['student' => $student->id]) }}" class="text-primary font-bold hover:underline">Open in Fee Checkout</a></p>
         </div>
         <label class="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
             <input type="checkbox" id="collect-all" class="rounded border-slate-300 text-primary focus:ring-primary">
@@ -38,38 +38,4 @@
     <button type="submit" class="px-6 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Record Payment</button>
 </form>
 
-@push('scripts')
-<script>
-(() => {
-    const form   = document.getElementById('collect');
-    const boxes  = [...form.querySelectorAll('[name="invoice_ids[]"]')];
-    const all    = document.getElementById('collect-all');
-    const amount = form.elements.amount;
-
-    const showAll = () => {
-        const count = boxes.filter(box => box.checked).length;
-        all.checked = count === boxes.length;
-        all.indeterminate = count > 0 && count < boxes.length;
-    };
-    const changed = () => {
-        const total = boxes.reduce((sum, box) => sum + (box.checked ? Number(box.dataset.due) : 0), 0);
-        amount.value = total ? total.toFixed(2) : '';
-        showAll();
-    };
-
-    // The ticked vouchers always run from the oldest without a gap.
-    boxes.forEach((box, index) => box.addEventListener('change', () => {
-        boxes.forEach((other, place) => {
-            if (box.checked && place < index) other.checked = true;
-            if (!box.checked && place > index) other.checked = false;
-        });
-        changed();
-    }));
-    all.addEventListener('change', () => {
-        boxes.forEach(box => { box.checked = all.checked; });
-        changed();
-    });
-    showAll();
-})();
-</script>
-@endpush
+@include('fees._voucher-ticks')

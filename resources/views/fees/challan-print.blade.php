@@ -70,6 +70,7 @@
         @if($invoice->oneBillNumber() && $invoice->amountDue() > 0)<p class="note">To pay from your phone, open your bank or wallet app, choose 1BILL and enter the 1BILL number. It pays this challan only.</p>@endif
         @if($invoice->institution->lateFineText())<p class="note">{{ $invoice->institution->lateFineText() }}</p>@endif
         @if($invoice->institution->challan_note)<p class="note">{{ $invoice->institution->challan_note }}</p>@endif
+        @include('fees._stamp')
         <div class="sign"><span>Depositor</span><span>Cashier</span></div>
     </section>
     @endforeach
