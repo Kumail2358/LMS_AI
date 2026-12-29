@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Scholarship;
 use App\Models\Student;
+use App\Services\ChallanUpdate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -62,7 +63,7 @@ class ScholarshipController extends Controller
     }
 
     /** Give a scholarship to one or more students. Giving it again changes its months. */
-    public function give(Request $request)
+    public function give(Request $request, ChallanUpdate $challans)
     {
         $data = $request->validate([
             'scholarship_id' => ['required', $this->existsInInstitution('scholarships')],
@@ -70,6 +71,7 @@ class ScholarshipController extends Controller
             'student_ids.*'  => ['distinct', $this->existsInScope('students')],
             'from'           => 'required|date_format:Y-m',
             'until'          => 'nullable|date_format:Y-m|after_or_equal:from',
+            'update_unpaid'  => 'boolean',
         ], [
             'scholarship_id.required' => 'Choose a scholarship.',
             'student_ids.required'    => 'Choose at least one student.',
@@ -81,9 +83,21 @@ class ScholarshipController extends Controller
             'awarded_date' => "{$data['from']}-01",
             'expiry_date'  => isset($data['until']) ? Carbon::createFromFormat('!Y-m', $data['until'])->endOfMonth()->toDateString() : null,
         ];
+        $earlier = $scholarship->students()->whereKey($data['student_ids'])->get()->mapWithKeys(fn ($student) => [$student->id => $student->pivot->awarded_date]);
         $scholarship->students()->syncWithoutDetaching(array_fill_keys($data['student_ids'], $months));
+        $given = "{$scholarship->name} given to " . count($data['student_ids']) . ' student(s).';
 
-        return back()->with('success', "{$scholarship->name} given to " . count($data['student_ids']) . ' student(s). It applies to new challans only.');
+        if (!$request->boolean('update_unpaid')) {
+            return back()->with('success', "{$given} It applies to new challans only.");
+        }
+
+        $from    = Carbon::createFromFormat('!Y-m', $data['from']);
+        $changed = Student::whereKey($data['student_ids'])->get()
+            // Months it used to cover are included, so moving the first month later takes it off them.
+            ->sum(fn (Student $student) => $challans->apply($student, $from->min($earlier[$student->id] ?? $from), fees: false));
+
+        return back()->with('success', "{$given} {$changed} unpaid challan(s) changed, and new ones will follow it."
+            . ($changed ? '' : ' Challans with a payment, and invoices made by hand, never change.'));
     }
 
     public function remove(Scholarship $scholarship, Student $student)
@@ -92,7 +106,7 @@ class ScholarshipController extends Controller
         $this->ensureInScope($student);
         $scholarship->students()->detach($student);
 
-        return back()->with('success', "{$scholarship->name} removed from {$student->name}. Challans already made stay as they are.");
+        return back()->with('success', "{$scholarship->name} removed from {$student->name}. Challans already made keep it. To change unpaid ones too, save the student's fee arrangement.");
     }
 
     private function validated(Request $request, ?Scholarship $scholarship = null): array

@@ -31,7 +31,8 @@
             <x-field name="scholarship_id" label="Give a scholarship" placeholder="Choose one" :options="$availableScholarships->pluck('name', 'id')" required />
             @include('fees._scholarship-months')
         </div>
-        <p class="text-xs text-slate-500">Leave the last month empty for no end. It applies to new challans only.</p>
+        <p class="text-xs text-slate-500">Leave the last month empty for no end.</p>
+        @include('fees._scholarship-update')
         <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Give Scholarship</button>
     </form>
     @elseif($scholarships->isEmpty())

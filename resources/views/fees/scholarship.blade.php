@@ -68,6 +68,7 @@
             </div>
             <input type="search" id="student-search" aria-label="Find a student" placeholder="Find by name, admission number or class" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
             <x-student-picker :students="$students" />
+            @include('fees._scholarship-update')
             <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">Give Scholarship</button>
         </form>
     </div>
