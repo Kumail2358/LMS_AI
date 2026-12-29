@@ -28,10 +28,7 @@ class StudentProfileController extends Controller
             ->where('status', $request->query('status') ?: 'active')
             ->when($request->query('grade_level_id'), fn ($q, $id) => $q->where('grade_level_id', $id))
             ->when($request->query('campus_id'), fn ($q, $id) => $q->where('campus_id', $id))
-            ->when($request->query('search'), fn ($q, $search) => $q->where(fn ($q) => $q
-                ->where('student_id', 'like', "%{$search}%")
-                ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"))
-                ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))))
+            ->when($request->query('search'), fn ($q, $search) => $q->search($search))
             ->tap(fn ($q) => $this->sort($q, (string) $request->query('sort'), $request->query('direction') === 'desc' ? 'desc' : 'asc'))
             ->latest('id')
             ->paginate(25);

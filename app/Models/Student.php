@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCampus;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Collection;
@@ -31,6 +32,15 @@ class Student extends Model
     public function records()      { return $this->hasMany(StudentRecord::class); }
     public function disciplinaryRecords(){ return $this->hasMany(DisciplinaryRecord::class); }
     public function extracurriculars(){ return $this->hasMany(ExtracurricularActivity::class); }
+
+    /** By name, admission number, or a parent's name or phone. */
+    public function scopeSearch(Builder $query, string $search): void
+    {
+        $query->where(fn ($q) => $q
+            ->where('student_id', 'like', "%{$search}%")
+            ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")));
+    }
 
     public function scholarships()
     {

@@ -42,6 +42,10 @@
         <tr class="paid"><td>Amount received</td><td>@money($payments->sum('amount'))</td></tr>
         <tr><td>Still to pay on {{ $payments->count() > 1 ? 'these bills' : 'this bill' }} today</td><td>@money($payments->sum(fn ($part) => $part->invoice->amountDue()))</td></tr>
     </table>
+    {{-- Only once every bill on the receipt is settled. --}}
+    @if($payments->every(fn ($part) => $part->invoice->stamp()))
+    @include('fees._stamp', ['stamp' => $payments->every(fn ($part) => $part->invoice->stamp() === 'CASH') ? 'CASH' : 'PAID'])
+    @endif
     <p class="foot">Received by {{ $payment->processedBy?->name ?? 'the school office' }}.</p>
 </div>
 </body>

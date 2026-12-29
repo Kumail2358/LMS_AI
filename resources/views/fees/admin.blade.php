@@ -9,6 +9,10 @@
             <p class="text-sm text-slate-500">Manage invoices and track payments</p>
         </div>
         @can('fees.manage')
+        <a href="{{ route('admin.fee-checkout') }}"
+           class="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold ml-auto hover:border-primary hover:text-primary transition-colors">
+            <span class="material-symbols-outlined" style="font-size:16px">point_of_sale</span> Fee Checkout
+        </a>
         <a href="{{ route('admin.fees.invoice.create') }}"
            class="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
             <span class="material-symbols-outlined" style="font-size:16px">add</span> New Invoice

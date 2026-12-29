@@ -69,7 +69,24 @@ class Invoice extends Model
     /** Oldest first, by the month a bill is for, because a past month may be billed late. */
     public static function inPayingOrder(EloquentCollection $invoices): EloquentCollection
     {
-        return $invoices->sortBy(fn (self $invoice) => [($invoice->billing_month ?? $invoice->due_date)->format('Y-m'), $invoice->due_date->format('Y-m-d'), $invoice->id])->values();
+        return $invoices->sortBy(fn (self $invoice) => [$invoice->month()->format('Y-m'), $invoice->due_date->format('Y-m-d'), $invoice->id])->values();
+    }
+
+    /** The month a bill counts towards. One made by hand counts towards the month it is due. */
+    public function month(): CarbonInterface
+    {
+        return $this->billing_month ?? $this->due_date;
+    }
+
+    /** The stamp for a bill with nothing left to pay: CASH when all of it was paid in cash, otherwise PAID. */
+    public function stamp(): ?string
+    {
+        if ($this->status !== 'paid') {
+            return null;
+        }
+        $payments = $this->payments->where('status', 'success');
+
+        return $payments->isNotEmpty() && $payments->every('gateway', 'cash') ? 'CASH' : 'PAID';
     }
 
     /** What the bill is for: "January 2027 Fees", or the name of its one fee. */
