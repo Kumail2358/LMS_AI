@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Campus;
+use App\Models\FeeType;
 use App\Models\Institution;
 use App\Models\Invoice;
 use App\Models\Scholarship;
@@ -105,6 +106,51 @@ class ScholarshipsTest extends SchoolTestCase
         $this->put(route('admin.fees.scholarships.update', $merit), ['name' => 'Merit', 'kind' => 'percent', 'value' => 50]);
         $this->assertFalse($merit->fresh()->is_active);
         $this->assertEquals(0, $this->bill('2027-06')->discount);
+    }
+
+    public function test_unpaid_challans_follow_a_new_arrangement_or_scholarship(): void
+    {
+        $this->travelTo('2027-02-10');
+        $this->signIn('admin');
+        $student   = Student::first();
+        $transport = FeeType::where('name', 'Transport Fee')->sole();
+        $arrange   = fn (array $input) => $this->submitForm(route('fees.student', $student), route('admin.fees.arrangement', $student), $input)->assertSessionHasNoErrors();
+        $january   = $this->bill('2027-01');
+        $february  = $this->bill('2027-02');
+        $march     = $this->bill('2027-03');
+        $march->payments()->create(['amount' => 100, 'status' => 'success', 'paid_at' => now()]);
+        $february->update(['late_fine' => 50, 'net_amount' => 5050]);
+        $net       = fn () => array_map(fn (Invoice $bill) => (float) $bill->fresh()->net_amount, [$january, $february, $march]);
+
+        // From this month on, but never a challan with a payment.
+        $arrange(['fee_discount_percent' => 10, 'optional_fee_ids' => [$transport->id]])
+            ->assertSessionHas('success', 'Fee arrangement saved. 1 unpaid challan(s) changed, and new ones will follow it.');
+        $this->assertSame([5000.0, 6350.0, 5000.0], $net());
+        $this->assertSame(['Tuition Fee', 'Transport Fee'], $february->items()->pluck('name')->all());
+
+        // Saving again changes nothing, and an empty month leaves every challan alone.
+        $arrange([])->assertSessionHas('success', fn ($text) => str_contains($text, ' 0 unpaid challan(s) changed'));
+        $arrange(['fee_discount_percent' => 0, 'optional_fee_ids' => [], 'update_from' => '']);
+        $this->assertSame([5000.0, 6350.0, 5000.0], $net());
+
+        // A yearly fee is not put on a month's challan.
+        $transport->update(['frequency' => 'annually']);
+        $arrange(['optional_fee_ids' => [$transport->id], 'update_from' => '2027-01']);
+        $this->assertSame([5000.0, 7050.0, 5000.0], $net());
+        $this->post(route('admin.fees.arrangement', $student), ['_method' => 'PUT', 'update_from' => '2027-01']);
+        $this->assertSame([5000.0, 5050.0, 5000.0], $net());
+
+        // A scholarship changes the unpaid challans of its months, and giving it again moves it.
+        $this->give($full = $this->scholarship('Full', ['discount_percent' => 100]), '2027-01', '2027-01')
+            ->assertSessionHas('success', 'Full given to 1 student(s). 1 unpaid challan(s) changed, and new ones will follow it.');
+        $this->assertSame([[0.0, 5050.0, 5000.0], 'paid'], [$net(), $january->fresh()->status]);
+        $this->give($full, '2027-02');
+        $this->assertSame([[5000.0, 0.0, 5000.0], 'pending', 'paid'], [$net(), $january->fresh()->status, $february->fresh()->status]);
+
+        // Unticked, it is for new challans only.
+        $this->post(route('admin.fees.scholarships.give'), ['scholarship_id' => $full->id, 'student_ids' => [$student->id], 'from' => '2027-01'])
+            ->assertSessionHas('success', 'Full given to 1 student(s). It applies to new challans only.');
+        $this->assertSame([5000.0, 0.0, 5000.0], $net());
     }
 
     public function test_only_the_fee_office_of_the_school_and_campus_manages_them(): void

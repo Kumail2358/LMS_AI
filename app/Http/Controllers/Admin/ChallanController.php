@@ -10,6 +10,7 @@ use App\Models\GradeLevel;
 use App\Models\Invoice;
 use App\Models\Student;
 use App\Services\ChallanRun;
+use App\Services\ChallanUpdate;
 use App\Services\MonthlyChallans;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -212,7 +213,7 @@ class ChallanController extends Controller
 
     // ── One student ────────────────────────────────────────────────────────────
 
-    public function updateArrangement(Request $request, Student $student)
+    public function updateArrangement(Request $request, Student $student, ChallanUpdate $challans)
     {
         $this->ensureInScope($student);
 
@@ -220,12 +221,19 @@ class ChallanController extends Controller
             'fee_discount_percent' => 'nullable|numeric|min:0|max:100',
             'optional_fee_ids'     => 'nullable|array',
             'optional_fee_ids.*'   => Rule::in($this->feeTypes()->where('is_mandatory', false)->modelKeys()),
+            'update_from'          => 'nullable|date_format:Y-m',
         ]);
 
         $student->update(['fee_discount_percent' => $data['fee_discount_percent'] ?? 0]);
         $student->optionalFees()->sync($data['optional_fee_ids'] ?? []);
 
-        return back()->with('success', 'Fee arrangement saved. It applies to new challans only.');
+        if (!isset($data['update_from'])) {
+            return back()->with('success', 'Fee arrangement saved. It applies to new challans only.');
+        }
+        $changed = $challans->apply($student, Carbon::createFromFormat('!Y-m', $data['update_from']), fees: true);
+
+        return back()->with('success', "Fee arrangement saved. {$changed} unpaid challan(s) changed, and new ones will follow it."
+            . ($changed ? '' : ' Challans with a payment, and invoices made by hand, never change.'));
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────

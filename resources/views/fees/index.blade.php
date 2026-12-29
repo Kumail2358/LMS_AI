@@ -72,6 +72,10 @@
                 <p class="text-sm text-slate-400">No optional fees. To make one, add a fee type with Mandatory unticked.</p>
                 @endforelse
             </div>
+            <div>
+                <x-field name="update_from" label="Also change unpaid challans from" type="month" :value="today()->format('Y-m')" />
+                <p class="text-xs text-slate-500 mt-1">Leave it empty to change new challans only. Challans with a payment never change.</p>
+            </div>
         </div>
         <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Arrangement</button>
     </form>
