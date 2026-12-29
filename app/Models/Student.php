@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCampus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Collection;
@@ -30,7 +31,12 @@ class Student extends Model
     public function records()      { return $this->hasMany(StudentRecord::class); }
     public function disciplinaryRecords(){ return $this->hasMany(DisciplinaryRecord::class); }
     public function extracurriculars(){ return $this->hasMany(ExtracurricularActivity::class); }
-    public function scholarships() { return $this->belongsToMany(Scholarship::class, 'student_scholarships')->withPivot('awarded_date','expiry_date'); }
+
+    public function scholarships()
+    {
+        return $this->belongsToMany(Scholarship::class, 'student_scholarships')->using(StudentScholarship::class)
+            ->withPivot('awarded_date', 'expiry_date')->withTimestamps();
+    }
 
     /** Optional fees this student pays, such as transport. */
     public function optionalFees() { return $this->belongsToMany(FeeType::class); }
@@ -57,6 +63,34 @@ class Student extends Model
         return self::where('institution_id', $this->institution_id)
             ->whereKeyNot($this->id)
             ->whereHas('guardians', fn ($q) => $q->whereIn('parents_guardians.id', $this->guardians()->select('parents_guardians.id')));
+    }
+
+    /**
+     * What comes off a month's challan: the student's own discount, then each scholarship. Every percentage
+     * is of the full amount, and together they never take off more than the challan.
+     *
+     * @return array<int, array{name: string, amount: float}>
+     */
+    public function discountsOn(float $amount, CarbonInterface $month): array
+    {
+        $lines = [];
+        $left  = $amount;
+        $take  = function (string $name, float $discount) use (&$lines, &$left) {
+            $discount = min($discount, $left);
+            if ($discount > 0) {
+                $lines[] = ['name' => $name, 'amount' => $discount];
+                $left    = round($left - $discount, 2);
+            }
+        };
+
+        $take('Discount', round($amount * $this->fee_discount_percent / 100, 2));
+        foreach ($this->scholarships->sortBy('id') as $scholarship) {
+            if ($scholarship->is_active && $scholarship->pivot->covers($month)) {
+                $take($scholarship->name, $scholarship->discountOn($amount));
+            }
+        }
+
+        return $lines;
     }
 
     public function getNameAttribute(): string { return $this->user->name ?? ''; }

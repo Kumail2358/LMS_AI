@@ -19,10 +19,10 @@ class Invoice extends Model
     protected $fillable = [
         'institution_id','campus_id','student_id','fee_type_id','academic_year_id','semester_id',
         'invoice_number','amount','discount','fine','net_amount','due_date','status','notes',
-        'billing_month','late_fine','late_fine_waived',
+        'billing_month','late_fine','late_fine_waived','discount_lines',
     ];
     protected $casts = ['due_date' => 'date', 'amount' => 'decimal:2', 'net_amount' => 'decimal:2',
-        'billing_month' => 'date', 'late_fine' => 'decimal:2', 'late_fine_waived' => 'boolean'];
+        'billing_month' => 'date', 'late_fine' => 'decimal:2', 'late_fine_waived' => 'boolean', 'discount_lines' => 'array'];
 
     public function institution()  { return $this->belongsTo(Institution::class); }
     public function student()      { return $this->belongsTo(Student::class); }
@@ -117,6 +117,12 @@ class Invoice extends Model
         return $this->items->isEmpty()
             ? collect([['name' => $this->title, 'amount' => $this->amount]])
             : $this->items->map(fn (InvoiceItem $item) => ['name' => $item->name, 'amount' => $item->amount]);
+    }
+
+    /** @return Collection<int, array{name: string, amount: string|float}> what makes up the discount, such as each scholarship */
+    public function discounts(): Collection
+    {
+        return collect($this->discount_lines ?? ($this->discount > 0 ? [['name' => 'Discount', 'amount' => $this->discount]] : []));
     }
 
     /**

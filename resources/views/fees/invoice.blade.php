@@ -66,12 +66,12 @@
                             <td class="py-3 text-right text-slate-900">@money($line['amount'])</td>
                         </tr>
                         @endforeach
-                        @if($invoice->discount > 0)
+                        @foreach($invoice->discounts() as $line)
                         <tr class="border-b border-slate-50">
-                            <td class="py-3 text-emerald-600">Discount</td>
-                            <td class="py-3 text-right text-emerald-600">-@money($invoice->discount)</td>
+                            <td class="py-3 text-emerald-600">{{ $line['name'] }}</td>
+                            <td class="py-3 text-right text-emerald-600">-@money($line['amount'])</td>
                         </tr>
-                        @endif
+                        @endforeach
                         @if($invoice->fine > 0)
                         <tr class="border-b border-slate-50">
                             <td class="py-3 text-red-600">Fine</td>

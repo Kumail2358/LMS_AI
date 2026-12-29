@@ -57,7 +57,7 @@
             @foreach($invoice->lines() as $line)
             <tr><td>{{ $line['name'] }}</td><td>@money($line['amount'])</td></tr>
             @endforeach
-            @if($invoice->discount > 0)<tr><td>Discount</td><td>-@money($invoice->discount)</td></tr>@endif
+            @foreach($invoice->discounts() as $line)<tr><td>{{ $line['name'] }}</td><td>-@money($line['amount'])</td></tr>@endforeach
             @if($invoice->fine > 0)<tr><td>Fine</td><td>@money($invoice->fine)</td></tr>@endif
             @if($invoice->late_fine > 0)<tr><td>Late fine</td><td>@money($invoice->late_fine)</td></tr>@endif
             @if($paid > 0)<tr><td>Already paid</td><td>-@money($paid)</td></tr>@endif
