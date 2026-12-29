@@ -92,12 +92,13 @@ class ScholarshipController extends Controller
         }
 
         $from    = Carbon::createFromFormat('!Y-m', $data['from']);
-        $changed = Student::whereKey($data['student_ids'])->get()
+        $students = Student::whereKey($data['student_ids'])->get();
+        $changed  = $students
             // Months it used to cover are included, so moving the first month later takes it off them.
             ->sum(fn (Student $student) => $challans->apply($student, $from->min($earlier[$student->id] ?? $from), fees: false));
 
-        return back()->with('success', "{$given} {$changed} unpaid challan(s) changed, and new ones will follow it."
-            . ($changed ? '' : ' Challans with a payment, and invoices made by hand, never change.'));
+        return back()->with('success', "{$given} {$changed} unpaid bill(s) changed, and new ones will follow it."
+            . ($students->count() === 1 ? $challans->leftAlone($students->first(), $from) : ''));
     }
 
     public function remove(Scholarship $scholarship, Student $student)

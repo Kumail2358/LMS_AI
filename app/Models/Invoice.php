@@ -139,7 +139,24 @@ class Invoice extends Model
     /** @return Collection<int, array{name: string, amount: string|float}> what makes up the discount, such as each scholarship */
     public function discounts(): Collection
     {
-        return collect($this->discount_lines ?? ($this->discount > 0 ? [['name' => 'Discount', 'amount' => $this->discount]] : []));
+        return collect($this->discount_lines ?: ($this->discount > 0 ? [['name' => 'Discount', 'amount' => $this->discount]] : []));
+    }
+
+    /** The discount the office typed on a bill made by hand. A monthly challan never has one. */
+    public function typedDiscount(): float
+    {
+        if ($this->billing_month) {
+            return 0;
+        }
+
+        return (float) ($this->discount_lines ? collect($this->discount_lines)->where('typed', true)->sum('amount') : $this->discount);
+    }
+
+    /** @return array<int, float> what these bills take off, by scholarship */
+    public static function takenBy(Collection $invoices): array
+    {
+        return $invoices->where('status', '!=', 'waived')->flatMap(fn (self $invoice) => $invoice->discount_lines ?? [])
+            ->whereNotNull('scholarship_id')->groupBy('scholarship_id')->map->sum('amount')->all();
     }
 
     /**

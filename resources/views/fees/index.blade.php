@@ -60,7 +60,7 @@
         @csrf @method('PUT')
         <h3 class="font-bold text-slate-900">Fee Arrangement</h3>
         <div class="grid sm:grid-cols-2 gap-4 items-start">
-            <x-field name="fee_discount_percent" label="Discount on monthly challans (%)" type="number" min="0" max="100" step="0.01" :value="$student->fee_discount_percent" />
+            <x-field name="fee_discount_percent" label="Discount (%)" type="number" min="0" max="100" step="0.01" :value="$student->fee_discount_percent" />
             <div>
                 <p class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Optional fees this student pays</p>
                 @forelse($optionalFees as $fee)
@@ -73,13 +73,17 @@
                 @endforelse
             </div>
             <div>
-                <x-field name="update_from" label="Also change unpaid challans from" type="month" :value="today()->format('Y-m')" />
-                <p class="text-xs text-slate-500 mt-1">Leave it empty to change new challans only. Challans with a payment never change.</p>
+                <x-field name="update_from" label="Also change unpaid bills from" type="month" :value="today()->format('Y-m')" />
+                <p class="text-xs text-slate-500 mt-1">Leave it empty to change new bills only. Bills with a payment never change.</p>
             </div>
         </div>
         <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Arrangement</button>
     </form>
     @endcan
+
+    @if($preview)
+    @include('fees._preview')
+    @endif
 
     @if($scholarships->isNotEmpty() || auth()->user()->can('fees.manage'))
     @include('fees._student-scholarships')

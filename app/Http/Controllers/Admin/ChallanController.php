@@ -110,7 +110,8 @@ class ChallanController extends Controller
 
         $message = "{$result['created']} challan(s) created."
             . ($result['skipped'] ? " {$result['skipped']} student(s) already had one for this month." : '')
-            . ($result['unpriced'] ? " {$result['unpriced']} student(s) were left out because their class has no amount for these fees." : '');
+            . ($result['unpriced'] ? " {$result['unpriced']} student(s) were left out because their class has no amount for these fees." : '')
+            . ($result['classless'] ? " {$result['classless']} student(s) were left out because they have no class. Set it on the student's Edit page." : '');
 
         return back()->with($result['created'] ? 'success' : 'error', $message);
     }
@@ -232,8 +233,8 @@ class ChallanController extends Controller
         }
         $changed = $challans->apply($student, Carbon::createFromFormat('!Y-m', $data['update_from']), fees: true);
 
-        return back()->with('success', "Fee arrangement saved. {$changed} unpaid challan(s) changed, and new ones will follow it."
-            . ($changed ? '' : ' Challans with a payment, and invoices made by hand, never change.'));
+        return back()->with('success', "Fee arrangement saved. {$changed} unpaid bill(s) changed, and new ones will follow it."
+            . $challans->leftAlone($student, Carbon::createFromFormat('!Y-m', $data['update_from'])));
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
