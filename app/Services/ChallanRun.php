@@ -34,7 +34,7 @@ class ChallanRun
             $billed = Invoice::whereDate('billing_month', $month)->where('institution_id', $campus->institution_id)->pluck('student_id')->flip();
 
             Student::where('campus_id', $campus->id)->where('status', 'active')->whereIn('grade_level_id', $gradeLevelIds)
-                ->with('optionalFees')
+                ->with(['optionalFees', 'scholarships'])
                 ->chunkById(200, function ($students) use ($campus, $month, $dueDate, $prices, $year, $billed, &$result) {
                     $items = [];
 
@@ -52,7 +52,8 @@ class ChallanRun
                         }
 
                         $amount   = round($fees->sum('amount'), 2);
-                        $discount = round($amount * $student->fee_discount_percent / 100, 2);
+                        $lines    = $student->discountsOn($amount, $month);
+                        $discount = round(array_sum(array_column($lines, 'amount')), 2);
 
                         $invoice = Invoice::create([
                             'institution_id'   => $campus->institution_id,
@@ -62,7 +63,8 @@ class ChallanRun
                             'billing_month'    => $month,
                             'amount'           => $amount,
                             'discount'         => $discount,
-                            'net_amount'       => $amount - $discount,
+                            'discount_lines'   => $lines ?: null,
+                            'net_amount'       => round($amount - $discount, 2),
                             'due_date'         => $dueDate,
                             // A full scholarship leaves nothing to collect.
                             'status'           => $amount > $discount ? 'pending' : 'paid',

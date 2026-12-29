@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Campus;
+use App\Models\Institution;
+use App\Models\Invoice;
+use App\Models\Scholarship;
+use App\Models\Student;
+use Tests\SchoolTestCase;
+
+/** Scholarships, who holds them, and what they take off monthly challans. The demo student pays 5,000 a month. */
+class ScholarshipsTest extends SchoolTestCase
+{
+    private function scholarship(string $name, array $data): Scholarship
+    {
+        return Scholarship::create($data + ['institution_id' => Student::first()->institution_id, 'name' => $name]);
+    }
+
+    private function give(Scholarship $scholarship, string $from, ?string $until = null)
+    {
+        $student = Student::first();
+
+        return $this->submitForm(route('fees.student', $student), route('admin.fees.scholarships.give'),
+            ['scholarship_id' => $scholarship->id, 'from' => $from, 'until' => $until ?? '']);
+    }
+
+    private function bill(string $month): Invoice
+    {
+        $this->submitForm(route('admin.fees.challans'), route('admin.fees.challans.store'), ['month' => $month])->assertSessionHas('success');
+
+        return Invoice::whereDate('billing_month', "{$month}-01")->where('student_id', Student::first()->id)->sole();
+    }
+
+    public function test_the_admin_adds_edits_and_deletes_scholarships(): void
+    {
+        $this->signIn('admin');
+        $list = route('admin.fees.scholarships');
+        $add  = fn (array $input) => $this->submitForm($list, route('admin.fees.scholarships.store'), $input);
+
+        $add(['name' => 'Merit', 'kind' => 'percent', 'value' => 101])->assertSessionHasErrors('value');
+        $add(['name' => 'Merit', 'kind' => 'percent', 'value' => 25])->assertSessionHasNoErrors();
+        $add(['name' => 'Merit', 'kind' => 'amount', 'value' => 500])->assertSessionHasErrors('name');
+        $add(['name' => 'Need', 'kind' => 'amount', 'value' => 1500])->assertSessionHasNoErrors();
+        $this->get($list)->assertSeeInOrder(['Merit', '25%', 'Need', 'Rs. 1,500.00']);
+
+        // Changing the type leaves nothing of the old one behind.
+        $merit = Scholarship::where('name', 'Merit')->sole();
+        $page  = route('admin.fees.scholarships.show', $merit);
+        $this->submitForm($page, route('admin.fees.scholarships.update', $merit), ['kind' => 'amount', 'value' => 300])->assertSessionHasNoErrors();
+        $this->assertEquals([0, 300, true], [$merit->refresh()->discount_percent, $merit->discount_amount, $merit->is_active]);
+
+        $this->submitForm($page, route('admin.fees.scholarships.give'), ['student_ids' => [Student::first()->id]])->assertSessionHasNoErrors();
+        $this->get($page)->assertSee('Students with this scholarship (1)')->assertDontSee('Delete Scholarship');
+        $this->delete(route('admin.fees.scholarships.destroy', $merit))->assertSessionHas('error');
+        $this->submitForm($page, route('admin.fees.scholarships.remove', [$merit, Student::first()]))->assertSessionHas('success');
+        $this->get($page)->assertSee('Delete Scholarship');
+        $this->delete(route('admin.fees.scholarships.destroy', $merit))->assertSessionHas('success');
+        $this->assertSame(['Need'], Scholarship::pluck('name')->all());
+    }
+
+    public function test_several_scholarships_come_off_the_challan_together(): void
+    {
+        $this->signIn('admin');
+        $student = Student::first();
+        $student->update(['fee_discount_percent' => 10]);
+        $this->give($merit = $this->scholarship('Merit', ['discount_percent' => 25]), '2027-01')->assertSessionHasNoErrors();
+        $this->give($this->scholarship('Need', ['discount_amount' => 700]), '2027-01')->assertSessionHasNoErrors();
+
+        $bill = $this->bill('2027-01');
+        $this->assertEquals([5000, 2450, 2550, 'pending'], [$bill->amount, $bill->discount, $bill->net_amount, $bill->status]);
+        foreach ([route('fees.invoice', $bill), route('fees.invoice.print', $bill)] as $page) {
+            $this->get($page)->assertOk()->assertSeeInOrder(['Discount', '500.00', 'Merit', '1,250.00', 'Need', '700.00', '2,550.00']);
+        }
+
+        // Later changes leave the challan alone.
+        $merit->update(['name' => 'Renamed', 'discount_percent' => 50]);
+        $this->get(route('fees.invoice', $bill))->assertSee('Merit')->assertDontSee('Renamed');
+
+        // Together they never take off more than the challan.
+        $this->give($this->scholarship('Big', ['discount_amount' => 9000]), '2027-02');
+        $covered = $this->bill('2027-02');
+        $this->assertEquals([5000, 0, 'paid'], [$covered->discount, $covered->net_amount, $covered->status]);
+        $this->assertEquals([500, 2500, 700, 1300], array_column($covered->discount_lines, 'amount'));
+    }
+
+    public function test_a_scholarship_counts_only_in_its_months_and_while_active(): void
+    {
+        $this->signIn('admin');
+        $merit = $this->scholarship('Merit', ['discount_percent' => 50]);
+        $this->give($merit, '2027-03', '2027-02')->assertSessionHasErrors('until');
+        $this->give($merit, '2027-02', '2027-03')->assertSessionHasNoErrors();
+        $this->get(route('fees.student', Student::first()))->assertSee('From Feb 2027 until Mar 2027');
+
+        $this->assertEquals(0, $this->bill('2027-01')->discount);
+        $this->assertEquals(2500, $this->bill('2027-02')->discount);
+        $this->assertEquals(2500, $this->bill('2027-03')->discount);
+        $this->assertEquals(0, $this->bill('2027-04')->discount);
+
+        // Giving it again changes the months instead of doubling it.
+        $this->give($merit, '2027-02')->assertSessionHasNoErrors();
+        $this->assertEquals(2500, $this->bill('2027-05')->discount);
+
+        $this->submitForm(route('admin.fees.scholarships.show', $merit), route('admin.fees.scholarships.update', $merit))->assertSessionHasNoErrors();
+        $this->put(route('admin.fees.scholarships.update', $merit), ['name' => 'Merit', 'kind' => 'percent', 'value' => 50]);
+        $this->assertFalse($merit->fresh()->is_active);
+        $this->assertEquals(0, $this->bill('2027-06')->discount);
+    }
+
+    public function test_only_the_fee_office_of_the_school_and_campus_manages_them(): void
+    {
+        $student = Student::first();
+        $merit   = $this->scholarship('Merit', ['discount_percent' => 50]);
+        $merit->students()->attach($student, ['awarded_date' => '2027-01-01']);
+        $input   = ['scholarship_id' => $merit->id, 'student_ids' => [$student->id], 'from' => '2027-01'];
+
+        foreach (['parent', 'student', 'teacher'] as $role) {
+            $this->signIn($role);
+            $this->post(route('admin.fees.scholarships.store'), ['name' => 'Mine', 'kind' => 'percent', 'value' => 100])->assertForbidden();
+            $this->post(route('admin.fees.scholarships.give'), $input)->assertForbidden();
+        }
+        $this->signIn('parent');
+        $this->get(route('fees.index'))->assertOk()->assertSee('Merit')->assertDontSee('Give Scholarship')->assertDontSee('Remove');
+
+        // Another school's scholarship cannot be opened or given.
+        $admin  = $this->signIn('admin');
+        $theirs = $this->scholarship('Theirs', ['institution_id' => Institution::create(['name' => 'Other', 'code' => 'OTH'])->id, 'discount_percent' => 5]);
+        $this->get(route('admin.fees.scholarships.show', $theirs))->assertForbidden();
+        $this->delete(route('admin.fees.scholarships.destroy', $theirs))->assertForbidden();
+        $this->post(route('admin.fees.scholarships.give'), ['scholarship_id' => $theirs->id] + $input)->assertSessionHasErrors('scholarship_id');
+
+        // Someone who sees one campus uses the school's list, for that campus's students only.
+        $admin->update(['campus_id' => Campus::create(['institution_id' => $admin->institution_id, 'name' => 'Gulshan'])->id]);
+        $this->get(route('admin.fees.scholarships'))->assertOk()->assertSee('Merit')->assertDontSee('Add Scholarship');
+        $this->get(route('admin.fees.scholarships.show', $merit))->assertOk()->assertDontSee($student->name)->assertDontSee('Edit Scholarship');
+        $this->put(route('admin.fees.scholarships.update', $merit), ['name' => 'X', 'kind' => 'percent', 'value' => 1])->assertForbidden();
+        $this->post(route('admin.fees.scholarships.give'), $input)->assertSessionHasErrors('student_ids.0');
+        $this->delete(route('admin.fees.scholarships.remove', [$merit, $student]))->assertForbidden();
+        $this->assertSame(1, $merit->students()->count());
+    }
+}

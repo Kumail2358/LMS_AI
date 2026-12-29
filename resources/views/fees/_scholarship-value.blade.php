@@ -1,0 +1,1 @@
+{{ $scholarship->kind === 'amount' ? auth()->user()->institution->formatMoney($scholarship->value) : $scholarship->value . '%' }}

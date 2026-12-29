@@ -8,6 +8,7 @@ use App\Models\GradeLevel;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
+use App\Models\Scholarship;
 use App\Models\Student;
 use App\Services\GroupPayment;
 use Illuminate\Database\Eloquent\Collection;
@@ -56,7 +57,12 @@ class FeeController extends Controller
             ? Invoice::inPayingOrder($invoices->whereIn('status', Invoice::UNPAID))
             : collect();
 
-        return view('fees.index', compact('student', 'invoices', 'siblings', 'optionalFees', 'unpaid'));
+        $scholarships = $student->scholarships()->orderBy('name')->get();
+        $availableScholarships = $user->can('fees.manage')
+            ? Scholarship::where('institution_id', $student->institution_id)->where('is_active', true)->orderBy('name')->get()
+            : collect();
+
+        return view('fees.index', compact('student', 'invoices', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships'));
     }
 
     public function showInvoice(Invoice $invoice)

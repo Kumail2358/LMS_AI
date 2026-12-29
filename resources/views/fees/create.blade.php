@@ -6,6 +6,7 @@
     <div>
         <a href="{{ route('admin.fees') }}" class="text-xs text-primary font-bold hover:underline">Back to fees</a>
         <h2 class="text-xl font-black text-slate-900 mt-1">New Invoice</h2>
+        <p class="text-sm text-slate-500">Scholarships come off monthly challans only. Here, type any discount yourself.</p>
     </div>
 
     <form method="POST" action="{{ route('admin.fees.invoice.store') }}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">

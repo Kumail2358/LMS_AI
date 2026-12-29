@@ -77,6 +77,10 @@
     </form>
     @endcan
 
+    @if($scholarships->isNotEmpty() || auth()->user()->can('fees.manage'))
+    @include('fees._student-scholarships')
+    @endif
+
     {{-- Invoices --}}
     @forelse($invoices as $invoice)
     @php
