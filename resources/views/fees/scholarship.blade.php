@@ -9,7 +9,7 @@
         </a>
         <div>
             <h2 class="text-xl font-black text-slate-900">{{ $scholarship->name }}</h2>
-            <p class="text-sm text-slate-500">@include('fees._scholarship-value') off each monthly challan{{ $scholarship->is_active ? '' : ', turned off now' }}</p>
+            <p class="text-sm text-slate-500">@include('fees._scholarship-value') off each month{{ $scholarship->is_active ? '' : ', turned off now' }}</p>
         </div>
     </div>
 

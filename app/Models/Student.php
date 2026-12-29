@@ -76,27 +76,34 @@ class Student extends Model
     }
 
     /**
-     * What comes off a month's challan: the student's own discount, then each scholarship. Every percentage
-     * is of the full amount, and together they never take off more than the challan.
+     * What comes off a month's bill: the student's own discount, then each scholarship. Every percentage
+     * is of the full amount, and together they never take off more than the bill.
      *
+     * @param array<int, float> $taken what other bills of the month already took off, by scholarship: a fixed amount counts once a month
+     * @param float $typed a discount the office typed on the bill itself
      * @return array<int, array{name: string, amount: float}>
      */
-    public function discountsOn(float $amount, CarbonInterface $month): array
+    public function discountsOn(float $amount, CarbonInterface $month, array $taken = [], float $typed = 0): array
     {
         $lines = [];
         $left  = $amount;
-        $take  = function (string $name, float $discount) use (&$lines, &$left) {
+        $take  = function (string $name, float $discount, array $more = []) use (&$lines, &$left) {
             $discount = min($discount, $left);
             if ($discount > 0) {
-                $lines[] = ['name' => $name, 'amount' => $discount];
+                $lines[] = ['name' => $name, 'amount' => $discount] + $more;
                 $left    = round($left - $discount, 2);
             }
         };
 
+        $take('Discount', $typed, ['typed' => true]);
         $take('Discount', round($amount * $this->fee_discount_percent / 100, 2));
         foreach ($this->scholarships->sortBy('id') as $scholarship) {
             if ($scholarship->is_active && $scholarship->pivot->covers($month)) {
-                $take($scholarship->name, $scholarship->discountOn($amount));
+                $off = $scholarship->discountOn($amount);
+                if ($scholarship->kind === 'amount') {
+                    $off = max(0, round($off - ($taken[$scholarship->id] ?? 0), 2));
+                }
+                $take($scholarship->name, $off, ['scholarship_id' => $scholarship->id]);
             }
         }
 

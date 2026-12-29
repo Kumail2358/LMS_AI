@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Scholarship;
 use App\Models\Student;
+use App\Services\ChallanRun;
 use App\Services\GroupPayment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -67,7 +68,9 @@ class FeeController extends Controller
             ? Scholarship::where('institution_id', $student->institution_id)->where('is_active', true)->orderBy('name')->get()
             : collect();
 
-        return view('fees.index', compact('student', 'invoices', 'months', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships'));
+        $preview = $user->can('fees.manage') && $student->status === 'active' ? app(ChallanRun::class)->preview($student, today()) : null;
+
+        return view('fees.index', compact('preview', 'student', 'invoices', 'months', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships'));
     }
 
     public function showInvoice(Invoice $invoice)
@@ -308,6 +311,7 @@ class FeeController extends Controller
             'due_date'         => 'required|date',
             'academic_year_id' => ['nullable', $this->existsInInstitution('academic_years')],
             'notes'            => 'nullable|string|max:1000',
+            'use_discounts'    => 'boolean',
         ], [
             'student_ids.required' => 'Choose at least one student.',
         ]);
@@ -315,17 +319,29 @@ class FeeController extends Controller
         $discount = $data['discount'] ?? 0;
         $fine     = $data['fine'] ?? 0;
 
-        DB::transaction(function () use ($data, $discount, $fine) {
+        $due      = Carbon::parse($data['due_date']);
+        $students = Student::whereKey($data['student_ids'])
+            ->with(['scholarships', 'invoices' => fn ($q) => $q->whereNotNull('discount_lines')])->get()->keyBy('id');
+
+        DB::transaction(function () use ($request, $data, $discount, $fine, $due, $students) {
             foreach ($data['student_ids'] as $studentId) {
+                $student = $students[$studentId];
+                // An empty list remembers that the office wanted no discounts here.
+                $lines   = $request->boolean('use_discounts') ? $student->discountsOn((float) $data['amount'], $due,
+                    Invoice::takenBy($student->invoices->filter(fn (Invoice $other) => $other->month()->isSameMonth($due))), (float) $discount) : [];
+                $off     = $lines ? round(array_sum(array_column($lines, 'amount')), 2) : $discount;
+                $net     = round($data['amount'] - $off + $fine, 2);
                 Invoice::create([
                     'institution_id'   => Auth::user()->institution_id,
                     'student_id'       => $studentId,
                     'fee_type_id'      => $data['fee_type_id'],
                     'academic_year_id' => $data['academic_year_id'] ?? null,
                     'amount'           => $data['amount'],
-                    'discount'         => $discount,
+                    'discount'         => $off,
+                    'discount_lines'   => $request->boolean('use_discounts') ? ($lines ?: null) : [],
                     'fine'             => $fine,
-                    'net_amount'       => $data['amount'] - $discount + $fine,
+                    'net_amount'       => $net,
+                    'status'           => $net > 0 ? 'pending' : 'paid',
                     'due_date'         => $data['due_date'],
                     'notes'            => $data['notes'] ?? null,
                 ]);

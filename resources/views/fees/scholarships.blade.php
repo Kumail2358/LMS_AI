@@ -9,7 +9,7 @@
         </a>
         <div>
             <h2 class="text-xl font-black text-slate-900">Scholarships</h2>
-            <p class="text-sm text-slate-500">Taken off each monthly challan automatically. A student can have several, and they are added together.</p>
+            <p class="text-sm text-slate-500">Taken off a student's bills automatically. A student can have several, and they are added together.</p>
         </div>
     </div>
 
@@ -25,7 +25,7 @@
         <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase text-left">
-                    <tr><th class="px-5 py-3">Scholarship</th><th class="px-3 py-3 text-right">Off each challan</th><th class="px-3 py-3 text-right">Students</th><th class="px-5 py-3"></th></tr>
+                    <tr><th class="px-5 py-3">Scholarship</th><th class="px-3 py-3 text-right">Off each month</th><th class="px-3 py-3 text-right">Students</th><th class="px-5 py-3"></th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($scholarships as $scholarship)

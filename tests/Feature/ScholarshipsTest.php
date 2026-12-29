@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Campus;
+use App\Models\ClassFee;
 use App\Models\FeeType;
 use App\Models\Institution;
 use App\Models\Invoice;
@@ -124,12 +125,12 @@ class ScholarshipsTest extends SchoolTestCase
 
         // From this month on, but never a challan with a payment.
         $arrange(['fee_discount_percent' => 10, 'optional_fee_ids' => [$transport->id]])
-            ->assertSessionHas('success', 'Fee arrangement saved. 1 unpaid challan(s) changed, and new ones will follow it.');
+            ->assertSessionHas('success', 'Fee arrangement saved. 1 unpaid bill(s) changed, and new ones will follow it. 1 unpaid bill(s) already had a payment, so they stay the same. 1 unpaid bill(s) are for months before February 2027. Pick an earlier month to change them too.');
         $this->assertSame([5000.0, 6350.0, 5000.0], $net());
         $this->assertSame(['Tuition Fee', 'Transport Fee'], $february->items()->pluck('name')->all());
 
         // Saving again changes nothing, and an empty month leaves every challan alone.
-        $arrange([])->assertSessionHas('success', fn ($text) => str_contains($text, ' 0 unpaid challan(s) changed'));
+        $arrange([])->assertSessionHas('success', fn ($text) => str_contains($text, ' 0 unpaid bill(s) changed'));
         $arrange(['fee_discount_percent' => 0, 'optional_fee_ids' => [], 'update_from' => '']);
         $this->assertSame([5000.0, 6350.0, 5000.0], $net());
 
@@ -142,7 +143,7 @@ class ScholarshipsTest extends SchoolTestCase
 
         // A scholarship changes the unpaid challans of its months, and giving it again moves it.
         $this->give($full = $this->scholarship('Full', ['discount_percent' => 100]), '2027-01', '2027-01')
-            ->assertSessionHas('success', 'Full given to 1 student(s). 1 unpaid challan(s) changed, and new ones will follow it.');
+            ->assertSessionHas('success', 'Full given to 1 student(s). 1 unpaid bill(s) changed, and new ones will follow it. 1 unpaid bill(s) already had a payment, so they stay the same.');
         $this->assertSame([[0.0, 5050.0, 5000.0], 'paid'], [$net(), $january->fresh()->status]);
         $this->give($full, '2027-02');
         $this->assertSame([[5000.0, 0.0, 5000.0], 'pending', 'paid'], [$net(), $january->fresh()->status, $february->fresh()->status]);
@@ -151,6 +152,69 @@ class ScholarshipsTest extends SchoolTestCase
         $this->post(route('admin.fees.scholarships.give'), ['scholarship_id' => $full->id, 'student_ids' => [$student->id], 'from' => '2027-01'])
             ->assertSessionHas('success', 'Full given to 1 student(s). It applies to new challans only.');
         $this->assertSame([5000.0, 0.0, 5000.0], $net());
+    }
+
+    private function byHand(array $input = []): Invoice
+    {
+        $this->submitForm(route('admin.fees.invoice.create'), route('admin.fees.invoice.store'), $input + [
+            'student_ids' => [Student::first()->id], 'fee_type_id' => FeeType::first()->id, 'amount' => 4000, 'due_date' => today()->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        return Invoice::latest('id')->first();
+    }
+
+    public function test_invoices_made_by_hand_follow_the_arrangement_and_scholarships(): void
+    {
+        $this->travelTo('2027-02-10');
+        $this->signIn('admin');
+        $student = Student::first();
+        $net     = fn (Invoice $bill) => (float) $bill->fresh()->net_amount;
+
+        // Made before the arrangement, one with a typed discount that has to stay.
+        $typed   = $this->byHand(['discount' => 200]);
+        $once    = FeeType::create(['institution_id' => $student->institution_id, 'name' => 'Admission', 'frequency' => 'once']);
+        $joining = $this->byHand(['fee_type_id' => $once->id]);
+        $this->submitForm(route('fees.student', $student), route('admin.fees.arrangement', $student), ['fee_discount_percent' => 10])
+            ->assertSessionHas('success', fn ($text) => str_contains($text, '1 unpaid bill(s) changed') && str_contains($text, 'one time fee'));
+        $this->assertSame([3400.0, 4000.0], [$net($typed), $net($joining)]);
+
+        // A fixed scholarship counts once in a month, however many bills there are.
+        $this->give($this->scholarship('Need', ['discount_amount' => 1000]), '2027-02')->assertSessionHasNoErrors();
+        $this->assertSame(2400.0, $net($typed));
+        $second = $this->byHand();
+        $this->assertSame(3600.0, $net($second));
+        $this->assertEquals(500, $this->bill('2027-02')->discount);
+        $this->assertSame(2600.0, $net($this->byHand(['due_date' => '2027-03-10'])));
+
+        // Saving again changes nothing, and the typed discount is still there.
+        $this->submitForm(route('fees.student', $student), route('admin.fees.arrangement', $student))
+            ->assertSessionHas('success', fn ($text) => str_contains($text, ' 0 unpaid bill(s) changed'));
+        $this->assertSame([2400.0, 3600.0], [$net($typed), $net($second)]);
+
+        // Unticked, the bill never follows them.
+        $this->post(route('admin.fees.invoice.store'), ['student_ids' => [$student->id], 'fee_type_id' => FeeType::first()->id, 'amount' => 4000, 'discount' => 100, 'due_date' => '2027-02-20']);
+        $plain = Invoice::latest('id')->first();
+        $this->submitForm(route('fees.student', $student), route('admin.fees.arrangement', $student), ['fee_discount_percent' => 50]);
+        $this->assertSame([3900.0, 2000.0], [$net($plain), $net($second)]);
+        $this->get(route('fees.invoice', $plain))->assertSeeInOrder(['Discount', '100.00', '3,900.00']);
+    }
+
+    public function test_the_fee_page_shows_the_next_challan_or_why_there_is_none(): void
+    {
+        $this->signIn('admin');
+        $student = Student::first();
+        $student->update(['fee_discount_percent' => 10]);
+        $page = route('fees.student', $student);
+        $this->get($page)->assertSeeInOrder(['Monthly Challan as Saved Now', 'Tuition Fee', '5,000.00', 'Discount', '500.00', '4,500.00']);
+        ClassFee::query()->delete();
+        $this->get($page)->assertSee('has no monthly fee yet');
+        $student->update(['grade_level_id' => null]);
+        $this->get($page)->assertSee('has no class, so no monthly challan can be made');
+        $this->submitForm(route('admin.fees.challans'), route('admin.fees.challans.store'), ['month' => '2027-02'])
+            ->assertSessionHas('error', fn ($text) => str_contains($text, 'they have no class'));
+
+        $this->signIn('parent');
+        $this->get(route('fees.index'))->assertOk()->assertDontSee('Monthly Challan as Saved Now');
     }
 
     public function test_only_the_fee_office_of_the_school_and_campus_manages_them(): void

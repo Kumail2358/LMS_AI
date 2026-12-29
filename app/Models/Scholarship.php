@@ -5,12 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-/** Takes a percentage or a fixed amount off the monthly challans of the students who hold it. */
+/** Takes a percentage or a fixed amount a month off the bills of the students who hold it. */
 class Scholarship extends Model
 {
     use HasFactory;
 
-    public const KINDS = ['percent' => 'Percentage of the challan', 'amount' => 'Fixed amount every month'];
+    public const KINDS = ['percent' => 'Percentage of the bill', 'amount' => 'Fixed amount every month'];
 
     protected $fillable = ['institution_id','name','description','discount_percent','discount_amount','is_active'];
     protected $casts    = ['is_active' => 'boolean', 'discount_percent' => 'decimal:2', 'discount_amount' => 'decimal:2'];
