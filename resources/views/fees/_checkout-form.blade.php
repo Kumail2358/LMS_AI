@@ -65,6 +65,24 @@ $ready  = $unpaid->flatten()->whereIn('id', $ticked)->sum(fn ($invoice) => $invo
             </div>
             <x-field name="paid_at" label="Date received" type="date" :max="today()->toDateString()" :value="today()->toDateString()" required />
 
+            <div>
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Book receipt no</p>
+                <p class="text-xs text-slate-500 mb-2">The number on the paper receipt. Leave it empty if you did not write one.</p>
+                <div class="space-y-2">
+                    @foreach($family->whereIn('id', $unpaid->keys()) as $child)
+                    @php $typed = old("book_numbers.{$child->id}"); @endphp
+                    <div data-book="{{ $child->id }}">
+                        <label class="flex items-center gap-3 text-sm text-slate-700">
+                            <span class="flex-1 min-w-0 truncate {{ $family->count() > 1 ? '' : 'sr-only' }}">{{ $child->user->name }}</span>
+                            <input type="number" name="book_numbers[{{ $child->id }}]" min="1" value="{{ $typed ?? $nextBookNumbers[$child->campus_id] }}" data-campus="{{ $child->campus_id }}" data-next="{{ $nextBookNumbers[$child->campus_id] }}" @if(old('invoice_ids')) data-typed @endif
+                                   class="{{ $family->count() > 1 ? 'w-36' : 'w-full' }} bg-slate-50 border {{ $errors->has("book_numbers.{$child->id}") ? 'border-red-400' : 'border-slate-200' }} rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none">
+                        </label>
+                        @error("book_numbers.{$child->id}")<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="flex items-center justify-between text-lg font-black" data-cash>
                 <span id="checkout-change-label" class="text-slate-700">Change</span>
                 <span id="checkout-change" class="text-amber-700" aria-live="polite"></span>
@@ -102,6 +120,19 @@ $ready  = $unpaid->flatten()->whereIn('id', $ticked)->sum(fn ($invoice) => $invo
         }));
         if (!picked.length) lines.textContent = 'Pick the vouchers to pay.';
 
+        // Children being paid for take the next numbers in turn, until the cashier types one.
+        const numbered = {};
+        form.querySelectorAll('[data-book]').forEach(row => {
+            const input = row.querySelector('input');
+            const used  = picked.some(box => box.dataset.child === row.dataset.book);
+            row.classList.toggle('hidden', !used);
+            input.disabled = !used;
+            if (used && input.dataset.next && !('typed' in input.dataset)) {
+                input.value = Number(input.dataset.next) + (numbered[input.dataset.campus] ?? 0);
+            }
+            if (used) numbered[input.dataset.campus] = (numbered[input.dataset.campus] ?? 0) + 1;
+        });
+
         const cash = form.elements.method.value === 'cash';
         form.querySelectorAll('[data-cash]').forEach(part => part.classList.toggle('hidden', !cash));
         form.querySelectorAll('[data-other]').forEach(part => part.classList.toggle('hidden', cash));
@@ -116,6 +147,7 @@ $ready  = $unpaid->flatten()->whereIn('id', $ticked)->sum(fn ($invoice) => $invo
         button.disabled = !picked.length || (cash && change < 0);
     };
 
+    form.querySelectorAll('[data-book] input').forEach(input => input.addEventListener('input', () => { input.dataset.typed = ''; }));
     ['input', 'change', 'vouchers-changed'].forEach(event => form.addEventListener(event, show));
     // A second click must not take the money twice.
     form.addEventListener('submit', () => { button.disabled = true; });

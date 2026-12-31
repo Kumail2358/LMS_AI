@@ -31,6 +31,9 @@
     <p class="sub">{{ $invoice->campus?->name }}<br><strong>Fee Receipt</strong></p>
     <table>
         <tr><td>Receipt no</td><td>{{ $payment->receipt_number }}</td></tr>
+        @if($payment->bookReceipt)
+        <tr><td>Book receipt no</td><td>{{ $payment->bookReceipt->number }}</td></tr>
+        @endif
         <tr><td>Date received</td><td>{{ $payment->paid_at->format('d M Y') }}</td></tr>
         <tr><td>Student</td><td>{{ $student->user->name }} ({{ $student->student_id }})</td></tr>
         <tr><td>Class</td><td>{{ $student->gradeLevel?->name }}</td></tr>

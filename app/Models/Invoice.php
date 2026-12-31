@@ -99,6 +99,75 @@ class Invoice extends Model
         return round((float) $this->items()->whereRelation('feeType', 'is_tuition', true)->sum('amount'), 2);
     }
 
+    /**
+     * What the bill comes to for each fee once the discounts are off, by fee name. Fines come last, so
+     * a fine added later does not move money that was already counted under a fee.
+     *
+     * @return array<string, float>
+     */
+    public function netByFee(): array
+    {
+        $lines = $this->items->isEmpty()
+            ? [['name' => $this->feeType->name ?? 'Fees', 'tuition' => (bool) $this->feeType?->is_tuition, 'left' => self::cents($this->amount)]]
+            : $this->items->map(fn (InvoiceItem $item) => ['name' => $item->feeType->name ?? $item->name,
+                'tuition' => (bool) $item->feeType?->is_tuition, 'left' => self::cents($item->amount)])->all();
+
+        // Half fee comes off tuition. Every other discount comes off all fees, in proportion.
+        $half = min(self::cents(collect($this->discount_lines)->where('tuition', true)->sum('amount')), array_sum(array_column(array_filter($lines, fn ($line) => $line['tuition']), 'left')));
+        foreach ([[$half, true], [self::cents($this->discount) - $half, false]] as [$off, $tuitionOnly]) {
+            $total = array_sum(array_map(fn ($line) => $line['tuition'] || !$tuitionOnly ? $line['left'] : 0, $lines));
+            $seen  = $taken = 0;
+            foreach ($lines as &$line) {
+                if ($total > 0 && ($line['tuition'] || !$tuitionOnly)) {
+                    $seen         += $line['left'];
+                    $share         = (int) round(min($off, $total) * $seen / $total) - $taken;
+                    $line['left'] -= $share;
+                    $taken        += $share;
+                }
+            }
+            unset($line);
+        }
+
+        $net = [];
+        foreach ([...$lines, ['name' => 'Fines', 'left' => self::cents($this->fine) + self::cents($this->late_fine)]] as $line) {
+            $net[$line['name']] = ($net[$line['name']] ?? 0) + $line['left'];
+        }
+
+        return array_map(fn (int $cents) => $cents / 100, array_filter($net));
+    }
+
+    /** Whole cents, so that shares always add up to the amount. */
+    private static function cents(mixed $amount): int
+    {
+        return (int) round((float) $amount * 100);
+    }
+
+    /**
+     * How a payment on this bill divides over its fees. The bill's payments fill the fees in order.
+     *
+     * @return array<string, float>
+     */
+    public function shareOut(Payment $payment): array
+    {
+        $before = self::cents($this->payments->where('status', 'success')->where('id', '<', $payment->id)->sum('amount'));
+        $left   = self::cents($payment->amount);
+        $shares = [];
+
+        foreach ($this->netByFee() as $fee => $amount) {
+            $room   = self::cents($amount);
+            $past   = min($before, $room);
+            $before -= $past;
+            $used   = min($left, $room - $past);
+            $left  -= $used;
+            if ($used > 0) {
+                $shares[$fee] = $used / 100;
+            }
+        }
+
+        // More money than the bill asks for, such as when a fine was taken off after it was paid.
+        return $left > 0 ? $shares + ['Other' => $left / 100] : $shares;
+    }
+
     /** What the bill is for: "January 2027 Fees", or the name of its one fee. */
     public function getTitleAttribute(): string
     {

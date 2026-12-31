@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Student;
+use App\Services\ReceiptBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /** The fee counter: find a student, pick vouchers for them and their brothers and sisters, take the money. FeeController::recordGroupPayment saves it. */
 class CheckoutController extends Controller
 {
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, ReceiptBook $book)
     {
         if ($request->filled('student')) {
             $student = Student::with(['user', 'gradeLevel', 'institution'])->findOrFail($request->integer('student'));
@@ -28,12 +29,13 @@ class CheckoutController extends Controller
                 'student' => $student,
                 'family'  => $family,
                 'unpaid'  => $unpaid,
+                'nextBookNumbers' => $family->pluck('campus_id')->unique()->mapWithKeys(fn (int $campusId) => [$campusId => $book->next($campusId)]),
                 // From the class sheet: the vouchers up to the month that was clicked come ticked.
                 'ticked'  => $unpaid->get($student->id, collect())
                     ->filter(fn (Invoice $invoice) => $invoice->month()->format('Y-m') <= (string) $request->string('month'))->pluck('id')->all(),
                 // Set only on the page shown right after a payment. One entry for each child's receipt.
                 'paid'    => Payment::whereKey(session('receipts', []))->orderBy('id')->get()
-                    ->map(fn (Payment $payment) => $payment->onReceipt()->load(['invoice.feeType', 'invoice.student.user'])),
+                    ->map(fn (Payment $payment) => $payment->onReceipt()->load(['invoice.feeType', 'invoice.student.user', 'bookReceipt'])),
             ]);
         }
 

@@ -3,14 +3,14 @@
     <div class="text-center">
         <span class="material-symbols-outlined text-emerald-500" style="font-size:48px">check_circle</span>
         <h3 class="text-lg font-black text-slate-900">Payment complete</h3>
-        <p class="text-sm text-slate-500">{{ $paid->map(fn ($parts) => $parts->first()->receipt_number)->join(', ') }} • {{ $paid->first()->first()->method_label }}</p>
+        <p class="text-sm text-slate-500">{{ $paid->map(fn ($parts) => $parts->first()->receipt_label)->join(', ') }} • {{ $paid->first()->first()->method_label }}</p>
     </div>
     <div class="divide-y divide-slate-100 text-sm">
         @foreach($paid as $parts)
         @if($paid->count() > 1 || $parts->first()->invoice->student_id !== $student->id)
         <div class="flex justify-between gap-3 pt-3 pb-2 font-bold text-slate-900">
             <span>{{ $parts->first()->invoice->student->user->name }}</span>
-            <a href="{{ route('fees.receipt', $parts->first()) }}" target="_blank" class="text-primary hover:underline">{{ $parts->first()->receipt_number }}</a>
+            <a href="{{ route('fees.receipt', $parts->first()) }}" target="_blank" class="text-primary hover:underline">{{ $parts->first()->receipt_label }}</a>
         </div>
         @endif
         @foreach($parts as $part)

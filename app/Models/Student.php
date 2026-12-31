@@ -33,13 +33,14 @@ class Student extends Model
     public function disciplinaryRecords(){ return $this->hasMany(DisciplinaryRecord::class); }
     public function extracurriculars(){ return $this->hasMany(ExtracurricularActivity::class); }
 
-    /** By name, admission number, or a parent's name or phone. */
+    /** By name, admission number, a parent's name or phone, or the number of a paper receipt. */
     public function scopeSearch(Builder $query, string $search): void
     {
         $query->where(fn ($q) => $q
             ->where('student_id', 'like', "%{$search}%")
             ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"))
-            ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")));
+            ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
+            ->when(ctype_digit($search), fn ($q) => $q->orWhereHas('invoices.payments.bookReceipt', fn ($q) => $q->where('number', $search))));
     }
 
     public function scholarships()
@@ -98,7 +99,7 @@ class Student extends Model
         };
 
         $take('Discount', $typed, ['typed' => true]);
-        $take($this->tuition_discount_label, round($tuition * $this->tuition_discount_percent / 100, 2));
+        $take($this->tuition_discount_label, round($tuition * $this->tuition_discount_percent / 100, 2), ['tuition' => true]);
         $take('Discount', round($amount * $this->fee_discount_percent / 100, 2));
         foreach ($this->scholarships->sortBy('id') as $scholarship) {
             if ($scholarship->is_active && $scholarship->pivot->covers($month)) {

@@ -45,7 +45,17 @@ class FinanceReport
         }, range(0, 11));
     }
 
-    private function fees(User $viewer, ?int $campusId, Carbon $from, Carbon $to): Builder
+    /** @return Collection<string, float> what was spent, salaries included, by day such as "2026-12-31" */
+    public function spentByDay(User $viewer, ?int $campusId, Carbon $from, Carbon $to): Collection
+    {
+        $days = $this->byDay($this->expenses($viewer, $campusId, $from, $to), 'spent_on', 'amount')
+            ->concat($this->byDay($this->salaries($viewer, $campusId, $from, $to), 'paid_on', 'net'));
+
+        return $days->groupBy('day')->map(fn ($rows) => round($rows->sum('total'), 2));
+    }
+
+    /** Fee payments received, by the day they came in. */
+    public function fees(User $viewer, ?int $campusId, Carbon $from, Carbon $to): Builder
     {
         return Payment::where('status', 'success')->whereBetween('paid_at', [$from, $to])
             ->whereHas('invoice', fn ($q) => $q->forStaff($viewer)->when($campusId, fn ($q) => $q->where('campus_id', $campusId)));
@@ -66,7 +76,12 @@ class FinanceReport
     /** Added up by day in the database, then by month here, because databases name months differently. */
     private function byMonth(Builder $query, string $date, string $amount): Collection
     {
-        return $query->toBase()->selectRaw("date({$date}) as day, sum({$amount}) as total")->groupByRaw("date({$date})")->get()
+        return $this->byDay($query, $date, $amount)
             ->groupBy(fn ($row) => substr($row->day, 0, 7))->map(fn ($rows) => $rows->sum('total'));
+    }
+
+    private function byDay(Builder $query, string $date, string $amount): Collection
+    {
+        return $query->toBase()->selectRaw("date({$date}) as day, sum({$amount}) as total")->groupByRaw("date({$date})")->get();
     }
 }

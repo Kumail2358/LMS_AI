@@ -23,7 +23,7 @@
         <div class="flex items-center justify-between gap-3 px-5 py-3 border-t border-slate-100">
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-slate-900">{{ $bill->title }}</p>
-                <p class="text-xs text-slate-500 break-words">{{ $payment->paid_at->format('M d, Y') }} • {{ $payment->method_label }} • Ref: {{ $payment->transaction_id }}</p>
+                <p class="text-xs text-slate-500 break-words">{{ $payment->paid_at->format('M d, Y') }} • {{ $payment->method_label }}{{ $payment->bookReceipt ? " • Book receipt {$payment->bookReceipt->number}" : '' }} • Ref: {{ $payment->transaction_id }}</p>
             </div>
             <div class="text-right flex-shrink-0">
                 <p class="text-sm font-bold text-emerald-600">@money($payment->amount)</p>

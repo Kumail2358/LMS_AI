@@ -42,7 +42,7 @@ class ClassFeeSheet
         $bills    = Invoice::whereIn('student_id', $students->modelKeys())->where('status', '!=', 'waived')
             ->where(fn ($q) => $this->between($q, null, $end))
             ->where(fn ($q) => $q->unpaid()->orWhere(fn ($q) => $this->between($q, $months->first(), $end)))
-            ->withPaid()->with(['payments' => fn ($q) => $q->where('status', 'success')->orderBy('id')])->get();
+            ->withPaid()->with(['payments' => fn ($q) => $q->where('status', 'success')->with('bookReceipt')->orderBy('id')])->get();
         // One receipt for several months shows the same number under each of them.
         $receipts = Payment::whereIn('group_id', $bills->flatMap->payments->pluck('group_id')->filter()->unique())
             ->where('status', 'success')->groupBy('group_id')->selectRaw('group_id, min(id) as id')->pluck('id', 'group_id');
@@ -86,8 +86,11 @@ class ClassFeeSheet
             'paid'     => round($bills->sum(fn (Invoice $bill) => $bill->amountPaid()), 2),
             'due'      => round($bills->sum(fn (Invoice $bill) => $bill->amountDue()), 2),
             'receipts' => $bills->flatMap->payments
-                ->map(fn (Payment $payment) => $payment->group_id ? (int) $receipts[$payment->group_id] : $payment->id)
-                ->unique()->sort()->mapWithKeys(fn (int $id) => [$id => Payment::numberFor($id)])->all(),
+                ->mapWithKeys(function (Payment $payment) use ($receipts) {
+                    $first = $payment->group_id ? (int) $receipts[$payment->group_id] : $payment->id;
+
+                    return [$first => (string) ($payment->bookReceipt->number ?? Payment::numberFor($first))];
+                })->sortKeys()->all(),
         ];
     }
 

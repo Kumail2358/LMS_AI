@@ -15,17 +15,20 @@ use Illuminate\Validation\ValidationException;
 /** One amount received at the office for several unpaid bills of a student, or of the children of one family. */
 class GroupPayment
 {
+    public function __construct(private ReceiptBook $book) {}
+
     /**
      * Pays the bills oldest first. A bill cannot be picked while an earlier one is left out.
      *
      * @param int[] $invoiceIds
      * @param ?float $amount null pays the bills in full
      * @param int $earlier how many payments already use this reference, when a family pays together
+     * @param ?int $bookNumber the number of the paper receipt, if one was written
      * @return Collection<int, Payment> one for each bill that received money
      */
-    public function record(Student $student, array $invoiceIds, ?float $amount, string $method, ?string $reference, Carbon $paidAt, User $cashier, int $earlier = 0): Collection
+    public function record(Student $student, array $invoiceIds, ?float $amount, string $method, ?string $reference, Carbon $paidAt, User $cashier, int $earlier = 0, ?int $bookNumber = null): Collection
     {
-        return DB::transaction(function () use ($student, $invoiceIds, $amount, $method, $reference, $paidAt, $cashier, $earlier) {
+        return DB::transaction(function () use ($student, $invoiceIds, $amount, $method, $reference, $paidAt, $cashier, $earlier, $bookNumber) {
             // Locked, so two cashiers cannot record the same balance twice.
             $unpaid = Invoice::inPayingOrder($student->invoices()->unpaid()->orderBy('id')->lockForUpdate()->get());
             $picked = $unpaid->take(count($invoiceIds));
@@ -81,6 +84,10 @@ class GroupPayment
                 }
             }
 
+            if ($bookNumber && $payments->isNotEmpty()) {
+                $this->book->assign($payments, $student->campus_id, $bookNumber, "book_numbers.{$student->id}");
+            }
+
             return $payments;
         });
     }
@@ -88,7 +95,7 @@ class GroupPayment
     /**
      * One amount for several children. Each child gets a group of their own, and so a receipt of their own.
      *
-     * @param Collection<int, array{student: Student, invoice_ids: int[]}> $children
+     * @param Collection<int, array{student: Student, invoice_ids: int[], book_number: ?int}> $children
      * @return Collection<int, Collection<int, Payment>> the payments of each child
      */
     public function recordFamily(Collection $children, float $amount, string $method, ?string $reference, Carbon $paidAt, User $cashier): Collection
@@ -100,7 +107,7 @@ class GroupPayment
             foreach ($children->sortBy('student.id') as $child) {
                 $receipts->push($this->record($child['student'], $child['invoice_ids'], null, $method, $reference, $paidAt, $cashier,
                     // A reference made here is already different for each child.
-                    $reference === null ? 0 : $receipts->flatten()->count()));
+                    $reference === null ? 0 : $receipts->flatten()->count(), $child['book_number']));
             }
 
             $due = round($receipts->flatten()->sum('amount'), 2);

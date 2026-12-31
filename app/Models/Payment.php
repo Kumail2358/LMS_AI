@@ -31,6 +31,12 @@ class Payment extends Model
         return self::numberFor($this->id);
     }
 
+    /** The number the office knows the receipt by: the one from its paper book, or ours when it has none. */
+    public function getReceiptLabelAttribute(): string
+    {
+        return (string) ($this->bookReceipt->number ?? $this->receipt_number);
+    }
+
     public static function numberFor(int $id): string
     {
         return 'RCT-' . str_pad($id, 6, '0', STR_PAD_LEFT);
@@ -42,12 +48,13 @@ class Payment extends Model
     }
 
     protected $fillable = [
-        'invoice_id','group_id','payment_method_id','processed_by','transaction_id',
+        'invoice_id','group_id','book_receipt_id','payment_method_id','processed_by','transaction_id',
         'amount','currency','status','gateway','gateway_response','paid_at','receipt',
     ];
     protected $casts = ['paid_at' => 'datetime', 'gateway_response' => 'array', 'amount' => 'decimal:2'];
 
     public function invoice()       { return $this->belongsTo(Invoice::class); }
+    public function bookReceipt()   { return $this->belongsTo(BookReceipt::class); }
     public function paymentMethod() { return $this->belongsTo(PaymentMethod::class); }
     public function processedBy()   { return $this->belongsTo(User::class, 'processed_by'); }
 }
