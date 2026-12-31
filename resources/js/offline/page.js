@@ -4,6 +4,7 @@ import { allEntries, answer, forget, get, step } from './store.js';
 import { call, Refused, root, setUp, sync, Trouble, user } from './sync.js';
 import { cents, dayIn, daysBetween, money, nextBookNumber, owed, receiptNumber } from './fees.js';
 import { dayName, field, h, look, notice, when } from './dom.js';
+import { setStatus } from '../status-button.js';
 
 const place = document.getElementById('offline');
 const campuses = JSON.parse(place.dataset.campuses);
@@ -65,7 +66,15 @@ async function send(options) {
 
 // ── Attendance, diary and marks ───────────────────────────────────────────────
 
-const statuses = { present: ['Present', 'text-emerald-700'], absent: ['Absent', 'text-red-700'], late: ['Late', 'text-amber-700'], excused: ['On leave', 'text-blue-700'] };
+// In the order the button goes through them, as in DailyAttendance::STATUSES.
+const statuses = { present: ['Present', 'emerald'], late: ['Late', 'amber'], absent: ['Absent', 'red'], excused: ['On leave', 'blue'] };
+
+function statusButton(name, person, current) {
+    const button = h('button', { type: 'button', class: 'status-button', 'data-person': person, 'data-cycle': JSON.stringify(Object.keys(statuses)), 'data-statuses': JSON.stringify(statuses) });
+    const both = h('div', {}, h('input', { type: 'hidden', name, autocomplete: 'off' }), button);
+    setStatus(button, current);
+    return both;
+}
 
 const dayPicker = (list, day, open) => h('select', { class: `${look.input} pr-9 sm:w-56`, 'aria-label': 'Day', onchange: event => open(event.target.value) },
     list.map(option => h('option', { value: option, selected: option === day }, dayName(option))));
@@ -102,13 +111,11 @@ function register(id, day) {
             const [current, note] = known(student);
             return h('div', { class: 'px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2' },
                 h('div', { class: 'flex-1 min-w-40' }, h('p', { class: 'text-sm font-bold text-slate-900' }, student.name), h('p', { class: 'text-xs text-slate-500' }, student.no)),
-                h('div', { class: 'flex gap-4', role: 'radiogroup', 'aria-label': student.name }, Object.entries(statuses).map(([value, [label, color]]) =>
-                    h('label', { class: `flex items-center gap-1.5 cursor-pointer text-xs font-semibold ${color}` },
-                        h('input', { type: 'radio', name: `status${student.id}`, value, checked: current === value, class: 'text-primary focus:ring-primary' }), label))),
+                statusButton(`status${student.id}`, student.name, current),
                 h('input', { name: `note${student.id}`, maxlength: 255, placeholder: 'Note', 'aria-label': `Note for ${student.name}`, value: note ?? '', class: 'w-full sm:w-52 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm' }));
         })),
         h('div', { class: 'flex items-center justify-between gap-4 flex-wrap' },
-            h('p', { class: 'text-xs text-slate-500' }, 'Parents hear about an absence only if this reaches the site on the same day.'),
+            h('p', { class: 'text-xs text-slate-500' }, 'Click the button to change it to late, absent, on leave and back to present. Parents hear about an absence only if this reaches the site on the same day.'),
             h('button', { class: look.main, disabled: !section.students.length }, 'Save Register')));
 }
 

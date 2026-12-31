@@ -2,7 +2,6 @@
 @section('title', 'Staff Attendance')
 
 @section('content')
-@php $colors = ['present' => 'emerald', 'late' => 'amber', 'half_day' => 'violet', 'absent' => 'red', 'leave' => 'blue']; @endphp
 <div class="space-y-6">
     <div class="flex items-center justify-between flex-wrap gap-3">
         <div>
@@ -28,10 +27,12 @@
                 $day     = $days[$person->id];
                 $record  = $day['record'] ?? null;
                 $leave   = $day['leave'] ?? null;
-                $options = \App\Models\StaffAttendance::STATUSES + ($leave && !$leave->is_half_day ? ['leave' => 'On leave'] : []);
+                $onLeave = $leave && !$leave->is_half_day;
+                $askKind = !$leave && $canRecordLeave[$person->id];
+                $cycle   = \Illuminate\Support\Arr::except(\App\Models\StaffAttendance::STATUSES, 'half_day') + ($onLeave || $askKind ? ['leave' => 'On leave'] : []);
                 $current = old("staff.{$person->id}.status", $day['status'] ?? ($leave ? 'half_day' : ($person->device_number ? 'absent' : 'present')));
             @endphp
-            <div class="px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div data-person-row class="px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div class="flex-1 min-w-40">
                     <p class="text-sm font-bold text-slate-900">{{ $person->name }}</p>
                     <p class="text-xs text-slate-500">{{ $person->role->name }}{{ $person->campus ? ', ' . $person->campus->name : '' }}</p>
@@ -39,13 +40,16 @@
                     @elseif($person->device_number)<p class="text-xs text-slate-500">No scans</p>@endif
                     @if($leave)<p class="text-xs font-bold text-blue-700">{{ $leave->type->name }}: {{ $leave->period }}</p>@endif
                 </div>
-                <div class="flex flex-wrap gap-x-4 gap-y-1">
-                    @foreach($options as $status => $label)
-                    <label class="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-{{ $colors[$status] }}-700">
-                        <input type="radio" name="staff[{{ $person->id }}][status]" value="{{ $status }}" @checked($current === $status) class="text-{{ $colors[$status] }}-600 focus:ring-{{ $colors[$status] }}-500">
-                        {{ $label }}
-                    </label>
-                    @endforeach
+                <div class="flex flex-wrap items-center gap-2">
+                    @if($askKind)
+                    <select name="staff[{{ $person->id }}][leave_type_id]" data-only-for="leave" required aria-label="Kind of leave for {{ $person->name }}" @if($current !== 'leave') hidden disabled @endif
+                            class="bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-9 min-h-11 text-sm focus:ring-2 focus:ring-primary outline-none">
+                        <option value="">Kind of leave</option>
+                        @foreach($leaveTypes as $id => $name)<option value="{{ $id }}" @selected((string) old("staff.{$person->id}.leave_type_id") === (string) $id)>{{ $name }}</option>@endforeach
+                    </select>
+                    @endif
+                    <button type="button" data-set-status="half_day" aria-label="Half day for {{ $person->name }}" class="min-h-11 px-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 hover:border-violet-200 hover:text-violet-700">Half day</button>
+                    <x-status-button :name="'staff[' . $person->id . '][status]'" :value="$current" :cycle="$cycle" :others="['half_day' => 'Half day']" :person="$person->name" />
                 </div>
                 <div class="w-full flex flex-wrap items-center gap-3 text-xs text-slate-500">
                     <label>In <input type="time" name="staff[{{ $person->id }}][arrived_at]" value="{{ old("staff.{$person->id}.arrived_at", $record?->arrived_at) }}" aria-label="Arrival time of {{ $person->name }}" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm"></label>
@@ -60,7 +64,8 @@
         </div>
         @if($staff->isNotEmpty())
         <div class="flex items-center justify-between gap-4 flex-wrap">
-            <p class="text-xs text-slate-500">Everyone starts as present unless they are on approved leave. People with a device number start as absent until they scan.
+            <p class="text-xs text-slate-500">Everyone starts as present unless they are on approved leave. Click the button to change it to late, absent, on leave and back to present.
+                If you choose on leave for someone without approved leave, also choose the kind. It is then recorded under Staff Leave for that day. People with a device number start as absent until they scan.
                 @if($school->staff_starts_at) If you enter an arrival time, OmniEdu decides between present and late.@endif</p>
             <button type="submit" class="px-8 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Attendance</button>
         </div>

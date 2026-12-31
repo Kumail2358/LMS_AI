@@ -2,7 +2,6 @@
 @section('title', 'Class Register')
 
 @section('content')
-@php $colors = ['present' => 'emerald', 'absent' => 'red', 'late' => 'amber', 'excused' => 'blue']; @endphp
 <div class="space-y-6">
     <div class="flex items-center gap-4 flex-wrap">
         <a href="{{ route('attendance', ['date' => $date->toDateString()]) }}" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-primary transition-colors" aria-label="Back to classes">
@@ -31,14 +30,7 @@
                     <p class="text-sm font-bold text-slate-900">{{ $student->user->name }}</p>
                     <p class="text-xs text-slate-500">{{ $student->student_id }}</p>
                 </div>
-                <div class="flex gap-4">
-                    @foreach(\App\Models\DailyAttendance::STATUSES as $status => $label)
-                    <label class="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-{{ $colors[$status] }}-700">
-                        <input type="radio" name="status[{{ $student->id }}]" value="{{ $status }}" @checked($current === $status) class="text-{{ $colors[$status] }}-600 focus:ring-{{ $colors[$status] }}-500">
-                        {{ $label }}
-                    </label>
-                    @endforeach
-                </div>
+                <div><x-status-button :name="'status[' . $student->id . ']'" :value="$current" :cycle="\App\Models\DailyAttendance::STATUSES" :person="$student->user->name" /></div>
                 <input type="text" name="remarks[{{ $student->id }}]" maxlength="255" placeholder="Note" aria-label="Note for {{ $student->user->name }}" value="{{ old("remarks.{$student->id}", $records[$student->id]->remarks ?? '') }}"
                        class="w-full sm:w-52 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none">
             </div>
@@ -48,7 +40,7 @@
         </div>
         @if($students->isNotEmpty())
         <div class="flex items-center justify-between gap-4 flex-wrap">
-            <p class="text-xs text-slate-500">Everyone starts as present. When you mark a student absent for today, their parents get a notification.</p>
+            <p class="text-xs text-slate-500">Everyone starts as present. Click the button to change it to late, absent, on leave and back to present. When you mark a student absent for today, their parents get a notification.</p>
             <button type="submit" class="px-8 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Save Register</button>
         </div>
         @endif

@@ -29,11 +29,11 @@
                 Load
             </button>
             <div class="ml-auto flex items-center gap-3 text-sm">
-                <button type="button" id="markAllPresent"
+                <button type="button" data-set-status="present"
                         class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold hover:bg-emerald-100 transition-colors">
                     All Present
                 </button>
-                <button type="button" id="markAllAbsent"
+                <button type="button" data-set-status="absent"
                         class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors">
                     All Absent
                 </button>
@@ -42,9 +42,9 @@
 
         {{-- Student list --}}
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 grid grid-cols-3 gap-4 text-xs font-bold text-slate-500 uppercase">
-                <span class="col-span-1">Student</span>
-                <span class="col-span-2">Status</span>
+            <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex justify-between gap-4 text-xs font-bold text-slate-500 uppercase">
+                <span>Student</span>
+                <span class="w-28 text-center">Status</span>
             </div>
             @forelse($students as $student)
             @php $existing = $existingAttendance[$student->id] ?? 'present'; @endphp
@@ -58,20 +58,7 @@
                         <p class="text-xs text-slate-500">{{ $student->student_id }}</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    @foreach(['present','absent','late','excused'] as $s)
-                    @php
-                    $colors = ['present'=>'emerald','absent'=>'red','late'=>'amber','excused'=>'blue'];
-                    $isChecked = $existing === $s;
-                    @endphp
-                    <label class="flex items-center gap-1 cursor-pointer">
-                        <input type="radio" name="attendance[{{ $student->id }}]" value="{{ $s }}"
-                               {{ $isChecked ? 'checked' : '' }}
-                               class="text-{{ $colors[$s] }}-600 focus:ring-{{ $colors[$s] }}-500">
-                        <span class="text-xs font-semibold text-{{ $colors[$s] }}-700 hidden sm:inline capitalize">{{ $s }}</span>
-                    </label>
-                    @endforeach
-                </div>
+                <div><x-status-button :name="'attendance[' . $student->id . ']'" :value="$existing" :cycle="\App\Models\DailyAttendance::STATUSES" :person="$student->user->name" /></div>
             </div>
             @empty
             <div class="text-center py-12 text-slate-400">
@@ -81,7 +68,8 @@
             @endforelse
         </div>
 
-        <div class="flex justify-end">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+            <p class="text-xs text-slate-500">Everyone starts as present. Click the button to change it to late, absent, on leave and back to present.</p>
             <button type="submit" class="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity flex items-center gap-2">
                 <span class="material-symbols-outlined" style="font-size:18px">save</span> Save Attendance
             </button>
@@ -89,12 +77,4 @@
     </form>
 </div>
 
-<script>
-document.getElementById('markAllPresent')?.addEventListener('click', () => {
-    document.querySelectorAll('input[type=radio][value=present]').forEach(r => r.checked = true);
-});
-document.getElementById('markAllAbsent')?.addEventListener('click', () => {
-    document.querySelectorAll('input[type=radio][value=absent]').forEach(r => r.checked = true);
-});
-</script>
 @endsection

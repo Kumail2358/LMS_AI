@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+    /* The attendance button. Its colours come from the status. */
+    .status-button {
+        @apply w-28 min-h-11 px-3 border rounded-xl text-sm font-bold text-center select-none touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1;
+    }
+}
