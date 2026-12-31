@@ -112,6 +112,19 @@
                         <div>
                             <p class="text-sm font-semibold text-slate-900">{{ $payment->paid_at->format('M d, Y') }}</p>
                             <p class="text-xs text-slate-500">{{ $payment->method_label }} • Ref: {{ $payment->transaction_id }}</p>
+                            @if($payment->bookReceipt || (auth()->user()->can('fees.manage') && $payment->status === 'success' && isset(\App\Models\Payment::OFFICE_METHODS[$payment->gateway])))
+                            <div class="text-xs text-slate-500">Book receipt {{ $payment->bookReceipt->number ?? 'not entered' }}
+                                @if(auth()->user()->can('fees.manage') && isset(\App\Models\Payment::OFFICE_METHODS[$payment->gateway]))
+                                <details class="inline-block align-top"><summary class="cursor-pointer text-primary font-bold hover:underline">Change</summary>
+                                    <form method="POST" action="{{ route('admin.fees.book-number', $payment) }}" class="flex gap-2 mt-2">
+                                        @csrf @method('PUT')
+                                        <input type="number" name="book_number" min="1" value="{{ $payment->bookReceipt?->number }}" aria-label="Book receipt number" class="w-32 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm">
+                                        <button type="submit" class="px-3 py-1.5 bg-primary text-white rounded-lg font-bold">Save</button>
+                                    </form>
+                                </details>
+                                @endif
+                            </div>
+                            @endif
                         </div>
                         <div class="text-right">
                             <span class="font-bold text-emerald-600">@money($payment->amount)</span>
@@ -139,6 +152,7 @@
                     <x-field name="method" label="Paid by" :options="\App\Models\Payment::OFFICE_METHODS" required />
                     <x-field name="paid_at" label="Date received" type="date" :max="today()->toDateString()" :value="today()->toDateString()" required />
                     <x-field name="transaction_id" label="Reference number" placeholder="Bank or wallet reference" />
+                    <x-field name="book_number" label="Book receipt no" type="number" min="1" :value="$nextBookNumber" />
                 </div>
                 <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">Record Payment</button>
             </form>

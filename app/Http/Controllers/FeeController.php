@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicYear;
+use App\Models\BookReceipt;
 use App\Models\FeeType;
 use App\Models\GradeLevel;
 use App\Models\Invoice;
@@ -12,6 +13,7 @@ use App\Models\Scholarship;
 use App\Models\Student;
 use App\Services\ChallanRun;
 use App\Services\GroupPayment;
+use App\Services\ReceiptBook;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -43,7 +45,7 @@ class FeeController extends Controller
         $this->authorizeStudentAccess($student);
 
         $invoices = $student->invoices()
-            ->with(['feeType', 'academicYear', 'payments'])
+            ->with(['feeType', 'academicYear', 'payments.bookReceipt'])
             ->orderBy('due_date')
             ->get();
 
@@ -70,15 +72,16 @@ class FeeController extends Controller
 
         $preview = $user->can('fees.manage') && $student->status === 'active' ? app(ChallanRun::class)->preview($student, today()) : null;
 
-        return view('fees.index', compact('preview', 'student', 'invoices', 'months', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships'));
+        return view('fees.index', compact('preview', 'student', 'invoices', 'months', 'siblings', 'optionalFees', 'unpaid', 'scholarships', 'availableScholarships')
+            + ['nextBookNumber' => app(ReceiptBook::class)->next($student->campus_id)]);
     }
 
     public function showInvoice(Invoice $invoice)
     {
         $this->authorizeInvoiceAccess($invoice);
-        $invoice->load(['feeType', 'items', 'institution', 'student.user', 'student.gradeLevel', 'payments', 'academicYear', 'semester']);
+        $invoice->load(['feeType', 'items', 'institution', 'student.user', 'student.gradeLevel', 'payments.bookReceipt', 'academicYear', 'semester']);
 
-        return view('fees.invoice', compact('invoice'));
+        return view('fees.invoice', ['invoice' => $invoice, 'nextBookNumber' => app(ReceiptBook::class)->next($invoice->campus_id)]);
     }
 
     /** The printable challan, with a copy each for the bank, the school and the parent. */
@@ -93,9 +96,24 @@ class FeeController extends Controller
     {
         $this->authorizeInvoiceAccess($payment->invoice);
         abort_unless($payment->status === 'success', 404);
-        $payments = $payment->onReceipt()->load(['invoice.institution', 'invoice.campus', 'invoice.feeType', 'invoice.payments', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy']);
 
-        return view('fees.receipt', compact('payments'));
+        return view('fees.receipt', ['receipts' => collect([$this->onReceipt($payment)])]);
+    }
+
+    /** The receipts of several children on one print, a page each. Needs fees.manage. */
+    public function receipts(Request $request)
+    {
+        $ids      = $request->validate(['payments' => 'required|array|max:20', 'payments.*' => 'integer'])['payments'];
+        $payments = Payment::whereKey($ids)->where('status', 'success')->with('invoice.student')->orderBy('id')->get();
+        abort_if($payments->isEmpty(), 404);
+        $payments->each(fn (Payment $payment) => $this->authorizeInvoiceAccess($payment->invoice));
+
+        return view('fees.receipt', ['receipts' => $payments->map(fn (Payment $payment) => $this->onReceipt($payment))]);
+    }
+
+    private function onReceipt(Payment $payment): Collection
+    {
+        return $payment->onReceipt()->load(['invoice.institution', 'invoice.campus', 'invoice.feeType', 'invoice.payments', 'invoice.student.user', 'invoice.student.gradeLevel', 'processedBy', 'bookReceipt']);
     }
 
     /** Delete a bill made by mistake. Once money has been received it has to stay. */
@@ -140,7 +158,7 @@ class FeeController extends Controller
      * Record money the school office has received. Needs fees.manage: parents and students
      * must never be able to mark their own invoice as paid.
      */
-    public function recordPayment(Request $request, Invoice $invoice)
+    public function recordPayment(Request $request, Invoice $invoice, ReceiptBook $book)
     {
         $this->authorizeInvoiceAccess($invoice);
 
@@ -149,9 +167,10 @@ class FeeController extends Controller
             'method'         => ['required', Rule::in(array_keys(Payment::OFFICE_METHODS))],
             'transaction_id' => 'nullable|string|max:100|unique:payments,transaction_id',
             'paid_at'        => 'required|date|before_or_equal:today',
+            'book_number'    => BookReceipt::RULES,
         ]);
 
-        DB::transaction(function () use ($invoice, $data) {
+        DB::transaction(function () use ($invoice, $data, $book) {
             // Lock the invoice so two cashiers cannot record the same balance twice.
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
             // The fine is judged by the day the money came in, not the day it is typed in.
@@ -164,7 +183,7 @@ class FeeController extends Controller
                 ]);
             }
 
-            $invoice->payments()->create([
+            $payment = $invoice->payments()->create([
                 'processed_by'   => Auth::id(),
                 'transaction_id' => $data['transaction_id'] ?? 'TXN-' . Str::ulid(),
                 'amount'         => $data['amount'],
@@ -174,13 +193,17 @@ class FeeController extends Controller
                 'paid_at'        => $data['paid_at'],
             ]);
 
+            if (isset($data['book_number'])) {
+                $book->assign(collect([$payment]), $invoice->campus_id, (int) $data['book_number'], 'book_number');
+            }
+
             $invoice->update(['status' => $invoice->amountDue() <= 0 ? 'paid' : 'partial']);
         });
 
         return back()->with('success', 'Payment of ' . $invoice->institution->formatMoney($data['amount']) . ' recorded.');
     }
 
-    /** One amount for several of a student's unpaid bills, oldest first. Needs fees.manage, like recordPayment. */
+    /** One amount for several unpaid bills of a student, and of their brothers and sisters. Needs fees.manage, like recordPayment. */
     public function recordGroupPayment(Request $request, Student $student, GroupPayment $payment)
     {
         $this->ensureInScope($student);
@@ -192,21 +215,40 @@ class FeeController extends Controller
             'method'         => ['required', Rule::in(array_keys(Payment::OFFICE_METHODS))],
             'transaction_id' => 'nullable|string|max:100|unique:payments,transaction_id',
             'paid_at'        => 'required|date|before_or_equal:today',
+            // The paper receipts written for this payment, by student.
+            'book_numbers'   => 'nullable|array',
+            'book_numbers.*' => [...BookReceipt::RULES, 'distinct'],
             // The notes handed over at the checkout, only to work out the change.
             'tendered'       => 'exclude_unless:method,cash|nullable|numeric|decimal:0,2|gte:amount',
         ], [
             'invoice_ids.required' => 'Tick at least one voucher.',
+            'book_numbers.*.distinct' => 'Each child needs a receipt number of their own.',
             'tendered.gte'         => 'The cash given is less than the amount to pay now.',
         ]);
 
-        $payments = $payment->record($student, array_map('intval', $data['invoice_ids']), (float) $data['amount'], $data['method'],
-            $data['transaction_id'] ?? null, Carbon::parse($data['paid_at']), Auth::user());
+        $ids      = array_map('intval', $data['invoice_ids']);
+        $books    = array_map(fn ($number) => $number === null ? null : (int) $number, $data['book_numbers'] ?? []);
+        $details  = [(float) $data['amount'], $data['method'], $data['transaction_id'] ?? null, Carbon::parse($data['paid_at']), Auth::user()];
+        // Bills of the other children in the family, by child. Any other bill is left for the check in GroupPayment to refuse.
+        $children = $student->siblings()->forStaff(Auth::user())->with('institution')->get()
+            ->map(fn (Student $child) => ['student' => $child, 'invoice_ids' => $child->invoices()->whereKey($ids)->pluck('id')->all(), 'book_number' => $books[$child->id] ?? null])
+            ->filter(fn (array $child) => $child['invoice_ids'])->values();
+        $own      = array_values(array_diff($ids, $children->pluck('invoice_ids')->flatten()->all()));
+
+        if ($children->isEmpty()) {
+            $receipts = collect([$payment->record($student, $ids, ...$details, bookNumber: $books[$student->id] ?? null)]);
+        } elseif (!$own && $children->count() === 1) {
+            $receipts = collect([$payment->record($children[0]['student'], $ids, ...$details, bookNumber: $children[0]['book_number'])]);
+        } else {
+            $receipts = $payment->recordFamily($own ? $children->push(['student' => $student, 'invoice_ids' => $own, 'book_number' => $books[$student->id] ?? null]) : $children, ...$details);
+        }
         $unpaid   = Invoice::whereKey($data['invoice_ids'])->unpaid()->count();
 
         return back()
             ->with('success', 'Payment of ' . $student->institution->formatMoney($data['amount']) . ' recorded.'
                 . ($unpaid ? " It did not cover {$unpaid} of the chosen voucher(s) in full." : ''))
-            ->with('receipt', $payments->first()->id)
+            ->with('receipt', $receipts->first()->first()->id)
+            ->with('receipts', $receipts->map(fn ($payments) => $payments->first()->id)->all())
             ->with('change', isset($data['tendered']) ? round($data['tendered'] - $data['amount'], 2) : null);
     }
 
@@ -262,6 +304,7 @@ class FeeController extends Controller
                 ->where('fee_type_id', $id)->orWhereHas('items', fn ($q) => $q->where('fee_type_id', $id))))
             ->when($request->query('search'), fn ($q, $search) => $q->where(fn ($q) => $q
                 ->where('invoice_number', 'like', "%{$search}%")
+                ->when(ctype_digit($search), fn ($q) => $q->orWhereHas('payments.bookReceipt', fn ($q) => $q->where('number', $search)))
                 ->orWhereHas('student', fn ($q) => $q
                     ->where('student_id', 'like', "%{$search}%")
                     ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")))))
@@ -320,14 +363,15 @@ class FeeController extends Controller
         $fine     = $data['fine'] ?? 0;
 
         $due      = Carbon::parse($data['due_date']);
+        $tuition  = FeeType::find($data['fee_type_id'])->is_tuition ? (float) $data['amount'] : 0;
         $students = Student::whereKey($data['student_ids'])
             ->with(['scholarships', 'invoices' => fn ($q) => $q->whereNotNull('discount_lines')])->get()->keyBy('id');
 
-        DB::transaction(function () use ($request, $data, $discount, $fine, $due, $students) {
+        DB::transaction(function () use ($request, $data, $discount, $fine, $due, $tuition, $students) {
             foreach ($data['student_ids'] as $studentId) {
                 $student = $students[$studentId];
                 // An empty list remembers that the office wanted no discounts here.
-                $lines   = $request->boolean('use_discounts') ? $student->discountsOn((float) $data['amount'], $due,
+                $lines   = $request->boolean('use_discounts') ? $student->discountsOn((float) $data['amount'], $tuition, $due,
                     Invoice::takenBy($student->invoices->filter(fn (Invoice $other) => $other->month()->isSameMonth($due))), (float) $discount) : [];
                 $off     = $lines ? round(array_sum(array_column($lines, 'amount')), 2) : $discount;
                 $net     = round($data['amount'] - $off + $fine, 2);

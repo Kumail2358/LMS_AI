@@ -1,10 +1,10 @@
-@php $payment = $payments->first(); $invoice = $payment->invoice; $student = $invoice->student; @endphp
+{{-- Expects $receipts: the payments on each receipt. Several print on a page each. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Receipt {{ $payment->receipt_number }}</title>
+<title>Receipt {{ $receipts->map(fn ($payments) => $payments->first()->receipt_number)->join(', ') }}</title>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: 13px; color: #000; background: #fff; }
@@ -17,16 +17,23 @@
     td:first-child { width: 40%; }
     .paid td { font-weight: 700; font-size: 15px; }
     .foot { margin-top: 16px; font-size: 11px; }
-    @media print { button { display: none; } }
+    .receipt + .receipt { margin-top: 40px; }
+    @media print { button { display: none; } .receipt + .receipt { margin-top: 0; break-before: page; } }
 </style>
 </head>
 <body>
 <div class="page">
-    @include('layouts._print-back')<button onclick="window.print()">Print Receipt</button>
+    @include('layouts._print-back')<button onclick="window.print()">Print {{ $receipts->count() > 1 ? 'Receipts' : 'Receipt' }}</button>
+    @foreach($receipts as $payments)
+    @php $payment = $payments->first(); $invoice = $payment->invoice; $student = $invoice->student; @endphp
+    <div class="receipt">
     <h1>{{ $invoice->institution->name }}</h1>
     <p class="sub">{{ $invoice->campus?->name }}<br><strong>Fee Receipt</strong></p>
     <table>
         <tr><td>Receipt no</td><td>{{ $payment->receipt_number }}</td></tr>
+        @if($payment->bookReceipt)
+        <tr><td>Book receipt no</td><td>{{ $payment->bookReceipt->number }}</td></tr>
+        @endif
         <tr><td>Date received</td><td>{{ $payment->paid_at->format('d M Y') }}</td></tr>
         <tr><td>Student</td><td>{{ $student->user->name }} ({{ $student->student_id }})</td></tr>
         <tr><td>Class</td><td>{{ $student->gradeLevel?->name }}</td></tr>
@@ -47,6 +54,8 @@
     @include('fees._stamp', ['stamp' => $payments->every(fn ($part) => $part->invoice->stamp() === 'CASH') ? 'CASH' : 'PAID'])
     @endif
     <p class="foot">Received by {{ $payment->processedBy?->name ?? 'the school office' }}.</p>
+    </div>
+    @endforeach
 </div>
 </body>
 </html>

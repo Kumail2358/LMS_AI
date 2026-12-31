@@ -6,6 +6,9 @@
     <div>
         <a href="{{ route('admin.students') }}" class="text-xs text-primary font-bold hover:underline">Back to students</a>
         <h2 class="text-xl font-black text-slate-900 mt-1">Import Students</h2>
+        @if(Gate::check('academics.manage') && Gate::check('fees.manage'))
+        <p class="text-sm text-slate-600 mt-1">Do you keep the fees in The School Sheet and the Collection workbook? <a href="{{ route('admin.students.workbooks') }}" class="text-primary font-bold hover:underline">Import both workbooks</a> with their receipts.</p>
+        @endif
     </div>
 
     @if(session('import_errors'))

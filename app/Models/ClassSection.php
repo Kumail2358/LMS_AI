@@ -43,9 +43,6 @@ class ClassSection extends Model
 
         $courseIds = $this->courses()->pluck('id');
 
-        if ($courseIds->isEmpty()) {
-            throw ValidationException::withMessages(['student_ids' => 'Add a course to this class section first.']);
-        }
         if ($this->activeStudentIds()->count() + $studentIds->count() > $this->capacity) {
             throw ValidationException::withMessages(['student_ids' => "This section holds {$this->capacity} students."]);
         }
@@ -56,9 +53,10 @@ class ClassSection extends Model
     public function enrol(Collection $studentIds, Collection $courseIds): void
     {
         foreach ($studentIds as $studentId) {
-            foreach ($courseIds as $courseId) {
+            // Before the section has courses a student only has a place in it. Adding a course enrols them.
+            foreach ($courseIds->isEmpty() ? [null] : $courseIds as $courseId) {
                 Enrollment::updateOrCreate(
-                    ['student_id' => $studentId, 'course_id' => $courseId],
+                    ['student_id' => $studentId, 'course_id' => $courseId] + ($courseId ? [] : ['class_section_id' => $this->id]),
                     ['class_section_id' => $this->id, 'status' => 'active', 'enrolled_at' => today()]
                 );
             }

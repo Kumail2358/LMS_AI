@@ -90,7 +90,7 @@ class ChallanUpdate
     {
         $others   = $student->invoices()->whereKeyNot($challan->id)->whereNotNull('discount_lines')->get()
             ->filter(fn (Invoice $other) => $other->month()->isSameMonth($challan->month()));
-        $lines    = $student->discountsOn((float) $challan->amount, $challan->month(), Invoice::takenBy($others), $challan->typedDiscount());
+        $lines    = $student->discountsOn((float) $challan->amount, $challan->tuition(), $challan->month(), Invoice::takenBy($others), $challan->typedDiscount());
         $discount = round(array_sum(array_column($lines, 'amount')), 2);
         $before   = [(float) $challan->getOriginal('amount'), (float) $challan->discount, array_column($challan->discount_lines ?? [], 'name')];
 

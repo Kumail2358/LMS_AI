@@ -18,6 +18,7 @@
             @endif
             <input type="month" name="month" aria-label="Month" value="{{ $month->format('Y-m') }}" class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
             <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90">Show</button>
+            <a href="{{ route('admin.finance.year', array_filter(['campus_id' => request('campus_id')])) }}" class="px-5 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5">July to June Summary</a>
             <button type="button" onclick="window.print()" class="px-5 py-2.5 border border-primary text-primary rounded-xl text-sm font-bold hover:bg-primary/5">Print</button>
         </form>
     </div>

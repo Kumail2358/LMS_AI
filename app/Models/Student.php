@@ -15,7 +15,7 @@ class Student extends Model
 
     protected $fillable = [
         'user_id','institution_id','campus_id','grade_level_id','student_id',
-        'admission_date','status','b_form_number','fee_discount_percent','blood_group','medical_notes',
+        'admission_date','status','b_form_number','fee_discount_percent','tuition_discount_percent','blood_group','medical_notes',
     ];
     protected $casts = ['admission_date' => 'date'];
 
@@ -33,13 +33,14 @@ class Student extends Model
     public function disciplinaryRecords(){ return $this->hasMany(DisciplinaryRecord::class); }
     public function extracurriculars(){ return $this->hasMany(ExtracurricularActivity::class); }
 
-    /** By name, admission number, or a parent's name or phone. */
+    /** By name, admission number, a parent's name or phone, or the number of a paper receipt. */
     public function scopeSearch(Builder $query, string $search): void
     {
         $query->where(fn ($q) => $q
             ->where('student_id', 'like', "%{$search}%")
             ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"))
-            ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")));
+            ->orWhereHas('guardians.user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
+            ->when(ctype_digit($search), fn ($q) => $q->orWhereHas('invoices.payments.bookReceipt', fn ($q) => $q->where('number', $search))));
     }
 
     public function scholarships()
@@ -76,14 +77,16 @@ class Student extends Model
     }
 
     /**
-     * What comes off a month's bill: the student's own discount, then each scholarship. Every percentage
-     * is of the full amount, and together they never take off more than the bill.
+     * What comes off a month's bill: the student's tuition discount and own discount, then each scholarship.
+     * The tuition discount is of the tuition alone, every other percentage is of the full amount, and
+     * together they never take off more than the bill.
      *
+     * @param float $tuition how much of the amount is tuition
      * @param array<int, float> $taken what other bills of the month already took off, by scholarship: a fixed amount counts once a month
      * @param float $typed a discount the office typed on the bill itself
      * @return array<int, array{name: string, amount: float}>
      */
-    public function discountsOn(float $amount, CarbonInterface $month, array $taken = [], float $typed = 0): array
+    public function discountsOn(float $amount, float $tuition, CarbonInterface $month, array $taken = [], float $typed = 0): array
     {
         $lines = [];
         $left  = $amount;
@@ -96,6 +99,7 @@ class Student extends Model
         };
 
         $take('Discount', $typed, ['typed' => true]);
+        $take($this->tuition_discount_label, round($tuition * $this->tuition_discount_percent / 100, 2), ['tuition' => true]);
         $take('Discount', round($amount * $this->fee_discount_percent / 100, 2));
         foreach ($this->scholarships->sortBy('id') as $scholarship) {
             if ($scholarship->is_active && $scholarship->pivot->covers($month)) {
@@ -108,6 +112,17 @@ class Student extends Model
         }
 
         return $lines;
+    }
+
+    /** "Half fee" for 50%, as the office calls it. Empty for a student who pays the full tuition. */
+    public function getTuitionDiscountLabelAttribute(): string
+    {
+        return match ((float) $this->tuition_discount_percent) {
+            0.0     => '',
+            50.0    => 'Half fee',
+            100.0   => 'Free tuition',
+            default => 'Tuition ' . (float) $this->tuition_discount_percent . '% off',
+        };
     }
 
     public function getNameAttribute(): string { return $this->user->name ?? ''; }

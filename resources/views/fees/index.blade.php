@@ -60,7 +60,11 @@
         @csrf @method('PUT')
         <h3 class="font-bold text-slate-900">Fee Arrangement</h3>
         <div class="grid sm:grid-cols-2 gap-4 items-start">
-            <x-field name="fee_discount_percent" label="Discount (%)" type="number" min="0" max="100" step="0.01" :value="$student->fee_discount_percent" />
+            <div>
+                <x-field name="tuition_discount_percent" label="Tuition discount (%)" type="number" min="0" max="100" step="0.01" :value="(float) $student->tuition_discount_percent" />
+                <p class="text-xs text-slate-500 mt-1">50 is half fee. It comes off tuition only, so the other fees stay whole.</p>
+            </div>
+            <x-field name="fee_discount_percent" label="Discount on the whole challan (%)" type="number" min="0" max="100" step="0.01" :value="(float) $student->fee_discount_percent" />
             <div>
                 <p class="text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Optional fees this student pays</p>
                 @forelse($optionalFees as $fee)

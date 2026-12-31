@@ -81,7 +81,7 @@ Check it with `php artisan schedule:list`. No queue worker is needed.
 
 ## 4. Web server
 
-Uploads go up to 10 MB each, and a form can hold several files. In `php.ini`, set `upload_max_filesize = 12M` and `post_max_size = 40M`.
+Uploads go up to 10 MB each, and a form can hold several files. In `php.ini`, set `upload_max_filesize = 12M` and `post_max_size = 40M`. Importing the office's fee workbooks needs `memory_limit = 256M`.
 
 ### Nginx
 

@@ -7,7 +7,12 @@ use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CertificateTemplateController;
 use App\Http\Controllers\Admin\ChallanController;
+use App\Http\Controllers\Admin\BookReceiptController;
 use App\Http\Controllers\Admin\CheckoutController;
+use App\Http\Controllers\Admin\ClassFeeSheetController;
+use App\Http\Controllers\Admin\ClassSummaryController;
+use App\Http\Controllers\Admin\DayBookController;
+use App\Http\Controllers\Admin\YearSummaryController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\ExpenseController;
@@ -23,6 +28,7 @@ use App\Http\Controllers\Admin\SchoolReportController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
 use App\Http\Controllers\Admin\StaffDeviceController;
 use App\Http\Controllers\Admin\StaffLeaveController;
+use App\Http\Controllers\Admin\OfficeSheetImportController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\ScholarshipController;
 use App\Http\Controllers\Admin\StudentProfileController;
@@ -294,6 +300,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/students/import',           [StudentImportController::class, 'create'])->name('students.import');
             Route::post('/students/import',          [StudentImportController::class, 'store'])->name('students.import.store');
             Route::get('/students/import/template',  [StudentImportController::class, 'template'])->name('students.import.template');
+            // It also makes classes and bills, so it needs those permissions too.
+            Route::middleware(['can:academics.manage', 'can:fees.manage'])->prefix('students/import/workbooks')->name('students.workbooks')->group(function () {
+                Route::get('/',        [OfficeSheetImportController::class, 'create']);
+                Route::post('/',       [OfficeSheetImportController::class, 'check'])->name('.check');
+                Route::get('/check',   [OfficeSheetImportController::class, 'preview'])->name('.preview');
+                Route::post('/import', [OfficeSheetImportController::class, 'store'])->name('.store');
+                Route::delete('/',     [OfficeSheetImportController::class, 'destroy'])->name('.destroy');
+            });
             Route::get('/students/{student}/edit',   [StudentProfileController::class, 'edit'])->name('students.edit');
             Route::put('/students/{student}',        [StudentProfileController::class, 'update'])->name('students.update');
             Route::post('/students/{student}/guardians', [StudentProfileController::class, 'addGuardian'])->name('students.guardians.store');
@@ -385,7 +399,11 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/payroll/{payslip}/reopen', [PayrollController::class, 'reopen'])->name('payroll.reopen');
         });
 
-        Route::get('/finance', FinanceReportController::class)->middleware('can:finance.view')->name('finance');
+        Route::middleware('can:finance.view')->group(function () {
+            Route::get('/finance',                 FinanceReportController::class)->name('finance');
+            Route::get('/finance/year',            [YearSummaryController::class, 'index'])->name('finance.year');
+            Route::get('/finance/year/download',   [YearSummaryController::class, 'download'])->name('finance.year.download');
+        });
 
         Route::middleware("can:feature,'ai-reports'")->group(function () {
             Route::get('/reports',  [SchoolReportController::class, 'show'])->middleware('can:reports.view')->name('reports');
@@ -437,6 +455,13 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware('can:fees.view')->group(function () {
             Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
+            Route::get('/fee-management/class-sheet',          [ClassFeeSheetController::class, 'index'])->name('fees.sheet');
+            Route::get('/fee-management/class-sheet/print',    [ClassFeeSheetController::class, 'print'])->name('fees.sheet.print');
+            Route::get('/fee-management/class-sheet/download', [ClassFeeSheetController::class, 'download'])->name('fees.sheet.download');
+            Route::get('/fee-management/day-book',               [DayBookController::class, 'index'])->name('fees.day-book');
+            Route::get('/fee-management/day-book/download',      [DayBookController::class, 'download'])->name('fees.day-book.download');
+            Route::get('/fee-management/class-summary',          [ClassSummaryController::class, 'index'])->name('fees.class-summary');
+            Route::get('/fee-management/class-summary/download', [ClassSummaryController::class, 'download'])->name('fees.class-summary.download');
             Route::get('/fee-management/defaulters',          [DefaulterController::class, 'index'])->name('fees.defaulters');
             Route::get('/fee-management/defaulters/download', [DefaulterController::class, 'download'])->name('fees.defaulters.download');
             Route::get('/fee-management/online',              [OnlinePaymentController::class, 'index'])->name('fees.online');
@@ -445,6 +470,8 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware('can:fees.manage')->group(function () {
             Route::get('/fee-checkout',           CheckoutController::class)->name('fee-checkout');
+            Route::put('/fee-management/payments/{payment}/book-number', BookReceiptController::class)->name('fees.book-number');
+            Route::get('/fee-checkout/receipts',  [FeeController::class, 'receipts'])->name('fee-checkout.receipts');
             Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
             Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
             Route::put('/fee-types/{feeType}',    [AdminController::class, 'updateFeeType'])->name('fee-types.update');

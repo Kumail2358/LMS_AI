@@ -46,6 +46,10 @@
                     <input type="checkbox" name="is_mandatory" value="1" checked class="rounded border-slate-300 text-primary focus:ring-primary">
                     <span class="text-sm font-medium text-slate-700">Mandatory fee</span>
                 </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="is_tuition" value="1" @checked(old('is_tuition')) class="rounded border-slate-300 text-primary focus:ring-primary">
+                    <span class="text-sm font-medium text-slate-700">Tuition (half fee students pay less of this fee)</span>
+                </label>
                 <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
                     Add Fee Type
                 </button>
@@ -78,6 +82,9 @@
                         <option value="{{ $f }}" @selected($ft->frequency === $f)>{{ $frequencyLabel }}</option>
                         @endforeach
                     </select>
+                    <label class="flex items-center gap-1 text-xs text-slate-600 cursor-pointer" title="Half fee students pay less of this fee">
+                        <input type="checkbox" name="is_tuition" value="1" @checked($ft->is_tuition) class="rounded border-slate-300 text-primary focus:ring-primary">Tuition
+                    </label>
                     <button type="submit" class="text-xs text-primary font-bold hover:underline">Save</button>
                 </form>
             </div>

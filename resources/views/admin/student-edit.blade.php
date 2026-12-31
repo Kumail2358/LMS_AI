@@ -38,7 +38,7 @@
                 <div class="flex items-start gap-3 py-2 border-b border-slate-50">
                     <div class="flex-1 min-w-0">
                         <p class="text-sm font-bold text-slate-900">{{ $guardian->name }}</p>
-                        <p class="text-xs text-slate-500 break-words">{{ collect([ucfirst((string) $guardian->relation), $guardian->user->phone, $guardian->user->email])->filter()->implode(' • ') }}</p>
+                        <p class="text-xs text-slate-500 break-words">{{ collect([ucfirst((string) $guardian->relation), $guardian->cnic ? "CNIC {$guardian->cnic}" : null, $guardian->user->phone, $guardian->user->email])->filter()->implode(' • ') }}</p>
                     </div>
                     <form method="POST" action="{{ route('admin.students.guardians.destroy', [$student, $guardian]) }}">
                         @csrf @method('DELETE')

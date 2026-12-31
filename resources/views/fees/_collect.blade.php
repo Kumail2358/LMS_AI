@@ -34,6 +34,7 @@
         <x-field name="method" label="Paid by" :options="\App\Models\Payment::OFFICE_METHODS" required />
         <x-field name="paid_at" label="Date received" type="date" :max="today()->toDateString()" :value="today()->toDateString()" required />
         <x-field name="transaction_id" label="Reference number" placeholder="Bank or wallet reference" />
+        <x-field name="book_numbers[{{ $student->id }}]" label="Book receipt no" type="number" min="1" :value="$nextBookNumber" />
     </div>
     <button type="submit" class="px-6 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90 transition-opacity">Record Payment</button>
 </form>

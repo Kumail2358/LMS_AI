@@ -57,7 +57,7 @@ class ChallanRun
                         }
 
                         $amount   = round($fees->sum('amount'), 2);
-                        $lines    = $student->discountsOn($amount, $month, Invoice::takenBy($byHand->get($student->id, collect())));
+                        $lines    = $student->discountsOn($amount, $this->tuition($fees), $month, Invoice::takenBy($byHand->get($student->id, collect())));
                         $discount = round(array_sum(array_column($lines, 'amount')), 2);
 
                         $invoice = Invoice::create([
@@ -88,18 +88,32 @@ class ChallanRun
         return $result;
     }
 
+    /** @param Collection<int, ClassFee> $fees */
+    private function tuition(Collection $fees): float
+    {
+        return round($fees->filter(fn (ClassFee $fee) => $fee->feeType->is_tuition)->sum('amount'), 2);
+    }
+
+    /** @return Collection<int, ClassFee> the monthly fees of every class of these campuses */
+    public function monthlyPrices(array $campusIds): Collection
+    {
+        return ClassFee::whereIn('campus_id', $campusIds)->where('amount', '>', 0)
+            ->whereHas('feeType', fn ($q) => $q->where('frequency', 'monthly'))->with('feeType')->orderBy('fee_type_id')->get();
+    }
+
     /**
      * What a challan of the monthly fees would be for one student, to show before it is made.
      *
+     * @param ?Collection<int, ClassFee> $prices from monthlyPrices(), so a list of students does not read them for each one
      * @return array{fees: Collection, discounts: array, net: float}
      */
-    public function preview(Student $student, Carbon $month): array
+    public function preview(Student $student, Carbon $month, ?Collection $prices = null): array
     {
-        $fees = ClassFee::where('campus_id', $student->campus_id)->where('grade_level_id', $student->grade_level_id)->where('amount', '>', 0)
-            ->whereHas('feeType', fn ($q) => $q->where('frequency', 'monthly'))->with('feeType')->orderBy('fee_type_id')->get()
+        $fees = ($prices ?? $this->monthlyPrices([$student->campus_id]))
+            ->where('campus_id', $student->campus_id)->where('grade_level_id', $student->grade_level_id)
             ->filter(fn (ClassFee $fee) => $fee->feeType->is_mandatory || $student->optionalFees->contains($fee->fee_type_id));
         $amount    = round($fees->sum('amount'), 2);
-        $discounts = $student->discountsOn($amount, $month);
+        $discounts = $student->discountsOn($amount, $this->tuition($fees), $month);
 
         return ['fees' => $fees, 'discounts' => $discounts, 'net' => round($amount - array_sum(array_column($discounts, 'amount')), 2)];
     }

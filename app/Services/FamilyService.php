@@ -40,11 +40,22 @@ class FamilyService
     {
         $guardian = $this->findGuardian($student->institution_id, $details['email'] ?? null, $details['phone'] ?? null);
 
-        if (!$guardian) {
-            $user     = $this->createAccount($student->institution_id, 'parent', ['name' => $details['name'], 'email' => $details['email'] ?? null, 'phone' => $details['phone'] ?? null]);
-            $guardian = ParentGuardian::create(['user_id' => $user->id, 'relation' => $details['relation'] ?? null, 'emergency_phone' => $details['phone'] ?? null]);
-        }
+        $guardian ??= $this->createGuardian($student->institution_id, $details);
 
+        return $this->attach($student, $guardian);
+    }
+
+    /** A new parent, for when the caller already knows that the school does not have them. */
+    public function createGuardian(int $institutionId, array $details): ParentGuardian
+    {
+        $user = $this->createAccount($institutionId, 'parent', ['name' => $details['name'], 'email' => $details['email'] ?? null, 'phone' => $details['phone'] ?? null]);
+
+        return ParentGuardian::create(['user_id' => $user->id, 'relation' => $details['relation'] ?? null, 'cnic' => $details['cnic'] ?? null,
+            'emergency_phone' => $details['emergency_phone'] ?? $details['phone'] ?? null]);
+    }
+
+    public function attach(Student $student, ParentGuardian $guardian): ParentGuardian
+    {
         if (!$guardian->students()->whereKey($student->id)->exists()) {
             $guardian->students()->attach($student->id, ['is_primary' => !$student->guardians()->exists()]);
         }
