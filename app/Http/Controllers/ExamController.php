@@ -4,18 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\ClassSection;
 use App\Models\Exam;
-use App\Models\ExamMark;
 use App\Models\ExamPaper;
 use App\Models\Student;
+use App\Services\ExamMarks;
 use App\Services\ReportCards;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /** What teachers, students and parents do with exams: enter marks, read date sheets and report cards. */
 class ExamController extends Controller
 {
+    public function __construct(private readonly ExamMarks $marks)
+    {
+    }
+
     public function index(Request $request, ReportCards $reports)
     {
         $user = Auth::user();
@@ -55,37 +57,17 @@ class ExamController extends Controller
             'section'  => $section->load('gradeLevel'),
             'students' => Student::whereIn('id', $paper->studentIds($section))->with('user')->get()->sortBy('user.name'),
             'marks'    => $paper->marks()->get()->keyBy('student_id'),
-            'locked'   => $this->isLocked($exam),
+            'locked'   => $this->marks->isLocked($exam, Auth::user()),
         ]);
     }
 
     public function saveMarks(Request $request, Exam $exam, ExamPaper $paper, ClassSection $section)
     {
         $this->authorizeMarks($exam, $paper, $section);
-        abort_if($this->isLocked($exam), 403, 'Results are published. Ask the office to correct marks.');
+        abort_if($this->marks->isLocked($exam, Auth::user()), 403, 'Results are published. Ask the office to correct marks.');
 
-        $data = $request->validate([
-            'marks'    => 'nullable|array',
-            'marks.*'  => 'nullable|numeric|min:0|max:' . $paper->total_marks,
-            'absent'   => 'nullable|array',
-        ], ['marks.*' => "Marks must be from 0 to {$paper->total_marks}."]);
-
-        DB::transaction(function () use ($paper, $section, $data) {
-            $total = ExamPaper::whereKey($paper->id)->lockForUpdate()->value('total_marks');
-
-            foreach ($paper->studentIds($section) as $id) {
-                $absent = isset($data['absent'][$id]);
-                $marks  = $absent ? null : ($data['marks'][$id] ?? null);
-                if ($marks > $total) {
-                    throw ValidationException::withMessages(['marks' => 'The total marks were just changed. Check the marks again.']);
-                }
-
-                // An empty box means not marked yet, which is not the same as absent.
-                $absent || $marks !== null
-                    ? $paper->marks()->updateOrCreate(['student_id' => $id], ['marks' => $marks, 'entered_by' => Auth::id()])
-                    : ExamMark::where('exam_paper_id', $paper->id)->where('student_id', $id)->delete();
-            }
-        });
+        $data = $request->validate(ExamMarks::rules($paper), ['marks.*' => "Marks must be from 0 to {$paper->total_marks}."]);
+        $this->marks->save($paper, $section, $data['marks'] ?? [], $data['absent'] ?? [], Auth::user());
 
         return back()->with('success', 'Marks saved.');
     }
@@ -119,8 +101,7 @@ class ExamController extends Controller
         $this->authorizeExamSection($exam, $section);
         abort_unless($paper->exam_id === $exam->id && $paper->grade_level_id === $section->grade_level_id, 404);
 
-        $teacher = Auth::user()->teacher;
-        abort_unless($this->managesSection($section) || ($teacher && $paper->courses($section)->where('teacher_id', $teacher->id)->exists()), 403);
+        abort_unless($this->marks->mayEnter(Auth::user(), $paper, $section), 403);
     }
 
     private function authorizeExamSection(Exam $exam, ClassSection $section): void
@@ -132,11 +113,5 @@ class ExamController extends Controller
     private function managesSection(ClassSection $section): bool
     {
         return Auth::user()->can('exams.manage') && $section->isInScopeOf(Auth::user());
-    }
-
-    /** Once families can see results, only the office may change them. */
-    private function isLocked(Exam $exam): bool
-    {
-        return $exam->results_published_at && Auth::user()->cannot('exams.manage');
     }
 }

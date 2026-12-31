@@ -9,6 +9,14 @@ class DailyAttendance extends Model
 {
     public const STATUSES = ['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'excused' => 'On leave'];
 
+    /** One status and note for each student, by student id. */
+    public const RULES = [
+        'status'    => 'required|array',
+        'status.*'  => 'in:present,absent,late,excused',
+        'remarks'   => 'nullable|array',
+        'remarks.*' => 'nullable|string|max:255',
+    ];
+
     protected $table    = 'daily_attendance';
     protected $fillable = ['student_id', 'class_section_id', 'date', 'status', 'remarks', 'recorded_by', 'alerted_at'];
     protected $casts    = ['date' => 'date', 'alerted_at' => 'datetime'];

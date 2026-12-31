@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\MessageController;
+use App\Http\Controllers\Admin\OfflinePaymentController;
 use App\Http\Controllers\Admin\OnlinePaymentController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PromotionController;
@@ -44,6 +45,7 @@ use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\LessonPlanController;
 use App\Http\Controllers\MyLeaveController;
 use App\Http\Controllers\MyPayslipController;
+use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\QuestionBankController;
 use App\Http\Controllers\QuestionDraftController;
 use App\Http\Controllers\QuizAttemptController;
@@ -100,6 +102,21 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile',           [AuthController::class, 'showProfile'])->name('profile');
     Route::put('/profile',           [AuthController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profile/password',  [AuthController::class, 'changePassword'])->name('profile.password');
+
+    // ── Working without internet: who may do what is checked in the controller ──
+
+    Route::prefix('offline')->name('offline')->group(function () {
+        Route::get('/',       [OfflineController::class, 'show']);
+        Route::get('/status', [OfflineController::class, 'status'])->name('.status');
+        Route::get('/pack',   [OfflineController::class, 'pack'])->name('.pack');
+        Route::post('/registers/{section}',       [OfflineController::class, 'saveRegister'])->name('.register');
+        Route::post('/diary/{course}',            [OfflineController::class, 'saveDiary'])->middleware("can:feature,'diary'")->name('.diary');
+        Route::post('/marks/{paper}/{section}',   [OfflineController::class, 'saveMarks'])->name('.marks')->withoutScopedBindings();
+        Route::middleware('can:fees.manage')->group(function () {
+            Route::post('/counter',  [OfflineController::class, 'chooseCounter'])->name('.counter');
+            Route::post('/payments', [OfflineController::class, 'savePayment'])->name('.payment');
+        });
+    });
 
     // ── Communications (all roles) ────────────────────────────────────────────
 
@@ -465,6 +482,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/fee-management/defaulters',          [DefaulterController::class, 'index'])->name('fees.defaulters');
             Route::get('/fee-management/defaulters/download', [DefaulterController::class, 'download'])->name('fees.defaulters.download');
             Route::get('/fee-management/online',              [OnlinePaymentController::class, 'index'])->name('fees.online');
+            Route::get('/fee-management/offline',             [OfflinePaymentController::class, 'index'])->name('fees.offline');
             Route::get('/fee-management/challans/print',      [ChallanController::class, 'print'])->name('fees.challans.print');
         });
 
@@ -493,6 +511,9 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/fee-management/challans/automatic', [ChallanController::class, 'updateAutomatic'])->name('fees.challans.automatic');
             Route::delete('/fee-management/challans',  [ChallanController::class, 'destroy'])->name('fees.challans.destroy');
             Route::get('/fee-management/settings',     [ChallanController::class, 'settings'])->name('fees.settings');
+            Route::post('/fee-management/offline/{offlinePayment}/apply',  [OfflinePaymentController::class, 'apply'])->name('fees.offline.apply');
+            Route::post('/fee-management/offline/{offlinePayment}/handle', [OfflinePaymentController::class, 'handle'])->name('fees.offline.handle');
+            Route::delete('/fee-management/offline/counters/{counter}',    [OfflinePaymentController::class, 'stop'])->name('fees.offline.stop');
             Route::post('/fee-management/online/{onlinePayment}', [OnlinePaymentController::class, 'handle'])->name('fees.online.handle');
             Route::put('/fee-management/settings',     [ChallanController::class, 'updateSettings'])->name('fees.settings.update');
             Route::post('/fee-management/late-fines',  [ChallanController::class, 'applyLateFines'])->name('fees.late-fines.apply');

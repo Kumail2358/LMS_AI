@@ -19,7 +19,7 @@ php artisan serve
 
 Run `npm run build` again after every update. Without it, pages stop with "Vite manifest not found".
 
-Run the tests with `php artisan test`.
+Run the tests with `php artisan test`, and those of the offline fee sums with `npm test`.
 
 ## Put it on the internet
 

@@ -27,6 +27,10 @@
         @endforeach
     </div>
 
+    @auth
+    <p class="text-sm text-slate-600">To use the app without internet, open <a href="{{ route('offline') }}" class="text-primary font-bold hover:underline">Offline Work</a> in it once and set up the device.</p>
+    @endauth
+
     <a href="{{ route('dashboard') }}" class="block text-center text-sm text-primary font-bold hover:underline">{{ auth()->check() ? 'Back to the dashboard' : 'Go to sign in' }}</a>
 </div>
 @endsection

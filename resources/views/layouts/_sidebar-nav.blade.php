@@ -95,6 +95,7 @@
             ['route'=>'dashboard', 'icon'=>'dashboard', 'label'=>'Dashboard'],
         ],
     };
+    $navItems[] = ['route'=>'offline', 'icon'=>'cloud_off', 'label'=>'Offline Work'];
 @endphp
 
 @foreach($navItems as $item)

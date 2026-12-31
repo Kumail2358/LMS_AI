@@ -21,6 +21,21 @@ class ClassSection extends Model
     public function courses()      { return $this->hasMany(Course::class); }
     public function enrollments()  { return $this->hasMany(Enrollment::class); }
 
+    /** The class teacher, and office staff who manage attendance. */
+    public function registerIsKeptBy(User $user): bool
+    {
+        return ($user->can('attendance.manage') && $this->isInScopeOf($user))
+            || ($user->teacher && $this->class_teacher_id === $user->teacher->id);
+    }
+
+    /** The days a register can be marked for. */
+    public function registerDateRules(): array
+    {
+        $year = $this->academicYear;
+
+        return ['date', 'before_or_equal:today', 'after_or_equal:' . $year->start_date->toDateString(), 'before_or_equal:' . $year->end_date->toDateString()];
+    }
+
     public function activeStudentIds(): Collection
     {
         return $this->enrollments()->where('status', 'active')->distinct()->pluck('student_id');

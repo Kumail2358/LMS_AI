@@ -6,6 +6,7 @@ import forms from '@tailwindcss/forms';
 export default {
     content: [
         './resources/views/**/*.blade.php',
+        './resources/js/**/*.js',
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/tailwind.blade.php',
     ],
     // Pages build some class names from a colour, as in "text-{{ $color }}-700", which a search of the files can't see.
