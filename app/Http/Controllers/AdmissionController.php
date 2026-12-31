@@ -11,6 +11,7 @@ use App\Models\Institution;
 use App\Models\User;
 use App\Services\FamilyService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,18 @@ use Illuminate\Validation\Rule;
 class AdmissionController extends Controller
 {
     private const DOCUMENT_TYPES = ['birth_certificate', 'previous_report_card', 'vaccination_record'];
+
+    private const STUDENT_RULES = [
+        'full_name'     => 'required|string|max:255',
+        'phone'         => 'nullable|string|max:20',
+        'date_of_birth' => 'nullable|date|before:today',
+        'gender'        => 'nullable|in:male,female,other',
+        'nationality'   => 'nullable|string|max:100',
+    ];
+
+    private const MESSAGES = [
+        'guardian_email.not_in' => 'Use a different email from the student. Each of them gets their own account.',
+    ];
 
     /**
      * Public admission portal (new application)
@@ -38,12 +51,8 @@ class AdmissionController extends Controller
     {
         $data = $request->validate([
             'institution_id'  => ['required', Rule::exists('institutions', 'id')->where('is_active', true)],
-            'full_name'       => 'required|string|max:255',
             'email'           => 'required|email|max:255',
-            'phone'           => 'nullable|string|max:20',
-            'date_of_birth'   => 'nullable|date|before:today',
-            'gender'          => 'nullable|in:male,female,other',
-            'nationality'     => 'nullable|string|max:100',
+            ...self::STUDENT_RULES,
         ]);
 
         $admission = $this->draftInSession($request) ?? new Admission(['status' => 'draft']);
@@ -76,22 +85,7 @@ class AdmissionController extends Controller
     {
         $this->ensureOwnDraft($request, $admission);
 
-        $inSchool = fn (string $table) => Rule::exists($table, 'id')->where('institution_id', $admission->institution_id);
-
-        $data = $request->validate([
-            'campus_id'        => ['required', $inSchool('campuses')],
-            'grade_level_id'   => ['required', $inSchool('grade_levels')],
-            'academic_year_id' => ['required', $inSchool('academic_years')],
-            'previous_school'  => 'nullable|string|max:255',
-            'address'          => 'nullable|string|max:255',
-            'guardian_name'    => 'required|string|max:255',
-            'guardian_phone'   => 'required|string|max:20',
-            // Student and guardian each get an account, so they need different emails.
-            'guardian_email'   => ['nullable', 'email', 'max:255', Rule::notIn([$admission->email])],
-            'guardian_relation'=> 'required|string|max:50',
-        ], [
-            'guardian_email.not_in' => 'Use a different email from the student. Each of them gets their own account.',
-        ]);
+        $data = $request->validate($this->schoolAndGuardianRules($admission->institution_id, $admission->email), self::MESSAGES);
 
         $admission->update($data + ['current_step' => 3]);
 
@@ -119,22 +113,13 @@ class AdmissionController extends Controller
         abort_if($admission->current_step < 3, 422, 'Complete step 2 first.');
 
         $request->validate([
-            'documents'   => ['required', 'array:' . implode(',', self::DOCUMENT_TYPES)],
-            'documents.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png',
+            ...$this->documentRules('required'),
             'agree_terms' => 'accepted',
         ], [
             'documents.required' => 'Upload at least one document.',
         ]);
 
-        // Kept on the private disk: these are identity papers of children.
-        foreach ($request->file('documents') as $type => $file) {
-            $admission->documents()->create([
-                'document_type' => $type,
-                'file_path'     => $file->store("admissions/{$admission->id}", 'local'),
-                'original_name' => $file->getClientOriginalName(),
-            ]);
-        }
-
+        $this->storeDocuments($request, $admission);
         $admission->update(['status' => 'submitted']);
 
         $request->session()->forget('admission_id');
@@ -163,6 +148,44 @@ class AdmissionController extends Controller
         );
     }
 
+    private function schoolAndGuardianRules(int $institutionId, ?string $studentEmail): array
+    {
+        $inSchool = fn (string $table) => Rule::exists($table, 'id')->where('institution_id', $institutionId);
+
+        return [
+            'campus_id'         => ['required', $inSchool('campuses')],
+            'grade_level_id'    => ['required', $inSchool('grade_levels')],
+            'academic_year_id'  => ['required', $inSchool('academic_years')],
+            'previous_school'   => 'nullable|string|max:255',
+            'address'           => 'nullable|string|max:255',
+            'guardian_name'     => 'required|string|max:255',
+            'guardian_phone'    => 'required|string|max:20',
+            // Student and guardian each get an account, so they need different emails.
+            'guardian_email'    => ['nullable', 'email', 'max:255', Rule::notIn([$studentEmail])],
+            'guardian_relation' => 'required|string|max:50',
+        ];
+    }
+
+    private function documentRules(string $presence): array
+    {
+        return [
+            'documents'   => [$presence, 'array:' . implode(',', self::DOCUMENT_TYPES)],
+            'documents.*' => 'file|max:5120|mimes:pdf,jpg,jpeg,png',
+        ];
+    }
+
+    /** Kept on the private disk: these are identity papers of children. */
+    private function storeDocuments(Request $request, Admission $admission): void
+    {
+        foreach ($request->file('documents', []) as $type => $file) {
+            $admission->documents()->create([
+                'document_type' => $type,
+                'file_path'     => $file->store("admissions/{$admission->id}", 'local'),
+                'original_name' => $file->getClientOriginalName(),
+            ]);
+        }
+    }
+
     // ── Admin Management ───────────────────────────────────────────────────────
 
     public function index(Request $request)
@@ -188,11 +211,57 @@ class AdmissionController extends Controller
         return view('admissions.index', compact('admissions', 'statusCounts'));
     }
 
-    public function show(Admission $admission)
+    /** A request typed in by the office, for a family that walks in or phones. */
+    public function createByStaff()
+    {
+        $school = Auth::user()->institution_id;
+
+        return view('admissions.staff-create', [
+            'campuses'      => $this->campuses(),
+            'gradeLevels'   => GradeLevel::where('institution_id', $school)->orderBy('order')->get(),
+            'academicYears' => AcademicYear::where('institution_id', $school)->orderByDesc('start_date')->get(),
+        ]);
+    }
+
+    public function storeByStaff(Request $request)
+    {
+        $user  = Auth::user();
+        $email = $request->validate(['email' => 'nullable|email|max:255'])['email'] ?? null;
+        $data  = ['email' => $email] + $request->validate([
+            ...self::STUDENT_RULES,
+            ...$this->schoolAndGuardianRules($user->institution_id, $email),
+            // Staff of one campus enter requests for that campus only.
+            'campus_id' => ['required', Rule::in($this->campuses()->modelKeys())],
+            ...$this->documentRules('nullable'),
+        ], self::MESSAGES);
+
+        $admission = DB::transaction(function () use ($request, $data, $user) {
+            $admission = Admission::create(Arr::except($data, 'documents') + [
+                'institution_id' => $user->institution_id,
+                'status'         => 'submitted',
+                'current_step'   => 3,
+                'entered_by'     => $user->id,
+            ]);
+            $this->storeDocuments($request, $admission);
+
+            return $admission;
+        });
+
+        return redirect()->route('admin.admissions.show', $admission)
+            ->with('success', "Request {$admission->application_number} added for {$admission->full_name}.");
+    }
+
+    public function show(Admission $admission, FamilyService $families)
     {
         $this->ensureInScope($admission);
-        $admission->load(['gradeLevel','academicYear','campus','documents','reviewedBy']);
-        return view('admissions.show', compact('admission'));
+        $admission->load(['gradeLevel','academicYear','campus','documents','reviewedBy','enteredBy']);
+
+        // Shown before enrolling, because unrelated families sometimes share a phone number.
+        $knownParent = $admission->status === 'accepted'
+            ? $families->findGuardian($admission->institution_id, $admission->guardian_email, $admission->guardian_phone)
+            : null;
+
+        return view('admissions.show', compact('admission', 'knownParent'));
     }
 
     public function downloadDocument(Admission $admission, AdmissionDocument $document)
@@ -223,7 +292,7 @@ class AdmissionController extends Controller
         $this->ensureInScope($admission);
         abort_unless($admission->status === 'accepted', 422, 'Accept the application before enrolling the student.');
 
-        if (User::where('email', $admission->email)->exists()) {
+        if ($admission->email && User::where('email', $admission->email)->exists()) {
             return back()->withErrors(['email' => "An account already uses {$admission->email}."]);
         }
 
@@ -256,6 +325,10 @@ class AdmissionController extends Controller
             return array_filter([$student->user, $guardian->user], fn (User $user) => $user->email
                 && ($user->is($student->user) || $guardian->wasRecentlyCreated));
         });
+
+        if (!$newUsers) {
+            return back()->with('success', 'Student enrolled. No invitation was sent, because there is no new account with an email.');
+        }
 
         $sent = collect($newUsers)->map->sendInvitation()->every(fn ($ok) => $ok);
 

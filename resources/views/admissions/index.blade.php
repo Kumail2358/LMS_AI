@@ -9,6 +9,9 @@
             <h2 class="text-xl font-black text-slate-900">Admissions</h2>
             <p class="text-sm text-slate-500">Review and process student applications</p>
         </div>
+        <a href="{{ route('admin.admissions.create') }}" class="px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity flex items-center gap-2">
+            <span class="material-symbols-outlined" style="font-size:18px">add</span> Add Request
+        </a>
     </div>
 
     {{-- Stats row --}}
@@ -66,7 +69,7 @@
                             </div>
                             <div>
                                 <p class="font-bold text-slate-900">{{ $app->full_name }}</p>
-                                <p class="text-xs text-slate-500">{{ $app->email }}</p>
+                                <p class="text-xs text-slate-500">{{ $app->email ?? $app->guardian_phone }}</p>
                             </div>
                         </div>
                     </td>
