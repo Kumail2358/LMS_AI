@@ -38,9 +38,11 @@ class ReceiptBook
     {
         DB::transaction(function () use ($payments, $campusId, $number, $field) {
             $receipt = $payments->first()->bookReceipt;
+            // Books brought in from Excel can have one number on two receipts. Changing one leaves the other as it is.
+            $shared = $receipt?->payments()->whereKeyNot($payments->modelKeys())->exists();
 
             if ($number === null) {
-                $receipt?->delete();
+                $shared ? Payment::whereKey($payments->modelKeys())->update(['book_receipt_id' => null]) : $receipt?->delete();
 
                 return;
             }
@@ -52,7 +54,7 @@ class ReceiptBook
             }
 
             try {
-                if ($receipt) {
+                if ($receipt && !$shared) {
                     $receipt->update(['number' => $number]);
                 } else {
                     $receipt = BookReceipt::create(['campus_id' => $campusId, 'number' => $number]);

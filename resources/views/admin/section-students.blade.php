@@ -12,16 +12,18 @@
     <div class="grid md:grid-cols-2 gap-6 items-start">
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <h3 class="font-bold text-slate-900 mb-1">Add Students</h3>
-            @if($classSection->courses_count === 0)
-            <p class="text-sm text-slate-600">This section has no courses yet. <a href="{{ route('admin.courses') }}" class="text-primary font-bold hover:underline">Add a course</a> first.</p>
-            @else
-            <p class="text-xs text-slate-500 mb-4">Shows {{ $classSection->gradeLevel?->name }} students who are not in a section this year. They join all {{ $classSection->courses_count }} course(s) of the section.</p>
+            <p class="text-xs text-slate-500 mb-4">Shows {{ $classSection->gradeLevel?->name }} students who are not in a section this year.
+                @if($classSection->courses_count === 0)
+                This section has no courses yet. When you <a href="{{ route('admin.courses') }}" class="text-primary font-bold hover:underline">add a course</a>, its students join it.
+                @else
+                They join all {{ $classSection->courses_count }} course(s) of the section.
+                @endif
+            </p>
             <form method="POST" action="{{ route('admin.class-sections.enroll', $classSection) }}" class="space-y-4">
                 @csrf
                 <x-student-picker :students="$available" />
                 <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">Add Selected Students</button>
             </form>
-            @endif
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

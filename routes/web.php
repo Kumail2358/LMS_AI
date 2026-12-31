@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\SchoolReportController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
 use App\Http\Controllers\Admin\StaffDeviceController;
 use App\Http\Controllers\Admin\StaffLeaveController;
+use App\Http\Controllers\Admin\OfficeSheetImportController;
 use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\ScholarshipController;
 use App\Http\Controllers\Admin\StudentProfileController;
@@ -299,6 +300,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/students/import',           [StudentImportController::class, 'create'])->name('students.import');
             Route::post('/students/import',          [StudentImportController::class, 'store'])->name('students.import.store');
             Route::get('/students/import/template',  [StudentImportController::class, 'template'])->name('students.import.template');
+            // It also makes classes and bills, so it needs those permissions too.
+            Route::middleware(['can:academics.manage', 'can:fees.manage'])->prefix('students/import/workbooks')->name('students.workbooks')->group(function () {
+                Route::get('/',        [OfficeSheetImportController::class, 'create']);
+                Route::post('/',       [OfficeSheetImportController::class, 'check'])->name('.check');
+                Route::get('/check',   [OfficeSheetImportController::class, 'preview'])->name('.preview');
+                Route::post('/import', [OfficeSheetImportController::class, 'store'])->name('.store');
+                Route::delete('/',     [OfficeSheetImportController::class, 'destroy'])->name('.destroy');
+            });
             Route::get('/students/{student}/edit',   [StudentProfileController::class, 'edit'])->name('students.edit');
             Route::put('/students/{student}',        [StudentProfileController::class, 'update'])->name('students.update');
             Route::post('/students/{student}/guardians', [StudentProfileController::class, 'addGuardian'])->name('students.guardians.store');
