@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 /** The daily class register, for class teachers and office staff with attendance.manage. */
 class ClassRegisterController extends Controller
@@ -42,7 +41,7 @@ class ClassRegisterController extends Controller
     public function show(Request $request, ClassSection $section, ClassRegister $register)
     {
         $this->authorizeSection($section);
-        $request->validate(['date' => ['nullable', ...$this->dateRules($section)]]);
+        $request->validate(['date' => ['nullable', ...$section->registerDateRules()]]);
         $date = $request->date('date') ?? today()->min($section->academicYear->end_date);
 
         return view('attendance.register', [
@@ -57,12 +56,8 @@ class ClassRegisterController extends Controller
     {
         $this->authorizeSection($section);
         $data = $request->validate([
-            'date'      => ['required', ...$this->dateRules($section)],
-            'status'    => 'required|array',
-            'status.*'  => Rule::in(array_keys(DailyAttendance::STATUSES)),
-            'remarks'   => 'nullable|array',
-            'remarks.*' => 'nullable|string|max:255',
-        ], ['status.required' => 'There are no students to mark.']);
+            'date' => ['required', ...$section->registerDateRules()],
+        ] + DailyAttendance::RULES, ['status.required' => 'There are no students to mark.']);
 
         $date    = Carbon::parse($data['date'])->startOfDay();
         $alerted = $register->save($section, $date, $data['status'], $data['remarks'] ?? [], Auth::user());
@@ -90,21 +85,8 @@ class ClassRegisterController extends Controller
         ]);
     }
 
-    private function dateRules(ClassSection $section): array
-    {
-        $year = $section->academicYear;
-
-        return ['date', 'before_or_equal:today', 'after_or_equal:' . $year->start_date->toDateString(), 'before_or_equal:' . $year->end_date->toDateString()];
-    }
-
     private function authorizeSection(ClassSection $section): void
     {
-        $user = Auth::user();
-
-        abort_unless(
-            ($user->can('attendance.manage') && $section->isInScopeOf($user))
-                || ($user->teacher && $section->class_teacher_id === $user->teacher->id),
-            403
-        );
+        abort_unless($section->registerIsKeptBy(Auth::user()), 403);
     }
 }

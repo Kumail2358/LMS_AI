@@ -34,6 +34,9 @@
         @if($payment->bookReceipt)
         <tr><td>Book receipt no</td><td>{{ $payment->bookReceipt->number }}</td></tr>
         @endif
+        @if($offline = \App\Services\OfflineFees::ofReceipt($payment))
+        <tr><td>Offline receipt no</td><td>{{ $offline->receipt_number }}</td></tr>
+        @endif
         <tr><td>Date received</td><td>{{ $payment->paid_at->format('d M Y') }}</td></tr>
         <tr><td>Student</td><td>{{ $student->user->name }} ({{ $student->student_id }})</td></tr>
         <tr><td>Class</td><td>{{ $student->gradeLevel?->name }}</td></tr>

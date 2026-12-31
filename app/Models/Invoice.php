@@ -238,17 +238,14 @@ class Invoice extends Model
             ->whereNotNull('scholarship_id')->groupBy('scholarship_id')->map->sum('amount')->all();
     }
 
-    /**
-     * Set the late fine the school's rule gives on a date. It is worked out afresh each time, so running
-     * it twice adds nothing, and a payment made last week is judged by last week's fine.
-     */
-    public function updateLateFine(CarbonInterface $on): bool
+    /** The late fine the school's rule gives on a date. Null when the rule does not touch this bill. */
+    private function lateFineOn(CarbonInterface $on): ?float
     {
         $school = $this->institution;
 
         if ($this->late_fine_waived || !in_array($this->status, self::UNPAID, true)
             || $school->late_fine_type === 'none' || $this->due_date->lt($school->late_fine_from)) {
-            return false;
+            return null;
         }
 
         $daysLate = max(0, (int) $this->due_date->diffInDays($on->copy()->startOfDay()) - $school->late_fine_grace_days);
@@ -258,12 +255,38 @@ class Invoice extends Model
             default                             => min($daysLate * $school->late_fine_amount, $school->late_fine_max ?? INF),
         };
 
-        $before = (float) $this->amount - (float) $this->discount + (float) $this->fine;
         // Never drop below what the family has already paid.
-        $this->late_fine  = round(max($fine, $this->amountPaid() - $before), 2);
-        $this->net_amount = round($before + (float) $this->late_fine, 2);
+        return round(max($fine, $this->amountPaid() - $this->beforeLateFine()), 2);
+    }
+
+    private function beforeLateFine(): float
+    {
+        return (float) $this->amount - (float) $this->discount + (float) $this->fine;
+    }
+
+    /**
+     * Set the late fine the school's rule gives on a date. It is worked out afresh each time, so running
+     * it twice adds nothing, and a payment made last week is judged by last week's fine.
+     */
+    public function updateLateFine(CarbonInterface $on): bool
+    {
+        $fine = $this->lateFineOn($on);
+        if ($fine === null) {
+            return false;
+        }
+
+        $this->late_fine  = $fine;
+        $this->net_amount = round($this->beforeLateFine() + $fine, 2);
 
         return $this->isDirty() && $this->save();
+    }
+
+    /** What will be due on a date if nothing is paid before it. */
+    public function dueOn(CarbonInterface $on): float
+    {
+        $fine = $this->lateFineOn($on);
+
+        return $fine === null ? $this->amountDue() : max(0, round($this->beforeLateFine() + $fine - $this->amountPaid(), 2));
     }
 
     /** Bring late fines up to date for one school, or for all of them. Returns how many invoices changed. */

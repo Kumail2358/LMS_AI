@@ -207,6 +207,7 @@ These copies hold children's data and passwords. Keep them private.
 - [ ] `php artisan about` says production, debug mode off, and config, routes and views cached
 - [ ] The site installs as an app on one Android phone and one iPhone
 - [ ] A backup has been restored somewhere else
+- [ ] Offline work was tried on the fee desk's computer (see part 9)
 
 ## 8. Update
 
@@ -223,3 +224,15 @@ php artisan up
 ```
 
 Run `php artisan optimize` after every change to `.env` too. Otherwise the change has no effect.
+
+## 9. Working without internet
+
+This needs HTTPS. Each device is set up once while it has internet: sign in, open **Offline Work** in the menu and press "Set Up This Device". On the fee desk's computer, install the app first, then also press "Use This Computer" under "Offline fee computer". A campus has one such computer at a time.
+
+- The copy on a device renews itself while the site is open there, and works for 8 days without internet.
+- **Do not sign out on the fee computer.** Signing out removes the copy. Lock the computer instead, and give it a password.
+- Work that was not sent is only on that device. Clearing the browser's data deletes it, so save a backup file each day of a long outage.
+- When the internet returns, open the site. It may ask you to sign in, and then sends everything.
+- Look at Fee Management, "Offline Payments". A payment that no longer fits its vouchers waits there for the office.
+
+Try it before you rely on it: set up the fee computer, unplug its internet, take a small payment, plug it back in and find the payment in the Day Book.

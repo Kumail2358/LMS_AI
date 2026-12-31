@@ -21,8 +21,8 @@
     </div>
 
     <div class="flex flex-wrap gap-2">
-        @foreach(['admin.fees.sheet' => 'Class Fee Sheet', 'admin.fees.day-book' => 'Day Book', 'admin.fees.class-summary' => 'Class Summary', 'admin.fees.challans' => 'Monthly Challans', 'admin.fees.classes' => 'Class Fees', 'admin.fees.scholarships' => 'Scholarships', 'admin.fees.defaulters' => 'Defaulters', 'admin.fees.online' => 'Online Payments', 'admin.fees.settings' => 'Late Fines and Challan Note'] as $page => $label)
-        @continue(!in_array($page, ['admin.fees.sheet', 'admin.fees.day-book', 'admin.fees.class-summary', 'admin.fees.defaulters', 'admin.fees.online'], true) && auth()->user()->cannot('fees.manage'))
+        @foreach(['admin.fees.sheet' => 'Class Fee Sheet', 'admin.fees.day-book' => 'Day Book', 'admin.fees.class-summary' => 'Class Summary', 'admin.fees.challans' => 'Monthly Challans', 'admin.fees.classes' => 'Class Fees', 'admin.fees.scholarships' => 'Scholarships', 'admin.fees.defaulters' => 'Defaulters', 'admin.fees.online' => 'Online Payments', 'admin.fees.offline' => 'Offline Payments', 'admin.fees.settings' => 'Late Fines and Challan Note'] as $page => $label)
+        @continue(!in_array($page, ['admin.fees.sheet', 'admin.fees.day-book', 'admin.fees.class-summary', 'admin.fees.defaulters', 'admin.fees.online', 'admin.fees.offline'], true) && auth()->user()->cannot('fees.manage'))
         @continue($page === 'admin.fees.online' && auth()->user()->campus_id)
         <a href="{{ route($page) }}" class="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:border-primary hover:text-primary transition-colors">{{ $label }}</a>
         @endforeach
