@@ -19,9 +19,10 @@
         form.dispatchEvent(new Event('vouchers-changed'));
     };
 
-    // The ticked vouchers always run from the oldest without a gap.
+    // Each child's ticked vouchers always run from the oldest without a gap.
     boxes.forEach((box, index) => box.addEventListener('change', () => {
         boxes.forEach((other, place) => {
+            if (other.dataset.child !== box.dataset.child) return;
             if (box.checked && place < index) other.checked = true;
             if (!box.checked && place > index) other.checked = false;
         });

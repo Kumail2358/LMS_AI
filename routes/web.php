@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CertificateTemplateController;
 use App\Http\Controllers\Admin\ChallanController;
 use App\Http\Controllers\Admin\CheckoutController;
+use App\Http\Controllers\Admin\ClassFeeSheetController;
 use App\Http\Controllers\Admin\DefaulterController;
 use App\Http\Controllers\Admin\ExamController as AdminExamController;
 use App\Http\Controllers\Admin\ExpenseController;
@@ -437,6 +438,9 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware('can:fees.view')->group(function () {
             Route::get('/fee-management',         [FeeController::class, 'adminIndex'])->name('fees');
+            Route::get('/fee-management/class-sheet',          [ClassFeeSheetController::class, 'index'])->name('fees.sheet');
+            Route::get('/fee-management/class-sheet/print',    [ClassFeeSheetController::class, 'print'])->name('fees.sheet.print');
+            Route::get('/fee-management/class-sheet/download', [ClassFeeSheetController::class, 'download'])->name('fees.sheet.download');
             Route::get('/fee-management/defaulters',          [DefaulterController::class, 'index'])->name('fees.defaulters');
             Route::get('/fee-management/defaulters/download', [DefaulterController::class, 'download'])->name('fees.defaulters.download');
             Route::get('/fee-management/online',              [OnlinePaymentController::class, 'index'])->name('fees.online');
@@ -445,6 +449,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware('can:fees.manage')->group(function () {
             Route::get('/fee-checkout',           CheckoutController::class)->name('fee-checkout');
+            Route::get('/fee-checkout/receipts',  [FeeController::class, 'receipts'])->name('fee-checkout.receipts');
             Route::get('/fee-types',              [AdminController::class, 'feeTypes'])->name('fee-types');
             Route::post('/fee-types',             [AdminController::class, 'storeFeeType'])->name('fee-types.store');
             Route::put('/fee-types/{feeType}',    [AdminController::class, 'updateFeeType'])->name('fee-types.update');

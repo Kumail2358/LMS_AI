@@ -219,22 +219,28 @@ class ChallanController extends Controller
         $this->ensureInScope($student);
 
         $data = $request->validate([
+            'tuition_discount_percent' => 'nullable|numeric|min:0|max:100',
             'fee_discount_percent' => 'nullable|numeric|min:0|max:100',
             'optional_fee_ids'     => 'nullable|array',
             'optional_fee_ids.*'   => Rule::in($this->feeTypes()->where('is_mandatory', false)->modelKeys()),
             'update_from'          => 'nullable|date_format:Y-m',
         ]);
 
-        $student->update(['fee_discount_percent' => $data['fee_discount_percent'] ?? 0]);
+        $student->update([
+            'tuition_discount_percent' => $data['tuition_discount_percent'] ?? 0,
+            'fee_discount_percent'     => $data['fee_discount_percent'] ?? 0,
+        ]);
+        $note = $student->tuition_discount_percent > 0 && !$this->feeTypes()->contains('is_tuition', true)
+            ? ' No fee is marked as tuition yet, so the tuition discount takes nothing off. Mark it on the Fee Types page.' : '';
         $student->optionalFees()->sync($data['optional_fee_ids'] ?? []);
 
         if (!isset($data['update_from'])) {
-            return back()->with('success', 'Fee arrangement saved. It applies to new challans only.');
+            return back()->with('success', 'Fee arrangement saved. It applies to new challans only.' . $note);
         }
         $changed = $challans->apply($student, Carbon::createFromFormat('!Y-m', $data['update_from']), fees: true);
 
         return back()->with('success', "Fee arrangement saved. {$changed} unpaid bill(s) changed, and new ones will follow it."
-            . $challans->leftAlone($student, Carbon::createFromFormat('!Y-m', $data['update_from'])));
+            . $challans->leftAlone($student, Carbon::createFromFormat('!Y-m', $data['update_from'])) . $note);
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────

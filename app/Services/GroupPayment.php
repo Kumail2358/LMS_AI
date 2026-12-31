@@ -12,18 +12,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-/** One amount received at the office for several of a student's unpaid bills. */
+/** One amount received at the office for several unpaid bills of a student, or of the children of one family. */
 class GroupPayment
 {
     /**
      * Pays the bills oldest first. A bill cannot be picked while an earlier one is left out.
      *
      * @param int[] $invoiceIds
+     * @param ?float $amount null pays the bills in full
+     * @param int $earlier how many payments already use this reference, when a family pays together
      * @return Collection<int, Payment> one for each bill that received money
      */
-    public function record(Student $student, array $invoiceIds, float $amount, string $method, ?string $reference, Carbon $paidAt, User $cashier): Collection
+    public function record(Student $student, array $invoiceIds, ?float $amount, string $method, ?string $reference, Carbon $paidAt, User $cashier, int $earlier = 0): Collection
     {
-        return DB::transaction(function () use ($student, $invoiceIds, $amount, $method, $reference, $paidAt, $cashier) {
+        return DB::transaction(function () use ($student, $invoiceIds, $amount, $method, $reference, $paidAt, $cashier, $earlier) {
             // Locked, so two cashiers cannot record the same balance twice.
             $unpaid = Invoice::inPayingOrder($student->invoices()->unpaid()->orderBy('id')->lockForUpdate()->get());
             $picked = $unpaid->take(count($invoiceIds));
@@ -38,6 +40,8 @@ class GroupPayment
             $picked->each(fn (Invoice $invoice) => $invoice->updateLateFine($paidAt));
             $due = round($picked->sum(fn (Invoice $invoice) => $invoice->amountDue()), 2);
 
+            $amount ??= $due;
+
             if ($amount > $due) {
                 $this->refuse('amount', "The amount is more than the {$student->institution->formatMoney($due)} due on these vouchers for that date.");
             }
@@ -50,7 +54,7 @@ class GroupPayment
                 $used = min($left, $invoice->amountDue());
 
                 if ($used > 0) {
-                    $number = $payments->count() + 1;
+                    $number = $earlier + $payments->count() + 1;
                     // The column is unique, so the second bill onwards adds its place to the reference.
                     $transactionId = ($reference ?? "TXN-{$group}") . ($number > 1 ? "/{$number}" : '');
                     if (Payment::where('transaction_id', $transactionId)->exists()) {
@@ -78,6 +82,33 @@ class GroupPayment
             }
 
             return $payments;
+        });
+    }
+
+    /**
+     * One amount for several children. Each child gets a group of their own, and so a receipt of their own.
+     *
+     * @param Collection<int, array{student: Student, invoice_ids: int[]}> $children
+     * @return Collection<int, Collection<int, Payment>> the payments of each child
+     */
+    public function recordFamily(Collection $children, float $amount, string $method, ?string $reference, Carbon $paidAt, User $cashier): Collection
+    {
+        return DB::transaction(function () use ($children, $amount, $method, $reference, $paidAt, $cashier) {
+            $receipts = collect();
+
+            // Always in the same order, so two cashiers cannot each wait for the other's child.
+            foreach ($children->sortBy('student.id') as $child) {
+                $receipts->push($this->record($child['student'], $child['invoice_ids'], null, $method, $reference, $paidAt, $cashier,
+                    // A reference made here is already different for each child.
+                    $reference === null ? 0 : $receipts->flatten()->count()));
+            }
+
+            $due = round($receipts->flatten()->sum('amount'), 2);
+            if (round($amount, 2) !== $due) {
+                $this->refuse('amount', "The vouchers of these children come to {$children->first()['student']->institution->formatMoney($due)} for that date. To take a different amount, pay for one child at a time.");
+            }
+
+            return $receipts;
         });
     }
 

@@ -13,4 +13,5 @@ class InvoiceItem extends Model
     protected $casts    = ['amount' => 'decimal:2'];
 
     public function invoice() { return $this->belongsTo(Invoice::class); }
+    public function feeType() { return $this->belongsTo(FeeType::class); }
 }

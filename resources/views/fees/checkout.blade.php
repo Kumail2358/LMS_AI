@@ -45,7 +45,7 @@
         <a href="{{ route('fees.student', $student) }}" class="text-sm text-primary font-bold hover:underline">All fees and payments</a>
     </div>
 
-    @if($paid)
+    @if($paid->isNotEmpty())
     @include('fees._checkout-done')
     @elseif($unpaid->isEmpty())
     <div class="bg-white rounded-xl border border-slate-200 p-12 text-center">

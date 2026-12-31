@@ -57,7 +57,7 @@ class ChallanRun
                         }
 
                         $amount   = round($fees->sum('amount'), 2);
-                        $lines    = $student->discountsOn($amount, $month, Invoice::takenBy($byHand->get($student->id, collect())));
+                        $lines    = $student->discountsOn($amount, $this->tuition($fees), $month, Invoice::takenBy($byHand->get($student->id, collect())));
                         $discount = round(array_sum(array_column($lines, 'amount')), 2);
 
                         $invoice = Invoice::create([
@@ -88,6 +88,12 @@ class ChallanRun
         return $result;
     }
 
+    /** @param Collection<int, ClassFee> $fees */
+    private function tuition(Collection $fees): float
+    {
+        return round($fees->filter(fn (ClassFee $fee) => $fee->feeType->is_tuition)->sum('amount'), 2);
+    }
+
     /**
      * What a challan of the monthly fees would be for one student, to show before it is made.
      *
@@ -99,7 +105,7 @@ class ChallanRun
             ->whereHas('feeType', fn ($q) => $q->where('frequency', 'monthly'))->with('feeType')->orderBy('fee_type_id')->get()
             ->filter(fn (ClassFee $fee) => $fee->feeType->is_mandatory || $student->optionalFees->contains($fee->fee_type_id));
         $amount    = round($fees->sum('amount'), 2);
-        $discounts = $student->discountsOn($amount, $month);
+        $discounts = $student->discountsOn($amount, $this->tuition($fees), $month);
 
         return ['fees' => $fees, 'discounts' => $discounts, 'net' => round($amount - array_sum(array_column($discounts, 'amount')), 2)];
     }

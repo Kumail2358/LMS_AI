@@ -28,7 +28,12 @@ class Payment extends Model
 
     public function getReceiptNumberAttribute(): string
     {
-        return 'RCT-' . str_pad($this->id, 6, '0', STR_PAD_LEFT);
+        return self::numberFor($this->id);
+    }
+
+    public static function numberFor(int $id): string
+    {
+        return 'RCT-' . str_pad($id, 6, '0', STR_PAD_LEFT);
     }
 
     public function getMethodLabelAttribute(): string

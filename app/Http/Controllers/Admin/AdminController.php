@@ -421,10 +421,12 @@ class AdminController extends Controller
             'default_amount' => 'required|numeric|min:0',
             'frequency'      => 'required|in:once,monthly,quarterly,annually,semester',
             'is_mandatory'   => 'boolean',
+            'is_tuition'     => 'boolean',
         ]);
 
         // An unticked box is not sent, so read it explicitly.
         $data['is_mandatory'] = $request->boolean('is_mandatory');
+        $data['is_tuition']   = $request->boolean('is_tuition');
 
         FeeType::create(array_merge($data, ['institution_id' => Auth::user()->institution_id]));
         return back()->with('success', 'Fee type created.');
@@ -435,7 +437,8 @@ class AdminController extends Controller
     {
         $this->ensureSameInstitution($feeType->institution_id);
 
-        $feeType->update($request->validate(['frequency' => 'required|in:once,monthly,quarterly,annually,semester']));
+        $feeType->update($request->validate(['frequency' => 'required|in:once,monthly,quarterly,annually,semester'])
+            + ['is_tuition' => $request->boolean('is_tuition')]);
 
         return back()->with('success', "{$feeType->name} saved.");
     }

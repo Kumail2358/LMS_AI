@@ -89,6 +89,16 @@ class Invoice extends Model
         return $payments->isNotEmpty() && $payments->every('gateway', 'cash') ? 'CASH' : 'PAID';
     }
 
+    /** The part of the bill that is tuition, which is all a half fee takes from. */
+    public function tuition(): float
+    {
+        if (!$this->billing_month) {
+            return $this->feeType?->is_tuition ? (float) $this->amount : 0;
+        }
+
+        return round((float) $this->items()->whereRelation('feeType', 'is_tuition', true)->sum('amount'), 2);
+    }
+
     /** What the bill is for: "January 2027 Fees", or the name of its one fee. */
     public function getTitleAttribute(): string
     {
