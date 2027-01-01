@@ -112,6 +112,54 @@ class StaffAttendanceTest extends SchoolTestCase
         $this->actingAs($teacher)->get(route('my-leave'))->assertSee('10 left');
     }
 
+    public function test_leave_can_be_given_from_the_register(): void
+    {
+        $admin   = $this->signIn('admin');
+        $teacher = $this->user('teacher');
+        $casual  = LeaveType::where('institution_id', $admin->institution_id)->where('name', 'Casual leave')->sole();
+        $kind    = "staff.{$teacher->id}.leave_type_id";
+        $this->mark($teacher, ['status' => 'absent'])->assertSessionHasNoErrors();
+
+        // Without a kind nothing changes, for anyone on the page.
+        $this->mark($teacher, ['status' => 'leave'])->assertSessionHasErrors([$kind => "{$teacher->name}: choose the kind of leave."]);
+        $this->assertSame('absent', StaffAttendance::where('user_id', $teacher->id)->sole()->status);
+        $other = Institution::create(['name' => 'Other', 'code' => 'OTH'])->leaveTypes()->first();
+        $this->mark($teacher, ['status' => 'leave', 'leave_type_id' => $other->id])->assertSessionHasErrors($kind);
+        $casual->update(['days_per_year' => 0]);
+        $this->mark($teacher, ['status' => 'leave', 'leave_type_id' => $casual->id])->assertSessionHasErrors($kind);
+        $casual->update(['days_per_year' => 10]);
+        $this->assertSame(0, LeaveRequest::count());
+
+        $this->mark($teacher, ['status' => 'leave', 'leave_type_id' => $casual->id, 'remarks' => 'Fever'])->assertSessionHasNoErrors();
+        $leave = LeaveRequest::sole();
+        $this->assertSame([$teacher->id, 'approved', 1.0, 'Fever', '2026-11-18'], [$leave->user_id, $leave->status, $leave->days, $leave->reason, $leave->from_date->toDateString()]);
+        $this->assertDatabaseMissing('staff_attendance', ['user_id' => $teacher->id]);
+
+        // Saving the page again does not record it twice.
+        session()->forget('_old_input');
+        $this->submitForm(route('admin.staff-attendance'), route('admin.staff-attendance.save'))->assertSessionHasNoErrors();
+        $this->assertSame(1, LeaveRequest::count());
+    }
+
+    public function test_nobody_puts_themselves_on_leave_from_the_register_except_an_admin(): void
+    {
+        $this->actingAs($principal = $this->principal());
+        $type = LeaveType::where('institution_id', $principal->institution_id)->value('id');
+        $row  = ['status' => 'leave', 'leave_type_id' => $type];
+
+        $this->get(route('admin.staff-attendance'))->assertOk()->assertDontSee("staff[{$principal->id}][leave_type_id]", false)->assertSee("staff[{$this->user('teacher')->id}][leave_type_id]", false);
+        $this->post(route('admin.staff-attendance.save'), ['date' => '2026-11-18', 'staff' => [$principal->id => $row]])->assertSessionHasErrors("staff.{$principal->id}.leave_type_id");
+        // A Sunday, and a day too long ago.
+        foreach (['2026-11-15', '2026-09-01'] as $date) {
+            $this->post(route('admin.staff-attendance.save'), ['date' => $date, 'staff' => [$this->user('teacher')->id => $row]])->assertSessionHasErrors();
+        }
+        $this->assertSame(0, LeaveRequest::count());
+
+        $admin = $this->signIn('admin');
+        $this->mark($admin, $row)->assertSessionHasNoErrors();
+        $this->assertSame($admin->id, LeaveRequest::sole()->user_id);
+    }
+
     public function test_requests_that_cannot_be_granted_are_refused(): void
     {
         $admin   = $this->user('admin');

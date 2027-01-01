@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 /** One student's place in the class register for one day. */
 class DailyAttendance extends Model
 {
-    public const STATUSES = ['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'excused' => 'On leave'];
+    /** In the order the button on the register goes through them. */
+    public const STATUSES = ['present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', 'excused' => 'On leave'];
 
     /** One status and note for each student, by student id. */
     public const RULES = [

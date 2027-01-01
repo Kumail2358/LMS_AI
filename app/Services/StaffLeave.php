@@ -13,6 +13,9 @@ use Illuminate\Validation\ValidationException;
 /** Leave requests, approval and balances. Balances run from January to December. */
 class StaffLeave
 {
+    /** How many days back leave can still be recorded. */
+    public const DAYS_BACK = 60;
+
     public function __construct(private readonly Messenger $messenger)
     {
     }
@@ -91,6 +94,12 @@ class StaffLeave
 
             return true;
         });
+    }
+
+    /** Nobody approves their own leave, except an admin, who may have no one above them. */
+    public function mayDecide(User $by, User $person): bool
+    {
+        return $by->isAdmin() || !$person->is($by);
     }
 
     /** @return Collection<int, User> people who can decide on this person's leave */

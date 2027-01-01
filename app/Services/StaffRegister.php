@@ -10,10 +10,15 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Staff attendance, together with approved leave. */
 class StaffRegister
 {
+    public function __construct(private readonly StaffLeave $leave)
+    {
+    }
+
     /** Staff to show for some days: those working now, and any marked on those days who left since. */
     public function staff(User $manager, Carbon $from, Carbon $to): Collection
     {
@@ -63,7 +68,7 @@ class StaffRegister
     }
 
     /**
-     * @param array<int, array{status: string, arrived_at?: ?string, left_at?: ?string, remarks?: ?string}> $rows by user id
+     * @param array<int, array{status: string, leave_type_id?: ?int, arrived_at?: ?string, left_at?: ?string, remarks?: ?string}> $rows by user id
      */
     public function save(User $manager, Carbon $date, array $rows): void
     {
@@ -71,9 +76,14 @@ class StaffRegister
             $staff    = $this->staff($manager, $date, $date)->keyBy('id');
             $existing = StaffAttendance::whereIn('user_id', $staff->keys())->whereDate('date', $date)->get()->keyBy('user_id');
 
+            $onLeave  = LeaveRequest::whereIn('user_id', $staff->keys())->where(['status' => 'approved', 'is_half_day' => false])->between($date, $date)->pluck('user_id');
+
             foreach (array_intersect_key($rows, $staff->all()) as $userId => $row) {
-                // "On leave" means there is nothing to record: the leave request already says it.
+                // "On leave" is not recorded here: the leave request says it.
                 if ($row['status'] === 'leave') {
+                    if (!$onLeave->contains($userId)) {
+                        $this->recordLeave($manager, $staff[$userId], $date, $row);
+                    }
                     ($existing[$userId] ?? null)?->delete();
                     continue;
                 }
@@ -89,6 +99,32 @@ class StaffRegister
                 }
             }
         });
+    }
+
+    /** Whether a manager can put someone on leave from the register, for a day without any leave yet. */
+    public function canRecordLeave(User $manager, User $person, Carbon $date): bool
+    {
+        return $person->is_active && $this->leave->mayDecide($manager, $person)
+            && $date->gte(today()->subDays(StaffLeave::DAYS_BACK));
+    }
+
+    /** One day of leave agreed with the office, so that balances and pay are right. */
+    private function recordLeave(User $manager, User $person, Carbon $date, array $row): void
+    {
+        $refuse = fn (string $why) => throw ValidationException::withMessages(["staff.{$person->id}.leave_type_id" => "{$person->name}: {$why}"]);
+
+        if (!$this->canRecordLeave($manager, $person, $date)) {
+            $refuse('you cannot record leave for this person on this day.');
+        }
+        if (empty($row['leave_type_id'])) {
+            $refuse('choose the kind of leave.');
+        }
+        try {
+            $day = $date->toDateString();
+            $this->leave->request($person, ['leave_type_id' => $row['leave_type_id'], 'from_date' => $day, 'to_date' => $day, 'reason' => $row['remarks'] ?? null], $manager);
+        } catch (ValidationException $problem) {
+            $refuse(lcfirst($problem->getMessage()));
+        }
     }
 
     /**

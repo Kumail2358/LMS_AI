@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\LeaveType;
 use App\Models\StaffAttendance;
 use App\Models\StaffScan;
+use App\Models\User;
 use App\Services\StaffRegister;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,6 +25,7 @@ class StaffAttendanceController extends Controller
         $date   = ($request->date('date') ?? today())->startOfDay();
         $school = Auth::user()->institution;
         $staff  = $this->register->staff(Auth::user(), $date, $date);
+        $isOpen = (bool) $school->workingDays($date, $date);
 
         return view('staff.attendance', [
             'date'   => $date,
@@ -30,7 +33,9 @@ class StaffAttendanceController extends Controller
             'staff'  => $staff,
             'days'   => $this->register->days($school, $staff->modelKeys(), $date, $date)->map(fn ($days) => $days->first()),
             'scans'  => StaffScan::whereIn('user_id', $staff->modelKeys())->whereDate('scanned_at', $date)->orderBy('scanned_at')->get()->groupBy('user_id'),
-            'isOpen' => (bool) $school->workingDays($date, $date),
+            'leaveTypes' => LeaveType::where('institution_id', $school->id)->orderBy('id')->pluck('name', 'id'),
+            'canRecordLeave' => $staff->mapWithKeys(fn (User $person) => [$person->id => $isOpen && $this->register->canRecordLeave(Auth::user(), $person, $date)]),
+            'isOpen' => $isOpen,
         ]);
     }
 
@@ -40,6 +45,7 @@ class StaffAttendanceController extends Controller
             'date'               => 'required|date|before_or_equal:today',
             'staff'              => 'required|array',
             'staff.*.status'     => ['required', Rule::in([...array_keys(StaffAttendance::STATUSES), 'leave'])],
+            'staff.*.leave_type_id' => ['nullable', Rule::exists('leave_types', 'id')->where('institution_id', Auth::user()->institution_id)],
             'staff.*.arrived_at' => 'nullable|date_format:H:i',
             'staff.*.left_at'    => ['nullable', 'date_format:H:i', 'after:staff.*.arrived_at'],
             'staff.*.remarks'    => 'nullable|string|max:255',

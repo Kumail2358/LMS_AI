@@ -87,17 +87,16 @@ class StaffLeaveController extends Controller
     {
         return [
             'leave_type_id' => ['required', Rule::exists('leave_types', 'id')->where('institution_id', Auth::user()->institution_id)],
-            'from_date'     => ['required', 'date', 'after_or_equal:' . today()->subDays(60)->toDateString(), 'before_or_equal:' . today()->addYear()->toDateString()],
+            'from_date'     => ['required', 'date', 'after_or_equal:' . today()->subDays(StaffLeave::DAYS_BACK)->toDateString(), 'before_or_equal:' . today()->addYear()->toDateString()],
             'to_date'       => ['required', 'date', 'after_or_equal:from_date', 'before_or_equal:' . today()->addYear()->toDateString()],
             'is_half_day'   => 'boolean',
             'reason'        => 'nullable|string|max:500',
         ];
     }
 
-    /** Nobody approves their own leave, except an admin, who may have no one above them. */
     private function mayDecideFor(User $person): bool
     {
-        return Auth::user()->isAdmin() || !$person->is(Auth::user());
+        return $this->leave->mayDecide(Auth::user(), $person);
     }
 
     private function ensureCanEdit(LeaveType $type): void
