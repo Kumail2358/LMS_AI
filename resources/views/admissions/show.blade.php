@@ -10,7 +10,7 @@
         </a>
         <div>
             <h2 class="text-xl font-black text-slate-900">Application #{{ $admission->application_number }}</h2>
-            <p class="text-sm text-slate-500">Submitted {{ $admission->created_at->format('M d, Y g:i A') }}</p>
+            <p class="text-sm text-slate-500">{{ $admission->enteredBy ? "Entered by {$admission->enteredBy->name} on" : 'Submitted' }} {{ $admission->created_at->format('M d, Y g:i A') }}</p>
         </div>
         @php
         $badge = ['submitted'=>'bg-amber-50 text-amber-700 border-amber-200','accepted'=>'bg-emerald-50 text-emerald-700 border-emerald-200','rejected'=>'bg-red-50 text-red-700 border-red-200','enrolled'=>'bg-blue-50 text-blue-700 border-blue-200'][$admission->status] ?? 'bg-slate-100 text-slate-700 border-slate-200';
@@ -25,7 +25,7 @@
             @php
             $fields = [
                 'Full Name'     => $admission->full_name,
-                'Email'         => $admission->email,
+                'Email'         => $admission->email ?? '—',
                 'Phone'         => $admission->phone ?? '—',
                 'Date of Birth' => $admission->date_of_birth?->format('M d, Y') ?? '—',
                 'Gender'        => ucfirst($admission->gender ?? '—'),
@@ -113,7 +113,10 @@
         @elseif($admission->status === 'accepted')
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <h3 class="font-bold text-slate-900 border-b border-slate-100 pb-3 mb-4">Enroll Student</h3>
-            <p class="text-sm text-slate-600 mb-4">Creates the student account, and a parent account if a guardian email was given. Each gets an email to choose a password.</p>
+            <p class="text-sm text-slate-600 mb-4">Creates the student and parent accounts. Each one with an email gets a message to choose a password.</p>
+            @if($knownParent)
+            <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4">The school already has a parent with this email or phone: <strong>{{ $knownParent->name }}</strong>. The student will be joined to that family. If this is a different family, correct the parent on the student's page after enrolling.</p>
+            @endif
             <form method="POST" action="{{ route('admin.admissions.enroll', $admission) }}">
                 @csrf
                 <button type="submit" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity flex items-center justify-center gap-2">

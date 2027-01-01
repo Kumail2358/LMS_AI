@@ -15,7 +15,7 @@ class Admission extends Model
         'date_of_birth','gender','nationality','address',
         'grade_level_id','academic_year_id','previous_school','previous_gpa',
         'guardian_name','guardian_phone','guardian_email','guardian_relation',
-        'status','current_step','remarks','reviewed_by','reviewed_at',
+        'status','entered_by','current_step','remarks','reviewed_by','reviewed_at',
     ];
     protected $casts = ['date_of_birth' => 'date', 'reviewed_at' => 'datetime'];
 
@@ -23,13 +23,18 @@ class Admission extends Model
     public function gradeLevel()   { return $this->belongsTo(GradeLevel::class); }
     public function academicYear() { return $this->belongsTo(AcademicYear::class); }
     public function reviewedBy()   { return $this->belongsTo(User::class, 'reviewed_by'); }
+    public function enteredBy()    { return $this->belongsTo(User::class, 'entered_by'); }
     public function documents()    { return $this->hasMany(AdmissionDocument::class); }
 
     protected static function booted()
     {
         static::creating(function (Admission $admission) {
             if (empty($admission->application_number)) {
-                $admission->application_number = 'APP-' . date('Y') . '-' . str_pad(mt_rand(1, 99999), 5, '0', STR_PAD_LEFT);
+                do {
+                    $number = 'APP-' . date('Y') . '-' . str_pad(mt_rand(1, 99999), 5, '0', STR_PAD_LEFT);
+                } while (static::where('application_number', $number)->exists());
+
+                $admission->application_number = $number;
             }
         });
     }

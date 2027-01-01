@@ -305,6 +305,8 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('can:admissions.manage')->group(function () {
             Route::get('/admissions',                    [AdmissionController::class, 'index'])->name('admissions');
+            Route::get('/admissions/create',             [AdmissionController::class, 'createByStaff'])->name('admissions.create');
+            Route::post('/admissions',                   [AdmissionController::class, 'storeByStaff'])->name('admissions.store');
             Route::get('/admissions/{admission}',        [AdmissionController::class, 'show'])->name('admissions.show');
             Route::patch('/admissions/{admission}/status',[AdmissionController::class, 'updateStatus'])->name('admissions.status');
             Route::post('/admissions/{admission}/enroll', [AdmissionController::class, 'enroll'])->name('admissions.enroll');
