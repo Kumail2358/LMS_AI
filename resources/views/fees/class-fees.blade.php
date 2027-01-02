@@ -9,7 +9,8 @@
         </a>
         <div>
             <h2 class="text-xl font-black text-slate-900">Class Fees</h2>
-            <p class="text-sm text-slate-500">What each class pays. Monthly challans use these amounts. Leave a box empty if the class does not pay that fee.</p>
+            <p class="text-sm text-slate-500">What each class pays. Monthly challans use these amounts. Leave a box empty or 0 if the class does not pay that fee.
+                An optional fee can be turned off for a class here, and for single students under <a href="{{ route('admin.fees.optional') }}" class="text-primary font-bold hover:underline">Optional Fees</a>.</p>
         </div>
     </div>
 
@@ -50,9 +51,15 @@
                     <tr>
                         <td class="px-5 py-3 font-bold text-slate-900 whitespace-nowrap">{{ $grade->name }}</td>
                         @foreach($feeTypes as $type)
-                        <td class="px-3 py-3">
+                        @php $amount = old("amounts.{$grade->id}.{$type->id}", $amounts[$grade->id][$type->id] ?? ''); @endphp
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            @unless($type->is_mandatory)
+                            {{-- Not sent: an amount of 0 is what turns the fee off. --}}
+                            <input type="checkbox" data-fee-switch="{{ (float) $type->default_amount ?: '' }}" @checked((float) $amount > 0) aria-label="{{ $type->name }} on for {{ $grade->name }}"
+                                   title="Untick to turn it off for this class" class="mr-1 rounded border-slate-300 text-primary focus:ring-primary">
+                            @endunless
                             <input type="number" min="0" step="0.01" name="amounts[{{ $grade->id }}][{{ $type->id }}]" aria-label="{{ $type->name }} for {{ $grade->name }}"
-                                   value="{{ old("amounts.{$grade->id}.{$type->id}", $amounts[$grade->id][$type->id] ?? '') }}"
+                                   value="{{ $amount }}"
                                    class="w-32 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none">
                         </td>
                         @endforeach
@@ -65,4 +72,17 @@
     </form>
     @endif
 </div>
+
+<script>
+document.querySelectorAll('[data-fee-switch]').forEach(box => {
+    const amount = box.nextElementSibling;
+    let last = Number(amount.value) > 0 ? amount.value : box.dataset.feeSwitch;
+    box.addEventListener('change', () => {
+        if (!box.checked && Number(amount.value) > 0) last = amount.value;
+        amount.value = box.checked ? last : 0;
+        if (box.checked) amount.focus();
+    });
+    amount.addEventListener('input', () => box.checked = Number(amount.value) > 0);
+});
+</script>
 @endsection

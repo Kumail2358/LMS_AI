@@ -9,7 +9,7 @@
         </a>
         <div>
             <h2 class="text-xl font-black text-slate-900">{{ $scholarship->name }}</h2>
-            <p class="text-sm text-slate-500">@include('fees._scholarship-value') off each month{{ $scholarship->is_active ? '' : ', turned off now' }}</p>
+            <p class="text-sm text-slate-500">@include('fees._scholarship-value') off {{ $scholarship->scope }} each month{{ $scholarship->is_active ? '' : ', turned off now' }}</p>
         </div>
     </div>
 
@@ -44,6 +44,10 @@
                         <input type="checkbox" name="is_active" value="1" @checked($scholarship->is_active) class="rounded border-slate-300 text-primary focus:ring-primary">
                         Active. Untick to stop it for every student.
                     </label>
+                    <div>
+                        <x-field name="update_from" label="Also change unpaid bills from" type="month" :value="today()->format('Y-m')" />
+                        <p class="text-xs text-slate-500 mt-1">For every student with this scholarship. Leave it empty to change new bills only. Bills with a payment never change.</p>
+                    </div>
                     <button type="submit" class="px-5 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:opacity-90">Save</button>
                 </form>
                 @if($holders->isEmpty())

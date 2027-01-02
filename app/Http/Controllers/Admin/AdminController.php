@@ -409,8 +409,13 @@ class AdminController extends Controller
 
     public function feeTypes()
     {
-        $feeTypes = FeeType::where('institution_id', Auth::user()->institution_id)->get();
-        return view('admin.fee-types', compact('feeTypes'));
+        $feeTypes = FeeType::where('institution_id', Auth::user()->institution_id)->orderBy('id')->get();
+        $names    = $feeTypes->pluck('name')->map(fn (string $name) => strtolower($name));
+        // The usual parts of a monthly fee that the school does not have yet, to add with one click.
+        $usual    = array_filter(FeeType::USUAL, fn (array $fee) => !$names->contains(strtolower($fee['name']))
+            && !($fee['is_tuition'] && $feeTypes->contains('is_tuition', true)));
+
+        return view('admin.fee-types', compact('feeTypes', 'usual'));
     }
 
     public function storeFeeType(Request $request)
@@ -437,9 +442,22 @@ class AdminController extends Controller
     {
         $this->ensureSameInstitution($feeType->institution_id);
 
-        $feeType->update($request->validate(['frequency' => 'required|in:once,monthly,quarterly,annually,semester'])
-            + ['is_tuition' => $request->boolean('is_tuition')]);
+        $feeType->fill($request->validate([
+            'frequency'    => 'required|in:once,monthly,quarterly,annually,semester',
+            'is_mandatory' => 'sometimes|required|boolean',
+        ]) + ['is_tuition' => $request->boolean('is_tuition')]);
+        $turned = $feeType->isDirty('is_mandatory');
 
-        return back()->with('success', "{$feeType->name} saved.");
+        DB::transaction(function () use ($feeType, $turned) {
+            $feeType->save();
+            // Everyone paid it until now, so they all keep it until the office turns it off for them.
+            if ($turned && !$feeType->is_mandatory) {
+                $feeType->students()->syncWithoutDetaching(Student::where('institution_id', $feeType->institution_id)->where('status', 'active')->pluck('id'));
+            }
+        });
+
+        return back()->with('success', "{$feeType->name} saved." . (!$turned ? '' : ($feeType->is_mandatory
+            ? ' Every student of a class with an amount for it will pay it on new challans.'
+            : ' It is optional now. Every student still has it, so turn it off for those who do not need it on the Optional Fees page.')));
     }
 }

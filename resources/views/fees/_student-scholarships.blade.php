@@ -8,7 +8,7 @@
     <div class="flex items-center gap-3 text-sm border-b border-slate-100 pb-3">
         <div class="flex-1">
             <p class="font-bold text-slate-900">{{ $scholarship->name }}</p>
-            <p class="text-xs text-slate-500">{{ $scholarship->pivot->period }}{{ $scholarship->is_active ? '' : ', turned off now' }}</p>
+            <p class="text-xs text-slate-500">Off {{ $scholarship->scope }}. {{ $scholarship->pivot->period }}{{ $scholarship->is_active ? '' : ', turned off now' }}</p>
         </div>
         <span class="font-bold text-emerald-700 whitespace-nowrap">@include('fees._scholarship-value')</span>
         @can('fees.manage')

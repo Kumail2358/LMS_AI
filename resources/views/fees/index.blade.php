@@ -73,7 +73,7 @@
                     {{ $fee->name }}
                 </label>
                 @empty
-                <p class="text-sm text-slate-400">No optional fees. To make one, add a fee type with Mandatory unticked.</p>
+                <p class="text-sm text-slate-400">No optional fees. To make one, set a fee to Optional on the Fee Types page.</p>
                 @endforelse
             </div>
             <div>
