@@ -363,15 +363,15 @@ class FeeController extends Controller
         $fine     = $data['fine'] ?? 0;
 
         $due      = Carbon::parse($data['due_date']);
-        $tuition  = FeeType::find($data['fee_type_id'])->is_tuition ? (float) $data['amount'] : 0;
+        $fees     = [['id' => (int) $data['fee_type_id'], 'tuition' => FeeType::find($data['fee_type_id'])->is_tuition, 'amount' => $data['amount']]];
         $students = Student::whereKey($data['student_ids'])
             ->with(['scholarships', 'invoices' => fn ($q) => $q->whereNotNull('discount_lines')])->get()->keyBy('id');
 
-        DB::transaction(function () use ($request, $data, $discount, $fine, $due, $tuition, $students) {
+        DB::transaction(function () use ($request, $data, $discount, $fine, $due, $fees, $students) {
             foreach ($data['student_ids'] as $studentId) {
                 $student = $students[$studentId];
                 // An empty list remembers that the office wanted no discounts here.
-                $lines   = $request->boolean('use_discounts') ? $student->discountsOn((float) $data['amount'], $tuition, $due,
+                $lines   = $request->boolean('use_discounts') ? $student->discountsOn($fees, $due,
                     Invoice::takenBy($student->invoices->filter(fn (Invoice $other) => $other->month()->isSameMonth($due))), (float) $discount) : [];
                 $off     = $lines ? round(array_sum(array_column($lines, 'amount')), 2) : $discount;
                 $net     = round($data['amount'] - $off + $fine, 2);

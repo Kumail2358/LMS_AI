@@ -249,6 +249,7 @@ class OfficeSheetImport
         foreach ($plan['students'] as $gr => $row) {
             $fees    = array_filter($plan['fees'][$row['grade']]);
             $amount  = array_sum($fees);
+            $onBill  = array_map(fn (string $fee) => ['id' => null, 'tuition' => $fee === 'tuition', 'amount' => $fees[$fee]], array_keys($fees));
             $student = $students[$gr]->setRelation('scholarships', collect());
             // A student who left is billed only for what they paid. The workbooks do not follow what they still owed.
             $months = array_unique([...($row['active'] ? $billed : []), ...array_keys($row['months'])]);
@@ -256,7 +257,7 @@ class OfficeSheetImport
 
             foreach ($months as $month) {
                 $first = Carbon::parse("{$month}-01");
-                $lines = $student->discountsOn($amount, $fees['tuition'] ?? 0, $first);
+                $lines = $student->discountsOn($onBill, $first);
                 $off   = round(array_sum(array_column($lines, 'amount')), 2);
 
                 $bill = new Invoice(['institution_id' => $campus->institution_id, 'campus_id' => $campus->id, 'student_id' => $student->id, 'academic_year_id' => $year->id,

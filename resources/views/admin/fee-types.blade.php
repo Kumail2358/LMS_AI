@@ -3,7 +3,27 @@
 
 @section('content')
 <div class="space-y-6">
-    <h2 class="text-xl font-black text-slate-900">Fee Types</h2>
+    <div>
+        <h2 class="text-xl font-black text-slate-900">Fee Types</h2>
+        <p class="text-sm text-slate-500">The parts a fee is made of. The monthly ones make up the monthly challan. Set what each class pays under
+            <a href="{{ route('admin.fees.classes') }}" class="text-primary font-bold hover:underline">Class Fees</a>, and who pays the optional ones under
+            <a href="{{ route('admin.fees.optional') }}" class="text-primary font-bold hover:underline">Optional Fees</a>.</p>
+    </div>
+
+    @if($usual)
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-500">Add a usual monthly fee:</span>
+        @foreach($usual as $fee)
+        <form method="POST" action="{{ route('admin.fee-types.store') }}">
+            @csrf
+            @foreach(['name' => $fee['name'], 'is_mandatory' => (int) $fee['is_mandatory'], 'is_tuition' => (int) $fee['is_tuition'], 'frequency' => 'monthly', 'default_amount' => 0] as $name => $value)
+            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+            @endforeach
+            <button type="submit" class="px-4 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 hover:border-primary hover:text-primary transition-colors">+ {{ $fee['name'] }}{{ $fee['is_mandatory'] ? '' : ' (optional)' }}</button>
+        </form>
+        @endforeach
+    </div>
+    @endif
 
     <div class="grid md:grid-cols-2 gap-6">
         {{-- Add form --}}
@@ -62,7 +82,7 @@
                 All Fee Types ({{ $feeTypes->count() }})
             </div>
             @forelse($feeTypes as $ft)
-            <div class="flex items-center px-5 py-4 border-b border-slate-50 last:border-b-0">
+            <div class="flex flex-wrap items-center gap-y-3 px-5 py-4 border-b border-slate-50 last:border-b-0">
                 <div class="size-9 rounded-lg bg-primary/10 flex items-center justify-center mr-3 flex-shrink-0">
                     <span class="material-symbols-outlined text-primary" style="font-size:16px">payments</span>
                 </div>
@@ -75,12 +95,16 @@
                     </div>
                     <p class="text-xs text-slate-500">@money($ft->default_amount) • {{ $ft->frequency === 'once' ? 'One time' : ucfirst($ft->frequency) }}</p>
                 </div>
-                <form method="POST" action="{{ route('admin.fee-types.update', $ft) }}" class="flex items-center gap-2">
+                <form method="POST" action="{{ route('admin.fee-types.update', $ft) }}" class="w-full pl-12 flex flex-wrap items-center gap-2">
                     @csrf @method('PUT')
                     <select name="frequency" aria-label="How often {{ $ft->name }} is charged" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                         @foreach(['monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'semester' => 'Per semester', 'annually' => 'Yearly', 'once' => 'One time'] as $f => $frequencyLabel)
                         <option value="{{ $f }}" @selected($ft->frequency === $f)>{{ $frequencyLabel }}</option>
                         @endforeach
+                    </select>
+                    <select name="is_mandatory" aria-label="Who pays {{ $ft->name }}" class="bg-slate-50 border border-slate-200 rounded-lg pl-2 pr-8 py-1.5 text-xs">
+                        <option value="1" @selected($ft->is_mandatory)>Everyone pays</option>
+                        <option value="0" @selected(!$ft->is_mandatory)>Optional</option>
                     </select>
                     <label class="flex items-center gap-1 text-xs text-slate-600 cursor-pointer" title="Half fee students pay less of this fee">
                         <input type="checkbox" name="is_tuition" value="1" @checked($ft->is_tuition) class="rounded border-slate-300 text-primary focus:ring-primary">Tuition

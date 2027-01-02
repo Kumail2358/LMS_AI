@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\FeeType;
 use App\Models\Scholarship;
 use App\Models\Student;
 use App\Services\ChallanUpdate;
@@ -18,8 +19,9 @@ class ScholarshipController extends Controller
     {
         return view('fees.scholarships', [
             'scholarships' => Scholarship::where('institution_id', Auth::user()->institution_id)
-                ->withCount(['students' => fn ($q) => $q->forStaff(Auth::user())])
+                ->with('feeTypes')->withCount(['students' => fn ($q) => $q->forStaff(Auth::user())])
                 ->orderByDesc('is_active')->orderBy('name')->get(),
+            'feeTypes'     => $this->feeTypes(),
         ]);
     }
 
@@ -29,6 +31,7 @@ class ScholarshipController extends Controller
 
         return view('fees.scholarship', [
             'scholarship' => $scholarship,
+            'feeTypes'    => $this->feeTypes(),
             'holders'     => $scholarship->students()->forStaff(Auth::user())->with(['user', 'gradeLevel'])->get()->sortBy('user.name'),
             'students'    => Student::forStaff(Auth::user())->where('status', 'active')->with(['user', 'gradeLevel'])->get()->sortBy('user.name'),
         ]);
@@ -36,17 +39,28 @@ class ScholarshipController extends Controller
 
     public function store(Request $request)
     {
-        $scholarship = Scholarship::create($this->validated($request) + ['institution_id' => Auth::user()->institution_id]);
+        $data        = $this->validated($request);
+        $scholarship = Scholarship::create($data + ['institution_id' => Auth::user()->institution_id]);
+        $this->saveFees($request, $scholarship);
 
         return redirect()->route('admin.fees.scholarships.show', $scholarship)->with('success', 'Scholarship added. Now choose the students who get it.');
     }
 
-    public function update(Request $request, Scholarship $scholarship)
+    public function update(Request $request, Scholarship $scholarship, ChallanUpdate $challans)
     {
         $this->ensureSameInstitution($scholarship->institution_id);
-        $scholarship->update($this->validated($request, $scholarship) + ['is_active' => $request->boolean('is_active')]);
+        $data = $this->validated($request, $scholarship);
+        $from = $request->validate(['update_from' => 'nullable|date_format:Y-m'])['update_from'] ?? null;
+        $scholarship->update($data + ['is_active' => $request->boolean('is_active')]);
+        $this->saveFees($request, $scholarship);
 
-        return back()->with('success', 'Scholarship saved. It applies to new challans only.');
+        if (!$from) {
+            return back()->with('success', 'Scholarship saved. It applies to new challans only.');
+        }
+        $from    = Carbon::createFromFormat('!Y-m', $from);
+        $changed = $scholarship->students()->get()->sum(fn (Student $student) => $challans->apply($student, $from, fees: false));
+
+        return back()->with('success', "Scholarship saved. {$changed} unpaid bill(s) changed, and new ones will follow it.");
     }
 
     public function destroy(Scholarship $scholarship)
@@ -119,6 +133,11 @@ class ScholarshipController extends Controller
             'kind'        => ['required', Rule::in(array_keys(Scholarship::KINDS))],
             'value'       => ['required', 'numeric', 'decimal:0,2', 'min:0.01', $request->input('kind') === 'percent' ? 'max:100' : 'max:99999999'],
             'description' => 'nullable|string|max:500',
+            'takes_from'     => 'nullable|in:all,chosen',
+            'fee_type_ids'   => 'exclude_unless:takes_from,chosen|required|array',
+            'fee_type_ids.*' => $this->existsInInstitution('fee_types'),
+        ], [
+            'fee_type_ids.required' => 'Tick at least one fee that the scholarship takes from.',
         ]);
 
         return [
@@ -127,6 +146,18 @@ class ScholarshipController extends Controller
             'discount_percent' => $data['kind'] === 'percent' ? $data['value'] : 0,
             'discount_amount'  => $data['kind'] === 'amount' ? $data['value'] : 0,
         ];
+    }
+
+    private function saveFees(Request $request, Scholarship $scholarship): void
+    {
+        if ($request->filled('takes_from')) {
+            $scholarship->feeTypes()->sync($request->input('takes_from') === 'chosen' ? $request->input('fee_type_ids') : []);
+        }
+    }
+
+    private function feeTypes()
+    {
+        return FeeType::where('institution_id', Auth::user()->institution_id)->orderBy('id')->get();
     }
 
     /** The list is shared by every campus, so it is not for someone who sees one campus. */

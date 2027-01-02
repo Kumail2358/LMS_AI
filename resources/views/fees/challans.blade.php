@@ -58,7 +58,7 @@
                 </label>
                 @endforeach
             </div>
-            <p class="text-xs text-slate-500 mt-1.5">Optional fees are added only for the students who have them on their fee page.</p>
+            <p class="text-xs text-slate-500 mt-1.5">Optional fees are added only for the students who have them turned on under <a href="{{ route('admin.fees.optional') }}" class="text-primary font-bold">Optional Fees</a>.</p>
             @error('fee_type_ids')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </fieldset>
         <fieldset>

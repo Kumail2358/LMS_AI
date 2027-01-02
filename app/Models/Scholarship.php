@@ -10,7 +10,7 @@ class Scholarship extends Model
 {
     use HasFactory;
 
-    public const KINDS = ['percent' => 'Percentage of the bill', 'amount' => 'Fixed amount every month'];
+    public const KINDS = ['percent' => 'Percentage of the fees', 'amount' => 'Fixed amount every month'];
 
     protected $fillable = ['institution_id','name','description','discount_percent','discount_amount','is_active'];
     protected $casts    = ['is_active' => 'boolean', 'discount_percent' => 'decimal:2', 'discount_amount' => 'decimal:2'];
@@ -21,6 +21,15 @@ class Scholarship extends Model
     {
         return $this->belongsToMany(Student::class, 'student_scholarships')->using(StudentScholarship::class)
             ->withPivot('awarded_date', 'expiry_date')->withTimestamps();
+    }
+
+    /** The fees it takes from. None means the whole bill. */
+    public function feeTypes() { return $this->belongsToMany(FeeType::class)->orderBy('fee_types.id'); }
+
+    /** "Tuition Fee and Lab Fee", or "the whole bill" */
+    public function getScopeAttribute(): string
+    {
+        return $this->feeTypes->pluck('name')->join(', ', ' and ') ?: 'the whole bill';
     }
 
     public function getKindAttribute(): string

@@ -35,7 +35,7 @@
                             @unless($scholarship->is_active)<span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">Off</span>@endunless
                             @if($scholarship->description)<span class="block text-xs font-normal text-slate-500">{{ $scholarship->description }}</span>@endif
                         </td>
-                        <td class="px-3 py-3 text-right whitespace-nowrap">@include('fees._scholarship-value')</td>
+                        <td class="px-3 py-3 text-right whitespace-nowrap">@include('fees._scholarship-value')<span class="block text-xs text-slate-500 whitespace-normal">off {{ $scholarship->scope }}</span></td>
                         <td class="px-3 py-3 text-right">{{ $scholarship->students_count }}</td>
                         <td class="px-5 py-3 text-right whitespace-nowrap"><a href="{{ route('admin.fees.scholarships.show', $scholarship) }}" class="text-xs text-primary font-bold hover:underline">Open</a></td>
                     </tr>

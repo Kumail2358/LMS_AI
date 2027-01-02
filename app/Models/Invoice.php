@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCampus;
+use App\Support\FeeShares;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -89,14 +90,17 @@ class Invoice extends Model
         return $payments->isNotEmpty() && $payments->every('gateway', 'cash') ? 'CASH' : 'PAID';
     }
 
-    /** The part of the bill that is tuition, which is all a half fee takes from. */
-    public function tuition(): float
+    /**
+     * The fees on the bill before discounts. One made by hand is for a single fee.
+     *
+     * @return array<int, array{id: ?int, name: string, tuition: bool, amount: mixed}>
+     */
+    public function fees(): array
     {
-        if (!$this->billing_month) {
-            return $this->feeType?->is_tuition ? (float) $this->amount : 0;
-        }
-
-        return round((float) $this->items()->whereRelation('feeType', 'is_tuition', true)->sum('amount'), 2);
+        return $this->items->isEmpty()
+            ? [['id' => $this->fee_type_id, 'name' => $this->feeType->name ?? 'Fees', 'tuition' => (bool) $this->feeType?->is_tuition, 'amount' => $this->amount]]
+            : $this->items->map(fn (InvoiceItem $item) => ['id' => $item->fee_type_id, 'name' => $item->feeType->name ?? $item->name,
+                'tuition' => (bool) $item->feeType?->is_tuition, 'amount' => $item->amount])->values()->all();
     }
 
     /**
@@ -107,31 +111,20 @@ class Invoice extends Model
      */
     public function netByFee(): array
     {
-        $lines = $this->items->isEmpty()
-            ? [['name' => $this->feeType->name ?? 'Fees', 'tuition' => (bool) $this->feeType?->is_tuition, 'left' => self::cents($this->amount)]]
-            : $this->items->map(fn (InvoiceItem $item) => ['name' => $item->feeType->name ?? $item->name,
-                'tuition' => (bool) $item->feeType?->is_tuition, 'left' => self::cents($item->amount)])->all();
-
-        // Half fee comes off tuition. Every other discount comes off all fees, in proportion.
-        $half = min(self::cents(collect($this->discount_lines)->where('tuition', true)->sum('amount')), array_sum(array_column(array_filter($lines, fn ($line) => $line['tuition']), 'left')));
-        foreach ([[$half, true], [self::cents($this->discount) - $half, false]] as [$off, $tuitionOnly]) {
-            $total = array_sum(array_map(fn ($line) => $line['tuition'] || !$tuitionOnly ? $line['left'] : 0, $lines));
-            $seen  = $taken = 0;
-            foreach ($lines as &$line) {
-                if ($total > 0 && ($line['tuition'] || !$tuitionOnly)) {
-                    $seen         += $line['left'];
-                    $share         = (int) round(min($off, $total) * $seen / $total) - $taken;
-                    $line['left'] -= $share;
-                    $taken        += $share;
-                }
-            }
-            unset($line);
+        $fees   = $this->fees();
+        $shares = new FeeShares($fees);
+        $taken  = 0;
+        foreach ($this->discount_lines ?? [] as $line) {
+            $taken += $shares->take((float) $line['amount'], $line);
         }
+        // Whatever the lines do not explain comes off every fee, such as a discount from before they were kept.
+        $shares->take(round((float) $this->discount - $taken, 2));
 
         $net = [];
-        foreach ([...$lines, ['name' => 'Fines', 'left' => self::cents($this->fine) + self::cents($this->late_fine)]] as $line) {
-            $net[$line['name']] = ($net[$line['name']] ?? 0) + $line['left'];
+        foreach ($shares->left() as $index => $left) {
+            $net[$fees[$index]['name']] = ($net[$fees[$index]['name']] ?? 0) + $left;
         }
+        $net['Fines'] = ($net['Fines'] ?? 0) + self::cents($this->fine) + self::cents($this->late_fine);
 
         return array_map(fn (int $cents) => $cents / 100, array_filter($net));
     }
@@ -139,7 +132,7 @@ class Invoice extends Model
     /** Whole cents, so that shares always add up to the amount. */
     private static function cents(mixed $amount): int
     {
-        return (int) round((float) $amount * 100);
+        return FeeShares::cents($amount);
     }
 
     /**

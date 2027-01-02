@@ -7,6 +7,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Support\FeeShares;
 use Illuminate\Support\Collection;
 
 class Student extends Model
@@ -46,7 +47,7 @@ class Student extends Model
     public function scholarships()
     {
         return $this->belongsToMany(Scholarship::class, 'student_scholarships')->using(StudentScholarship::class)
-            ->withPivot('awarded_date', 'expiry_date')->withTimestamps();
+            ->withPivot('awarded_date', 'expiry_date')->withTimestamps()->with('feeTypes');
     }
 
     /** Optional fees this student pays, such as transport. */
@@ -78,36 +79,38 @@ class Student extends Model
 
     /**
      * What comes off a month's bill: the student's tuition discount and own discount, then each scholarship.
-     * The tuition discount is of the tuition alone, every other percentage is of the full amount, and
-     * together they never take off more than the bill.
+     * The tuition discount is of the tuition alone, a scholarship is of the fees it was set to, and the
+     * student's own discount is of every fee. Percentages are of the full price. Nothing takes more than is
+     * left of the fees it is for, so a tuition scholarship never pays for transport.
      *
-     * @param float $tuition how much of the amount is tuition
+     * @param array<int, array{id: ?int, tuition: bool, amount: mixed}> $fees what is on the bill
      * @param array<int, float> $taken what other bills of the month already took off, by scholarship: a fixed amount counts once a month
      * @param float $typed a discount the office typed on the bill itself
      * @return array<int, array{name: string, amount: float}>
      */
-    public function discountsOn(float $amount, float $tuition, CarbonInterface $month, array $taken = [], float $typed = 0): array
+    public function discountsOn(array $fees, CarbonInterface $month, array $taken = [], float $typed = 0): array
     {
-        $lines = [];
-        $left  = $amount;
-        $take  = function (string $name, float $discount, array $more = []) use (&$lines, &$left) {
-            $discount = min($discount, $left);
-            if ($discount > 0) {
-                $lines[] = ['name' => $name, 'amount' => $discount] + $more;
-                $left    = round($left - $discount, 2);
+        $lines  = [];
+        $shares = new FeeShares($fees);
+        $take   = function (string $name, float $discount, array $more = []) use (&$lines, $shares) {
+            $off = $shares->take($discount, $more);
+            if ($off > 0) {
+                $lines[] = ['name' => $name, 'amount' => $off] + $more;
             }
         };
 
         $take('Discount', $typed, ['typed' => true]);
-        $take($this->tuition_discount_label, round($tuition * $this->tuition_discount_percent / 100, 2), ['tuition' => true]);
-        $take('Discount', round($amount * $this->fee_discount_percent / 100, 2));
-        foreach ($this->scholarships->sortBy('id') as $scholarship) {
+        $take($this->tuition_discount_label, round($shares->total(['tuition' => true]) * $this->tuition_discount_percent / 100, 2), ['tuition' => true]);
+        $take('Discount', round($shares->total() * $this->fee_discount_percent / 100, 2));
+        // Those for certain fees go first. One for the whole bill can still use what they leave.
+        foreach ($this->scholarships->sortBy(fn (Scholarship $scholarship) => [$scholarship->feeTypes->isEmpty(), $scholarship->id]) as $scholarship) {
             if ($scholarship->is_active && $scholarship->pivot->covers($month)) {
-                $off = $scholarship->discountOn($amount);
+                $for = $scholarship->feeTypes->isEmpty() ? [] : ['fees' => $scholarship->feeTypes->modelKeys()];
+                $off = $scholarship->discountOn($shares->total($for));
                 if ($scholarship->kind === 'amount') {
                     $off = max(0, round($off - ($taken[$scholarship->id] ?? 0), 2));
                 }
-                $take($scholarship->name, $off, ['scholarship_id' => $scholarship->id]);
+                $take($scholarship->name, $off, ['scholarship_id' => $scholarship->id] + $for);
             }
         }
 

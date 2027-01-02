@@ -57,7 +57,7 @@ class ChallanRun
                         }
 
                         $amount   = round($fees->sum('amount'), 2);
-                        $lines    = $student->discountsOn($amount, $this->tuition($fees), $month, Invoice::takenBy($byHand->get($student->id, collect())));
+                        $lines    = $student->discountsOn($this->onBill($fees), $month, Invoice::takenBy($byHand->get($student->id, collect())));
                         $discount = round(array_sum(array_column($lines, 'amount')), 2);
 
                         $invoice = Invoice::create([
@@ -89,9 +89,9 @@ class ChallanRun
     }
 
     /** @param Collection<int, ClassFee> $fees */
-    private function tuition(Collection $fees): float
+    private function onBill(Collection $fees): array
     {
-        return round($fees->filter(fn (ClassFee $fee) => $fee->feeType->is_tuition)->sum('amount'), 2);
+        return $fees->map(fn (ClassFee $fee) => ['id' => $fee->fee_type_id, 'tuition' => $fee->feeType->is_tuition, 'amount' => $fee->amount])->values()->all();
     }
 
     /** @return Collection<int, ClassFee> the monthly fees of every class of these campuses */
@@ -113,7 +113,7 @@ class ChallanRun
             ->where('campus_id', $student->campus_id)->where('grade_level_id', $student->grade_level_id)
             ->filter(fn (ClassFee $fee) => $fee->feeType->is_mandatory || $student->optionalFees->contains($fee->fee_type_id));
         $amount    = round($fees->sum('amount'), 2);
-        $discounts = $student->discountsOn($amount, $this->tuition($fees), $month);
+        $discounts = $student->discountsOn($this->onBill($fees), $month);
 
         return ['fees' => $fees, 'discounts' => $discounts, 'net' => round($amount - array_sum(array_column($discounts, 'amount')), 2)];
     }

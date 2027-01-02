@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\OfflinePaymentController;
 use App\Http\Controllers\Admin\OnlinePaymentController;
+use App\Http\Controllers\Admin\OptionalFeeController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\TimetableController as AdminTimetableController;
@@ -501,6 +502,8 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/fee-management/invoice/{invoice}/late-fine', [FeeController::class, 'waiveLateFine'])->name('fees.late-fine.waive');
             Route::get('/fee-management/classes',      [ChallanController::class, 'classFees'])->name('fees.classes');
             Route::put('/fee-management/classes',      [ChallanController::class, 'updateClassFees'])->name('fees.classes.update');
+            Route::get('/fee-management/optional-fees', [OptionalFeeController::class, 'index'])->name('fees.optional');
+            Route::put('/fee-management/optional-fees', [OptionalFeeController::class, 'update'])->name('fees.optional.update');
             Route::get('/fee-management/scholarships',                  [ScholarshipController::class, 'index'])->name('fees.scholarships');
             Route::post('/fee-management/scholarships',                 [ScholarshipController::class, 'store'])->name('fees.scholarships.store');
             Route::post('/fee-management/scholarships/give',            [ScholarshipController::class, 'give'])->name('fees.scholarships.give');
